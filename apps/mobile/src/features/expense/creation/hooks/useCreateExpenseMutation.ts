@@ -1,6 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
-import { randomUUID } from 'expo-crypto';
 import { useCallback, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 
@@ -14,9 +13,9 @@ export function useCreateExpenseMutation(
   tripId: string,
   request: ExpenseRequest,
   manualRateRequest: ManualExchangeRateRequest | null,
+  key: string,
 ) {
   const queryClient = useQueryClient();
-  const [key] = useState(() => randomUUID());
   const inFlight = useRef(false);
   const [isBusy, setIsBusy] = useState(false);
   const [isUncertain, setIsUncertain] = useState(false);
@@ -55,16 +54,18 @@ export function useCreateExpenseMutation(
         );
     } catch (cause) {
       const apiError = parseApiError(cause);
-      // 결과가 불확실할 때는 본문과 키를 유지해 재시도한다.
-      const isSaveUncertain =
-        isUncertain || !apiError?.status || apiError.status >= 500;
-      setIsUncertain(isSaveUncertain);
-      setError(
-        isSaveUncertain
-          ? '저장 결과를 확인하지 못했어요. 같은 요청으로 다시 확인해주세요.'
-          : (apiError?.message ??
-              '지출을 저장하지 못했어요. 입력 내용을 확인해주세요.'),
-      );
+      const status = apiError?.status;
+      if (status && status >= 400 && status < 500) {
+        setIsUncertain(false);
+        return {
+          rejected: true as const,
+          message:
+            apiError?.message ??
+            '지출을 저장하지 못했어요. 입력 내용을 확인해주세요.',
+        };
+      }
+      setIsUncertain(true);
+      setError('저장 결과를 확인하지 못했어요. 저장 버튼을 다시 눌러주세요.');
     } finally {
       inFlight.current = false;
       setIsBusy(false);

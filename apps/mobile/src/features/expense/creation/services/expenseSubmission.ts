@@ -21,7 +21,14 @@ export function createExpenseSubmission(
 
   async function submit() {
     if (!isExpenseSaved) {
-      await createExpense(tripId, request, key);
+      try {
+        await createExpense(tripId, request, key);
+      } catch (cause) {
+        const status = parseApiError(cause)?.status;
+        if (status && status >= 400 && status < 500) throw cause;
+        // 응답이 불확실하면 본문과 멱등성 키를 그대로 유지해 한 번 재시도한다.
+        await createExpense(tripId, request, key);
+      }
       isExpenseSaved = true;
       onExpenseSaved();
     }

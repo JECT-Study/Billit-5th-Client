@@ -26,25 +26,34 @@ type Props = {
   tripId: string;
   request: ExpenseRequest;
   manualRateRequest: ManualExchangeRateRequest | null;
+  idempotencyKey: string;
   participants: Participant[];
   currentMemberId: string | null;
   onBack: () => void;
   onDone: () => void;
   onSaved: () => void;
+  onRejected: (message: string) => void;
 };
 
 export function ExpenseReviewScreen({
   tripId,
   request,
   manualRateRequest,
+  idempotencyKey,
   participants,
   currentMemberId,
   onBack,
   onDone,
   onSaved,
+  onRejected,
 }: Props) {
   const { isBusy, isUncertain, error, isSaved, rateError, save } =
-    useCreateExpenseMutation(tripId, request, manualRateRequest);
+    useCreateExpenseMutation(
+      tripId,
+      request,
+      manualRateRequest,
+      idempotencyKey,
+    );
   const [isCancelDialogVisible, setIsCancelDialogVisible] = useState(false);
   const didNavigate = useRef(false);
   useEffect(() => {
@@ -65,7 +74,8 @@ export function ExpenseReviewScreen({
   );
 
   async function handleSave() {
-    await save();
+    const result = await save();
+    if (result?.rejected) onRejected(result.message);
   }
 
   function handleDone() {
@@ -205,9 +215,7 @@ export function ExpenseReviewScreen({
                 ? '환율 등록 재시도'
                 : isBusy || isSaved
                   ? '저장 중...'
-                  : isUncertain
-                    ? '다시 확인하기'
-                    : '저장'
+                  : '저장'
             }
             onPress={handleSave}
             isDisabled={isBusy || (isSaved && !rateError)}

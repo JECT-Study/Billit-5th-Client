@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { randomUUID } from 'expo-crypto';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import {
@@ -80,6 +81,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
   const [paidDate, setPaidDate] = useState(() => toDateString(new Date()));
   const [name, handleChangeName] = useState('');
   const [toastSequence, setToastSequence] = useState(0);
+  const [toastMessage, setToastMessage] = useState('');
   const [amount, handleChangeAmount] = useState('');
   const [discount, handleChangeDiscount] = useState('');
   const [payment, setPayment] = useState('현금');
@@ -90,6 +92,8 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
   const [reviewRequest, setReviewRequest] = useState<ExpenseRequest | null>(
     null,
   );
+  const reviewAttempt = useRef<{ request: string; key: string } | null>(null);
+  const [reviewKey, setReviewKey] = useState('');
   const [reviewManualRate, setReviewManualRate] =
     useState<ManualExchangeRateRequest | null>(null);
   const [selectedCurrency, setSelectedCurrency] = useState<Currency | null>(
@@ -179,6 +183,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
         participantIds: selectedParticipants,
       })
     ) {
+      setToastMessage('필수 입력란을 채워주세요!');
       setToastSequence((current) => current + 1);
     }
     if (
@@ -206,6 +211,11 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
       isManualRateChanged,
       participantIds: selectedParticipants,
     });
+    const serializedRequest = JSON.stringify(request);
+    if (reviewAttempt.current?.request !== serializedRequest) {
+      reviewAttempt.current = { request: serializedRequest, key: randomUUID() };
+    }
+    setReviewKey(reviewAttempt.current.key);
     setReviewManualRate(manualRateRequest);
     setReviewRequest(request);
   }
@@ -213,6 +223,12 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
     setToastSequence(0);
   }
   function handleReviewBack() {
+    reviewAttempt.current = null;
+    setReviewRequest(null);
+  }
+  function handleReviewRejected(message: string) {
+    setToastMessage(message);
+    setToastSequence((current) => current + 1);
     setReviewRequest(null);
   }
   function handleDone() {
@@ -230,17 +246,19 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
     if (router.canDismiss()) router.dismissTo(destination);
     else router.replace(destination);
   }
-  if (reviewRequest && tripId)
+  if (reviewRequest && tripId && reviewKey)
     return (
       <ExpenseReviewScreen
         tripId={tripId}
         request={reviewRequest}
         manualRateRequest={reviewManualRate}
+        idempotencyKey={reviewKey}
         participants={participants}
         currentMemberId={currentMemberId}
         onBack={handleReviewBack}
         onDone={handleDone}
         onSaved={handleSaveComplete}
+        onRejected={handleReviewRejected}
       />
     );
 
@@ -545,7 +563,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
       {toastSequence > 0 ? (
         <Toast
           key={toastSequence}
-          message="필수 입력란을 채워주세요!"
+          message={toastMessage}
           onDismiss={handleDismissToast}
         />
       ) : null}

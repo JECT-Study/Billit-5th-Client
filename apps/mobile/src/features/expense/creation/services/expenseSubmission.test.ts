@@ -40,9 +40,10 @@ beforeEach(() => {
   jest.resetAllMocks();
 });
 
-it('지출 저장에 실패하면 환율을 등록하지 않고 같은 키로 재시도한다', async () => {
+it('두 번 응답이 없으면 지출 저장을 중단하고 같은 키로 다시 시도할 수 있다', async () => {
   jest
     .mocked(createExpense)
+    .mockRejectedValueOnce(new Error('network'))
     .mockRejectedValueOnce(new Error('network'))
     .mockResolvedValue({ expenseId: '10' });
   jest
@@ -59,11 +60,86 @@ it('지출 저장에 실패하면 환율을 등록하지 않고 같은 키로 �
   await expect(submission.submit()).rejects.toThrow('network');
   expect(registerManualExchangeRate).not.toHaveBeenCalled();
   await expect(submission.submit()).resolves.toEqual({ rateError: false });
+  expect(createExpense).toHaveBeenCalledTimes(3);
+  expect(createExpense).toHaveBeenNthCalledWith(1, '123', request, 'same-key');
+  expect(createExpense).toHaveBeenNthCalledWith(2, '123', request, 'same-key');
+  expect(createExpense).toHaveBeenNthCalledWith(3, '123', request, 'same-key');
+  expect(onSaved).toHaveBeenCalledTimes(1);
+  expect(registerManualExchangeRate).toHaveBeenCalledWith('123', rate);
+});
+
+it('응답이 없으면 같은 키로 자동 재시도하고 성공 시 환율을 등록한다', async () => {
+  jest
+    .mocked(createExpense)
+    .mockRejectedValueOnce(new Error('timeout'))
+    .mockResolvedValueOnce({ expenseId: '10' });
+  jest
+    .mocked(registerManualExchangeRate)
+    .mockResolvedValue({ exchangeRateId: '20', rate: '9.00' });
+  const onSaved = jest.fn();
+  const submission = createExpenseSubmission(
+    '123',
+    request,
+    rate,
+    'same-key',
+    onSaved,
+  );
+  await expect(submission.submit()).resolves.toEqual({ rateError: false });
   expect(createExpense).toHaveBeenCalledTimes(2);
   expect(createExpense).toHaveBeenNthCalledWith(1, '123', request, 'same-key');
   expect(createExpense).toHaveBeenNthCalledWith(2, '123', request, 'same-key');
   expect(onSaved).toHaveBeenCalledTimes(1);
-  expect(registerManualExchangeRate).toHaveBeenCalledWith('123', rate);
+  expect(registerManualExchangeRate).toHaveBeenCalledTimes(1);
+});
+
+it('4xx 응답은 재시도하지 않고 오류를 전달한다', async () => {
+  const rejected = new Error('bad request');
+  jest.mocked(createExpense).mockRejectedValue(rejected);
+  jest.mocked(parseApiError).mockReturnValue({
+    status: 400,
+    code: 'COMMON_INVALID_REQUEST',
+    message: '입력을 확인해주세요.',
+    errors: null,
+  });
+  const submission = createExpenseSubmission(
+    '123',
+    request,
+    rate,
+    'same-key',
+    jest.fn(),
+  );
+  await expect(submission.submit()).rejects.toBe(rejected);
+  expect(createExpense).toHaveBeenCalledTimes(1);
+  expect(registerManualExchangeRate).not.toHaveBeenCalled();
+});
+
+it('자동 재시도에서 4xx를 받으면 오류를 전달한다', async () => {
+  const timeout = new Error('timeout');
+  const rejected = new Error('bad request');
+  jest
+    .mocked(createExpense)
+    .mockRejectedValueOnce(timeout)
+    .mockRejectedValueOnce(rejected);
+  jest.mocked(parseApiError).mockImplementation((error) =>
+    error === rejected
+      ? {
+          status: 400,
+          code: 'COMMON_INVALID_REQUEST',
+          message: '입력을 확인해주세요.',
+          errors: null,
+        }
+      : null,
+  );
+  const submission = createExpenseSubmission(
+    '123',
+    request,
+    rate,
+    'same-key',
+    jest.fn(),
+  );
+  await expect(submission.submit()).rejects.toBe(rejected);
+  expect(createExpense).toHaveBeenCalledTimes(2);
+  expect(registerManualExchangeRate).not.toHaveBeenCalled();
 });
 
 it('환율 등록에 실패하면 지출을 다시 만들지 않고 환율만 재시도한다', async () => {
