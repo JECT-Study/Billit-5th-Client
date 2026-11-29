@@ -38,6 +38,14 @@ const googleIosUrlScheme = `com.googleusercontent.apps.${googleIosClientId.repla
   '',
 )}`;
 
+// iOS 권한 요청 팝업 문구
+const cameraPermission =
+  '영수증을 촬영해 결제 금액과 내역을 자동으로 입력하기 위해 카메라에 접근합니다.';
+const photosPermission =
+  '앨범에 저장된 영수증 사진을 선택해 지출 내역에 첨부하기 위해 사진에 접근합니다.';
+const savePhotosPermission =
+  '정산 결과 이미지를 사진 앨범에 저장하기 위해 접근합니다.';
+
 const config: ExpoConfig = {
   name: 'Billit',
   slug: 'billit',
@@ -65,6 +73,14 @@ const config: ExpoConfig = {
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // 사용하지 않는 권한은 라이브러리가 추가해도 최종 매니페스트에서 제거
+    blockedPermissions: [
+      'android.permission.RECORD_AUDIO',
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_VIDEO',
+      'android.permission.READ_MEDIA_AUDIO',
+      'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+    ],
   },
   platforms: ['ios', 'android', 'web'],
   web: {
@@ -76,6 +92,22 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-apple-authentication',
     'expo-secure-store',
+    [
+      'expo-image-picker',
+      {
+        cameraPermission,
+        photosPermission,
+        microphonePermission: false,
+      },
+    ],
+    [
+      'expo-media-library',
+      {
+        photosPermission,
+        savePhotosPermission,
+        granularPermissions: [],
+      },
+    ],
     [
       '@react-native-google-signin/google-signin',
       { iosUrlScheme: googleIosUrlScheme },
