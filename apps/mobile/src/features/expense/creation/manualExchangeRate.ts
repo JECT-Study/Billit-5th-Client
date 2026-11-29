@@ -18,8 +18,15 @@ export function makeManualExchangeRateRequest(
   paidDate: string,
   rate: string,
   isChanged: boolean,
+  isPayerCurrentMember: boolean,
 ): ManualExchangeRateRequest | null {
-  if (!isChanged || currency === 'KRW' || paymentMethod === 'CARD') return null;
+  if (
+    !isChanged ||
+    !isPayerCurrentMember ||
+    currency === 'KRW' ||
+    paymentMethod === 'CARD'
+  )
+    return null;
   return {
     currency,
     rate,

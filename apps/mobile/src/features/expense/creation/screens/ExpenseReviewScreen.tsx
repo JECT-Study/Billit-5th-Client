@@ -74,6 +74,10 @@ export function ExpenseReviewScreen({
   function handleBack() {
     onBack();
   }
+  function handleLeftAction() {
+    if (rateError) handleDone();
+    else handleBack();
+  }
   function handleOpenCancelDialog() {
     setIsCancelDialogVisible(true);
   }
@@ -85,46 +89,14 @@ export function ExpenseReviewScreen({
     onDone();
   }
 
-  if (isSaved)
-    return (
-      <SafeAreaView className="flex-1 bg-white" edges={['top', 'bottom']}>
-        <View className="flex-1 items-center justify-center gap-24 px-24">
-          <Text className="text-headline-1 text-strong font-semibold">
-            새로운 지출이 기록되었어요!
-          </Text>
-          {rateError ? (
-            <Text
-              accessibilityRole="alert"
-              className="text-label-1 text-red-alert-dark"
-            >
-              {rateError}
-            </Text>
-          ) : null}
-        </View>
-        <View className="gap-10 px-24 pb-24">
-          {rateError ? (
-            <Button
-              label={isBusy ? '환율 등록 중...' : '환율 등록 다시 시도'}
-              onPress={handleSave}
-              isDisabled={isBusy}
-            />
-          ) : null}
-          <Button
-            label="여행방으로 돌아가기"
-            onPress={handleDone}
-            isDisabled={isBusy}
-          />
-        </View>
-      </SafeAreaView>
-    );
   return (
     <SafeAreaView className="flex-1 bg-white" edges={['top', 'bottom']}>
       <View className="h-[44px] flex-row items-center px-14">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="뒤로 가기"
-          accessibilityState={{ disabled: isBusy || isUncertain }}
-          disabled={isBusy || isUncertain}
+          accessibilityState={{ disabled: isBusy || isUncertain || isSaved }}
+          disabled={isBusy || isUncertain || isSaved}
           onPress={handleBack}
           className="h-[44px] w-[44px] items-center justify-center"
         >
@@ -139,8 +111,8 @@ export function ExpenseReviewScreen({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="지출 추가 닫기"
-          accessibilityState={{ disabled: isBusy || isUncertain }}
-          disabled={isBusy || isUncertain}
+          accessibilityState={{ disabled: isBusy || isUncertain || isSaved }}
+          disabled={isBusy || isUncertain || isSaved}
           onPress={handleOpenCancelDialog}
           className="h-[44px] w-[44px] items-center justify-center"
         >
@@ -208,23 +180,37 @@ export function ExpenseReviewScreen({
             {error}
           </Text>
         ) : null}
+        {rateError ? (
+          <Text
+            accessibilityRole="alert"
+            className="text-label-1 text-red-alert-dark"
+          >
+            {rateError}
+          </Text>
+        ) : null}
       </ScrollView>
       <View className="flex-row gap-12 px-24 pb-20 pt-8">
         <View style={{ flex: 1, minWidth: 0 }}>
           <Button
-            label="이전"
+            label={rateError ? '여행방으로' : '이전'}
             variant="light"
-            onPress={handleBack}
-            isDisabled={isBusy || isUncertain}
+            onPress={handleLeftAction}
+            isDisabled={isBusy || isUncertain || (isSaved && !rateError)}
           />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Button
             label={
-              isBusy ? '저장 중...' : isUncertain ? '다시 확인하기' : '저장'
+              rateError
+                ? '환율 등록 재시도'
+                : isBusy || isSaved
+                  ? '저장 중...'
+                  : isUncertain
+                    ? '다시 확인하기'
+                    : '저장'
             }
             onPress={handleSave}
-            isDisabled={isBusy}
+            isDisabled={isBusy || (isSaved && !rateError)}
           />
         </View>
       </View>

@@ -12,6 +12,7 @@ type ExpenseCreationInput = {
   paidDate: string;
   payment: string;
   payerId: string;
+  isPayerCurrentMember: boolean;
   original: bigint;
   discounted: bigint;
   rate: bigint;
@@ -49,6 +50,7 @@ export function makeExpenseCreationRequest(input: ExpenseCreationInput) {
       input.paidDate,
       rate,
       input.isManualRateChanged,
+      input.isPayerCurrentMember,
     ),
   };
 }

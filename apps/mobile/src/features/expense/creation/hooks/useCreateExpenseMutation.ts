@@ -35,10 +35,10 @@ export function useCreateExpenseMutation(
     useCallback(() => {
       const sub = BackHandler.addEventListener(
         'hardwareBackPress',
-        () => isBusy || isUncertain,
+        () => isBusy || isUncertain || isSaved,
       );
       return () => sub.remove();
-    }, [isBusy, isUncertain]),
+    }, [isBusy, isUncertain, isSaved]),
   );
 
   async function save() {

@@ -196,6 +196,9 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
       paidDate,
       payment,
       payerId: effectivePayerId,
+      isPayerCurrentMember:
+        selectedPayer?.memberId != null &&
+        selectedPayer.memberId === currentMemberId,
       original,
       discounted,
       rate,
