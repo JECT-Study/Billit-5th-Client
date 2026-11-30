@@ -10,7 +10,7 @@ const input = {
   original: 2500000n,
   discounted: 10000n,
   rate: 146265n,
-  isRateAuto: false,
+  referenceRate: null,
   isManualRateChanged: true,
   participantIds: ['1', '2'],
 };
@@ -26,6 +26,8 @@ it('입력값을 지출 요청과 직접 입력 환율 요청으로 변환한다
     exchangeRateSource: 'MANUAL',
     tripMemberIds: ['1', '2'],
   });
+  expect(result.request).not.toHaveProperty('exchangeRateProvider');
+  expect(result.request).not.toHaveProperty('exchangeRateBaseDate');
   expect(result.manualRateRequest).toEqual({
     currency: 'EUR',
     rate: '1462.65',
@@ -52,8 +54,37 @@ it('카드 결제나 자동 환율은 별도의 내 환율 등록 요청을 만�
   expect(
     makeExpenseCreationRequest({
       ...input,
-      isRateAuto: true,
+      referenceRate: { provider: 'ECB', baseDate: '2026-11-26' },
       isManualRateChanged: false,
     }).manualRateRequest,
   ).toBeNull();
+});
+
+it('자동 환율은 조회한 제공 기관과 기준일을 지출 요청에 그대로 담는다', () => {
+  const result = makeExpenseCreationRequest({
+    ...input,
+    referenceRate: { provider: 'ECB', baseDate: '2026-11-26' },
+    isManualRateChanged: false,
+  });
+  expect(result.request).toMatchObject({
+    exchangeRateSource: 'AUTO',
+    exchangeRateProvider: 'ECB',
+    exchangeRateBaseDate: '2026-11-26',
+  });
+});
+
+it('직접 수정한 환율과 원화 지출은 환율 출처 정보를 생략한다', () => {
+  for (const overrides of [
+    { isManualRateChanged: true },
+    { currency: 'KRW' as const, isManualRateChanged: false },
+  ]) {
+    const { request } = makeExpenseCreationRequest({
+      ...input,
+      ...overrides,
+      referenceRate: { provider: 'ECB', baseDate: '2026-11-26' },
+    });
+    expect(request.exchangeRateSource).toBe('MANUAL');
+    expect(request).not.toHaveProperty('exchangeRateProvider');
+    expect(request).not.toHaveProperty('exchangeRateBaseDate');
+  }
 });

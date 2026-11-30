@@ -6,7 +6,7 @@ import {
 import type { Currency } from '@/shared/currency';
 
 export type PaymentMethod = 'CASH' | 'CARD' | 'TRAVEL_CARD';
-export type ExpenseRequest = {
+type ExpenseRequestBase = {
   name: string;
   splitType: 'EQUAL';
   currency: Currency;
@@ -16,9 +16,22 @@ export type ExpenseRequest = {
   originalAmount: string;
   discountAmount: string;
   exchangeRate: string;
-  exchangeRateSource: 'AUTO' | 'MANUAL';
   tripMemberIds: string[];
 };
+
+export type ExpenseRequest = ExpenseRequestBase &
+  (
+    | {
+        exchangeRateSource: 'AUTO';
+        exchangeRateProvider: string;
+        exchangeRateBaseDate: string;
+      }
+    | {
+        exchangeRateSource: 'MANUAL';
+        exchangeRateProvider?: never;
+        exchangeRateBaseDate?: never;
+      }
+  );
 
 export async function createExpense(
   tripId: string,

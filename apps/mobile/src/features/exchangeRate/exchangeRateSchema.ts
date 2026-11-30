@@ -3,7 +3,10 @@ import { z } from 'zod';
 export const referenceExchangeRateSchema = z.object({
   currency: z.enum(['JPY', 'USD', 'EUR', 'CNY']),
   rate: z.string().regex(/^\d+\.\d{2}$/),
-  provider: z.string(),
+  provider: z
+    .string()
+    .max(50)
+    .refine((value) => value.trim().length > 0),
   baseDate: z.iso.date(),
 });
 
