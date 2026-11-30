@@ -46,13 +46,15 @@ export function TripDetailBottomBar({
         className="flex-row gap-12 bg-white px-24"
         style={{ paddingBottom: insets.bottom + BOTTOM_GAP }}
       >
+        {/* 버튼에 flex-1을 직접 주면 버튼 안쪽 여백만큼 더 넓어져서, 두 버튼 모두 같은 감싸개에 넣는다. */}
         {isSettlementVisible ? (
-          <Button
-            label="정산하기"
-            variant="blue"
-            onPress={handlePressSettlement}
-            className="flex-1"
-          />
+          <View className="flex-1">
+            <Button
+              label="정산하기"
+              variant="blue"
+              onPress={handlePressSettlement}
+            />
+          </View>
         ) : null}
         <View className="flex-1">
           <Button label="지출 추가하기" onPress={handlePressAddExpense} />

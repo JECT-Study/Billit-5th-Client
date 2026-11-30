@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import {
   SafeAreaView,
@@ -15,8 +16,10 @@ import {
 } from '@/features/expense/detail/expenseDetail';
 import { formatExpenseMemberName } from '@/features/expense/detail/expenseDetailDisplay';
 import { useExpenseQuery } from '@/features/expense/detail/hooks/useExpenseQuery';
+import { getEditLockErrorMessage } from '@/features/expense/edit/editLock';
 import type { ExpenseDetail } from '@/features/expense/expenseSchema';
 import { canEditExpense } from '@/features/expense/expensePermission';
+import { acquireExpenseEditLock } from '@/features/expense/services/expenseApi';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import type { TripSettingsExit } from '@/features/trip/settings/tripSettings';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
@@ -141,13 +144,42 @@ function ExpenseDetailContent({
   const insets = useSafeAreaInsets();
   const currentMemberId = useCurrentMemberId(trip);
   const isEditable = canEditExpense(expense, trip, currentMemberId);
+  const isAcquiringRef = useRef(false);
+  const [toastSequence, setToastSequence] = useState(0);
+  const [toastMessage, setToastMessage] = useState('');
 
   function handlePressBack() {
     onPressBack();
   }
 
-  function handlePressEdit() {
-    // TODO(EXP-04): 3단계에서 수정 잠금을 얻은 뒤 수정 화면으로 이동한다.
+  function handleDismissToast() {
+    setToastSequence(0);
+  }
+
+  // 수정 중·정산 중 여부는 미리 막지 않고, 잠금을 얻으려다 409가 오면 안내한다.
+  async function handlePressEdit() {
+    if (isAcquiringRef.current) return;
+    isAcquiringRef.current = true;
+    try {
+      const lock = await acquireExpenseEditLock(
+        expense.tripId,
+        expense.expenseId,
+      );
+      router.push({
+        pathname: '/trips/[tripId]/expenses/[expenseId]/edit',
+        params: {
+          tripId: expense.tripId,
+          expenseId: expense.expenseId,
+          lockToken: lock.lockToken,
+          expiresAt: lock.expiresAt,
+        },
+      });
+    } catch (cause) {
+      setToastMessage(getEditLockErrorMessage(cause));
+      setToastSequence((current) => current + 1);
+    } finally {
+      isAcquiringRef.current = false;
+    }
   }
 
   return (
@@ -216,9 +248,16 @@ function ExpenseDetailContent({
             className="bg-white px-24"
             style={{ paddingBottom: insets.bottom + BOTTOM_GAP }}
           >
-            <Button label="수정하기" onPress={handlePressEdit} />
+            <Button label="수정하기" onPress={() => void handlePressEdit()} />
           </View>
         </View>
+      ) : null}
+      {toastSequence > 0 ? (
+        <Toast
+          key={toastSequence}
+          message={toastMessage}
+          onDismiss={handleDismissToast}
+        />
       ) : null}
     </SafeAreaView>
   );

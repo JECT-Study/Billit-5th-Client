@@ -13,12 +13,11 @@ const foreignInput = {
   isManualRateChanged: false,
   participantIds: ['201', '202'],
 };
-const savedRateOrigin = { provider: 'ECB', baseDate: '2026-11-11' };
 
-it('외화 자동 환율을 바꾸지 않았으면 상세에 저장된 출처를 그대로 보낸다', () => {
+it('자동 환율이면 고른 출처를 담아 전체 입력을 만든다', () => {
   const { request } = makeExpenseUpdateRequest({
     ...foreignInput,
-    savedRateOrigin,
+    rateOrigin: { provider: 'ECB', baseDate: '2026-11-11' },
   });
   expect(request).toEqual({
     name: '편의점 음료수',
@@ -37,27 +36,12 @@ it('외화 자동 환율을 바꾸지 않았으면 상세에 저장된 출처를
   });
 });
 
-it('기준 환율을 다시 조회했으면 새 응답의 출처를 보낸다', () => {
-  const { request } = makeExpenseUpdateRequest({
-    ...foreignInput,
-    paidDate: '2026-11-10',
-    savedRateOrigin,
-    referenceRateOrigin: { provider: 'ECB', baseDate: '2026-11-07' },
-  });
-  expect(request).toMatchObject({
-    exchangeRateSource: 'AUTO',
-    exchangeRateProvider: 'ECB',
-    exchangeRateBaseDate: '2026-11-07',
-  });
-});
-
 it('직접 수정한 환율은 출처 필드 키를 넣지 않고 내 환율 등록 요청을 만든다', () => {
   const { request, manualRateRequest } = makeExpenseUpdateRequest({
     ...foreignInput,
     payment: '현금',
     isManualRateChanged: true,
-    savedRateOrigin,
-    referenceRateOrigin: { provider: 'ECB', baseDate: '2026-11-11' },
+    rateOrigin: null,
   });
   expect(request.exchangeRateSource).toBe('MANUAL');
   expect(request).not.toHaveProperty('exchangeRateProvider');
@@ -71,21 +55,22 @@ it('직접 수정한 환율은 출처 필드 키를 넣지 않고 내 환율 등
 });
 
 it('직접 입력 환율로 저장된 지출을 그대로 두면 MANUAL을 유지한다', () => {
-  const { request } = makeExpenseUpdateRequest({
+  const { request, manualRateRequest } = makeExpenseUpdateRequest({
     ...foreignInput,
-    savedRateOrigin: null,
+    rateOrigin: null,
   });
   expect(request.exchangeRateSource).toBe('MANUAL');
   expect(request).not.toHaveProperty('exchangeRateProvider');
+  expect(manualRateRequest).toBeNull();
 });
 
-it('원화 지출이면 출처 필드 키를 넣지 않는다', () => {
+it('원화 지출이면 출처가 있어도 출처 필드 키를 넣지 않는다', () => {
   const { request } = makeExpenseUpdateRequest({
     ...foreignInput,
     currency: 'KRW',
     original: 1200000n,
     rate: 100n,
-    savedRateOrigin: null,
+    rateOrigin: { provider: 'ECB', baseDate: '2026-11-11' },
   });
   expect(request.exchangeRateSource).toBe('MANUAL');
   expect(request).not.toHaveProperty('exchangeRateProvider');

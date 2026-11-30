@@ -8,6 +8,11 @@ export default function FlowLayout() {
       <Stack.Screen name="trips/[tripId]/index" />
       <Stack.Screen name="trips/[tripId]/settings" />
       <Stack.Screen name="trips/[tripId]/expenses/[expenseId]/index" />
+      {/* 스와이프로 나가면 수정 잠금 해제와 저장 중 이탈 처리를 거치지 않으므로 막는다. */}
+      <Stack.Screen
+        name="trips/[tripId]/expenses/[expenseId]/edit"
+        options={{ gestureEnabled: false }}
+      />
     </Stack>
   );
 }
