@@ -207,7 +207,8 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
       original,
       discounted,
       rate,
-      isRateAuto,
+      referenceRate:
+        isRateAuto && referenceRate.data ? referenceRate.data : null,
       isManualRateChanged,
       participantIds: selectedParticipants,
     });

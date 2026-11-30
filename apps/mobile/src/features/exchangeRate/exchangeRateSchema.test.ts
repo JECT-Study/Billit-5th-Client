@@ -28,6 +28,16 @@ it('기준 환율의 통화, 금액 형식과 기준일을 확인한다', () => 
       baseDate: '2026-02-30',
     }).success,
   ).toBe(false);
+  expect(
+    referenceExchangeRateSchema.safeParse({ ...referenceRate, provider: '   ' })
+      .success,
+  ).toBe(false);
+  expect(
+    referenceExchangeRateSchema.safeParse({
+      ...referenceRate,
+      provider: 'E'.repeat(51),
+    }).success,
+  ).toBe(false);
 });
 
 it('환율 등록 응답에서 문자열 ID와 환율을 확인한다', () => {

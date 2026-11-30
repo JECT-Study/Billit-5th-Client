@@ -5,6 +5,7 @@ import type {
   PaymentMethod,
 } from '@/features/expense/services/expenseApi';
 import type { Currency } from '@/shared/currency';
+import type { ReferenceExchangeRate } from '@/features/exchangeRate/exchangeRateSchema';
 
 type ExpenseCreationInput = {
   name: string;
@@ -16,7 +17,7 @@ type ExpenseCreationInput = {
   original: bigint;
   discounted: bigint;
   rate: bigint;
-  isRateAuto: boolean;
+  referenceRate: Pick<ReferenceExchangeRate, 'provider' | 'baseDate'> | null;
   isManualRateChanged: boolean;
   participantIds: string[];
 };
@@ -39,7 +40,15 @@ export function makeExpenseCreationRequest(input: ExpenseCreationInput) {
     originalAmount: decimalString(input.original),
     discountAmount: decimalString(input.discounted),
     exchangeRate: rate,
-    exchangeRateSource: input.isRateAuto ? 'AUTO' : 'MANUAL',
+    ...(input.currency !== 'KRW' &&
+    !input.isManualRateChanged &&
+    input.referenceRate
+      ? {
+          exchangeRateSource: 'AUTO' as const,
+          exchangeRateProvider: input.referenceRate.provider,
+          exchangeRateBaseDate: input.referenceRate.baseDate,
+        }
+      : { exchangeRateSource: 'MANUAL' as const }),
     tripMemberIds: input.participantIds,
   };
   return {
