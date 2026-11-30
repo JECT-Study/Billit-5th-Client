@@ -1,5 +1,13 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -18,6 +26,7 @@ import {
   getTripDetailNotice,
   type TripDetailNotice,
 } from '@/features/trip/detail/tripDetail';
+import { isCloseToScrollEnd } from '@/features/trip/detail/tripDetailScroll';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import {
   canAddExpense,
@@ -120,6 +129,17 @@ function TripDetailContent({
 }: TripDetailContentProps) {
   const insets = useSafeAreaInsets();
   const hasBottomBar = canAddExpense(trip);
+  const [scrollEndCount, setScrollEndCount] = useState(0);
+  const isCloseToEndRef = useRef(false);
+
+  // 끝 근처로 들어오는 순간에만 세어 스크롤 중 같은 페이지를 여러 번 요청하지 않는다.
+  function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    const isCloseToEnd = isCloseToScrollEnd(event.nativeEvent);
+    if (isCloseToEnd && !isCloseToEndRef.current)
+      setScrollEndCount((count) => count + 1);
+    isCloseToEndRef.current = isCloseToEnd;
+  }
+
   function handleDismissExpenseAddedToast() {
     onDismissExpenseAddedToast?.();
   }
@@ -174,13 +194,15 @@ function TripDetailContent({
         contentContainerClassName="px-24 pt-14"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
       >
         <TripDetailHeading trip={trip} />
         <View className="mt-18">
           <TripShareSummary participants={trip.participants} />
         </View>
         <View className="mt-16 flex-1">
-          <TripRecordSection trip={trip} />
+          <TripRecordSection trip={trip} scrollEndCount={scrollEndCount} />
         </View>
       </ScrollView>
 
