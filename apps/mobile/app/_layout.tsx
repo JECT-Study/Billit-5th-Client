@@ -8,13 +8,14 @@ import { useEffect, useRef, useState } from 'react';
 
 import { apiClient } from '@/lib/api';
 import { usePreviewUpdate } from '@/lib/previewUpdate';
-import { queryClient } from '@/lib/queryClient';
+import { connectQueryFocusToAppState, queryClient } from '@/lib/queryClient';
 
 import { onSessionExpired } from '@/features/auth/services/sessionEvents';
 import { attachTokenRefresh } from '@/features/auth/services/tokenRefresh';
 
 // 회원 API가 401이면 토큰을 갱신하고 다시 보낸다
 attachTokenRefresh(apiClient);
+connectQueryFocusToAppState();
 
 // eslint-disable-next-line @typescript-eslint/naming-convention
 export const unstable_settings = {

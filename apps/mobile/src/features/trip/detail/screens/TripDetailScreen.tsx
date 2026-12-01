@@ -34,6 +34,7 @@ import {
   canStartSettlement,
 } from '@/features/trip/tripPermission';
 import type { TripSettingsExit } from '@/features/trip/settings/tripSettings';
+import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
 import { SettingFillIcon } from '@/shared/ui/icons';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Toast } from '@/shared/ui/Toast';
@@ -68,6 +69,7 @@ export function TripDetailScreen({
 }: TripDetailScreenProps) {
   const tripQuery = useTripQuery(tripId);
   const trip = tripQuery.data;
+  useRefetchOnScreenFocus(tripQuery.refetch, Boolean(tripId));
   const notice = getTripDetailNotice({
     tripId,
     trip,

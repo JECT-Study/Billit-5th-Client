@@ -15,6 +15,7 @@ import {
   tripExpenseFilterReducer,
 } from '@/features/trip/detail/tripExpenseFilter';
 import type { TripSettlementStatus } from '@/features/trip/detail/tripSettlementFilter';
+import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
 import { Button } from '@/shared/ui/Button';
 import { Text } from '@/shared/ui/Text';
 import { COLORS } from '@/theme/theme.generated';
@@ -49,6 +50,7 @@ export function TripRecordSection({
     toExpenseDateQuery(expenseFilter),
   );
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = expensesQuery;
+  useRefetchOnScreenFocus(expensesQuery.refetch);
   const loadNextPageRef = useRef(() => {});
 
   useEffect(() => {
