@@ -62,7 +62,6 @@ export const MOCK_AUTO_EXPENSE: ExpenseDetail = {
   ],
 };
 
-// 게스트와 나간 회원이 정산 대상에 있다.
 export const MOCK_MANUAL_EXPENSE: ExpenseDetail = {
   ...baseDetail,
   expenseId: 'expense-manual-usd',
@@ -87,7 +86,6 @@ export const MOCK_MANUAL_EXPENSE: ExpenseDetail = {
   ],
 };
 
-// 탈퇴 회원이 정산 대상에 있다.
 export const MOCK_KRW_EXPENSE: ExpenseDetail = {
   ...baseDetail,
   expenseId: 'expense-krw',
@@ -288,7 +286,6 @@ function handleReleaseLock(
   config: InternalAxiosRequestConfig,
   expense: ExpenseDetail,
 ) {
-  // 이미 해제됐거나 만료됐어도 204다.
   if (mockLocks.get(expense.expenseId)?.lockToken === getLockToken(config)) {
     mockLocks.delete(expense.expenseId);
   }
@@ -345,6 +342,23 @@ function handleUpdateExpense(
   return toResponse(config, { data: toDetail(expense) });
 }
 
+function handleDeleteExpense(
+  config: InternalAxiosRequestConfig,
+  expense: ExpenseDetail,
+) {
+  if (expense.settlementId) {
+    const { code, message } = MOCK_EDIT_LOCK_CONFLICTS.settlementLocked;
+    throw toApiError(config, 409, code, message);
+  }
+  // 삭제는 잠금 토큰을 받지 않아, 본인 잠금이어도 409다.
+  if (expense.isEditLocked || getValidLock(expense.expenseId)) {
+    const { code, message } = MOCK_EDIT_LOCK_CONFLICTS.editLocked;
+    throw toApiError(config, 409, code, message);
+  }
+  mockExpenses.splice(mockExpenses.indexOf(expense), 1);
+  return toResponse(config, null, 204);
+}
+
 const expenseListPathPattern = /^\/api\/v1\/trips\/([^/]+)\/expenses$/;
 const expenseDetailPathPattern =
   /^\/api\/v1\/trips\/([^/]+)\/expenses\/([^/]+)$/;
@@ -394,6 +408,7 @@ const expenseMockAdapter: AxiosAdapter = async (config) => {
       decodeURIComponent(detailMatch[2]),
     );
     if (method === 'put') return handleUpdateExpense(config, expense);
+    if (method === 'delete') return handleDeleteExpense(config, expense);
     return toResponse(config, { data: toDetail(expense) });
   }
 
@@ -409,9 +424,8 @@ function isExpenseRequest(config: InternalAxiosRequestConfig) {
     return ['post', 'patch', 'delete'].includes(method);
   }
   if (expenseDetailPathPattern.test(url)) {
-    return method === 'get' || method === 'put';
+    return method === 'get' || method === 'put' || method === 'delete';
   }
-  // 지출 등록(POST)은 목으로 가로채지 않는다.
   return expenseListPathPattern.test(url) && method === 'get';
 }
 

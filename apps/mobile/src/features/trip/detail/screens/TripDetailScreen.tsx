@@ -58,14 +58,14 @@ function handlePressBack() {
 
 type TripDetailScreenProps = {
   tripId: string | undefined;
-  isExpenseAddedToastVisible?: boolean;
-  onDismissExpenseAddedToast?: () => void;
+  expenseToastMessage?: string | null;
+  onDismissExpenseToast?: () => void;
 };
 
 export function TripDetailScreen({
   tripId,
-  isExpenseAddedToastVisible = false,
-  onDismissExpenseAddedToast,
+  expenseToastMessage = null,
+  onDismissExpenseToast,
 }: TripDetailScreenProps) {
   const tripQuery = useTripQuery(tripId);
   const trip = tripQuery.data;
@@ -75,16 +75,16 @@ export function TripDetailScreen({
     trip,
     error: tripQuery.isError ? tripQuery.error : null,
   });
-  function handleDismissExpenseAddedToast() {
-    onDismissExpenseAddedToast?.();
+  function handleDismissExpenseToast() {
+    onDismissExpenseToast?.();
   }
 
   if (trip && !notice)
     return (
       <TripDetailContent
         trip={trip}
-        isExpenseAddedToastVisible={isExpenseAddedToastVisible}
-        onDismissExpenseAddedToast={handleDismissExpenseAddedToast}
+        expenseToastMessage={expenseToastMessage}
+        onDismissExpenseToast={handleDismissExpenseToast}
       />
     );
 
@@ -120,14 +120,14 @@ function TripDetailPlaceholder({ notice }: TripDetailPlaceholderProps) {
 
 type TripDetailContentProps = {
   trip: TripDetail;
-  isExpenseAddedToastVisible: boolean;
-  onDismissExpenseAddedToast?: () => void;
+  expenseToastMessage: string | null;
+  onDismissExpenseToast?: () => void;
 };
 
 function TripDetailContent({
   trip,
-  isExpenseAddedToastVisible,
-  onDismissExpenseAddedToast,
+  expenseToastMessage,
+  onDismissExpenseToast,
 }: TripDetailContentProps) {
   const insets = useSafeAreaInsets();
   const hasBottomBar = canAddExpense(trip);
@@ -142,8 +142,8 @@ function TripDetailContent({
     isCloseToEndRef.current = isCloseToEnd;
   }
 
-  function handleDismissExpenseAddedToast() {
-    onDismissExpenseAddedToast?.();
+  function handleDismissExpenseToast() {
+    onDismissExpenseToast?.();
   }
 
   function handlePressSettings() {
@@ -215,11 +215,11 @@ function TripDetailContent({
           onPressAddExpense={handlePressAddExpense}
         />
       ) : null}
-      {isExpenseAddedToastVisible && onDismissExpenseAddedToast ? (
+      {expenseToastMessage && onDismissExpenseToast ? (
         <Toast
           variant="compact"
-          message="지출이 추가되었어요."
-          onDismiss={handleDismissExpenseAddedToast}
+          message={expenseToastMessage}
+          onDismiss={handleDismissExpenseToast}
         />
       ) : null}
     </SafeAreaView>

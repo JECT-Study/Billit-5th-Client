@@ -122,7 +122,6 @@ export async function extendExpenseEditLock(
   return lockExpirySchema.parse(response.data.data);
 }
 
-// 이미 해제됐거나 만료됐어도 204다.
 export async function releaseExpenseEditLock(
   tripId: string,
   expenseId: string,
@@ -146,4 +145,11 @@ export async function updateExpense(
     { headers: { 'X-Lock-Token': lockToken } },
   );
   return expenseDetailSchema.parse(response.data.data);
+}
+
+export async function deleteExpense(
+  tripId: string,
+  expenseId: string,
+): Promise<void> {
+  await apiClient.delete(getExpensePath(tripId, expenseId));
 }

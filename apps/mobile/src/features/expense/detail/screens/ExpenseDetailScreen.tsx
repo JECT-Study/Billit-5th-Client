@@ -15,15 +15,20 @@ import {
   type ExpenseDetailNotice,
 } from '@/features/expense/detail/expenseDetail';
 import { formatExpenseMemberName } from '@/features/expense/detail/expenseDetailDisplay';
+import { useDeleteExpenseMutation } from '@/features/expense/detail/hooks/useDeleteExpenseMutation';
 import { useExpenseQuery } from '@/features/expense/detail/hooks/useExpenseQuery';
 import { getEditLockErrorMessage } from '@/features/expense/edit/editLock';
 import type { ExpenseDetail } from '@/features/expense/expenseSchema';
-import { canEditExpense } from '@/features/expense/expensePermission';
+import {
+  canDeleteExpense,
+  canEditExpense,
+} from '@/features/expense/expensePermission';
 import { acquireExpenseEditLock } from '@/features/expense/services/expenseApi';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import type { TripSettingsExit } from '@/features/trip/settings/tripSettings';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import { Button } from '@/shared/ui/Button';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { GradientBackground } from '@/shared/ui/GradientBackground';
 import { GradientText } from '@/shared/ui/GradientText';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
@@ -144,7 +149,13 @@ function ExpenseDetailContent({
   const insets = useSafeAreaInsets();
   const currentMemberId = useCurrentMemberId(trip);
   const isEditable = canEditExpense(expense, trip, currentMemberId);
+  const isDeletable = canDeleteExpense(expense, trip, currentMemberId);
   const isAcquiringRef = useRef(false);
+  const [isDeleteDialogVisible, setIsDeleteDialogVisible] = useState(false);
+  const deleteMutation = useDeleteExpenseMutation(
+    expense.tripId,
+    expense.expenseId,
+  );
   const [toastSequence, setToastSequence] = useState(0);
   const [toastMessage, setToastMessage] = useState('');
 
@@ -154,6 +165,36 @@ function ExpenseDetailContent({
 
   function handleDismissToast() {
     setToastSequence(0);
+  }
+
+  function showToast(message: string) {
+    setToastMessage(message);
+    setToastSequence((current) => current + 1);
+  }
+
+  function handlePressDelete() {
+    setIsDeleteDialogVisible(true);
+  }
+
+  function handleCancelDelete() {
+    setIsDeleteDialogVisible(false);
+  }
+
+  async function handleConfirmDelete() {
+    const outcome = await deleteMutation.remove();
+    if (!outcome) return;
+    setIsDeleteDialogVisible(false);
+    if (!outcome.isDeleted) {
+      showToast(outcome.message);
+      return;
+    }
+    const destination = {
+      pathname: '/trips/[tripId]' as const,
+      params: { tripId: expense.tripId, expenseDeleted: '1' },
+    };
+    if (router.canDismiss()) router.dismissTo(destination);
+    else router.replace(destination);
+    deleteMutation.removeDeletedExpense();
   }
 
   // 수정 중·정산 중 여부는 미리 막지 않고, 잠금을 얻으려다 409가 오면 안내한다.
@@ -175,8 +216,7 @@ function ExpenseDetailContent({
         },
       });
     } catch (cause) {
-      setToastMessage(getEditLockErrorMessage(cause));
-      setToastSequence((current) => current + 1);
+      showToast(getEditLockErrorMessage(cause));
     } finally {
       isAcquiringRef.current = false;
     }
@@ -192,7 +232,7 @@ function ExpenseDetailContent({
         className="flex-1"
         contentContainerClassName="px-24 pt-14"
         contentContainerStyle={{
-          paddingBottom: insets.bottom + (isEditable ? BOTTOM_BAR_HEIGHT : 24),
+          paddingBottom: insets.bottom + (isDeletable ? BOTTOM_BAR_HEIGHT : 24),
         }}
         showsVerticalScrollIndicator={false}
       >
@@ -235,7 +275,7 @@ function ExpenseDetailContent({
           />
         </View>
       </ScrollView>
-      {isEditable ? (
+      {isDeletable ? (
         <View pointerEvents="box-none" className="absolute inset-x-0 bottom-0">
           <View pointerEvents="none" style={{ height: FADE_HEIGHT }}>
             <GradientBackground
@@ -245,13 +285,37 @@ function ExpenseDetailContent({
             />
           </View>
           <View
-            className="bg-white px-24"
+            className="flex-row gap-12 bg-white px-24"
             style={{ paddingBottom: insets.bottom + BOTTOM_GAP }}
           >
-            <Button label="수정하기" onPress={() => void handlePressEdit()} />
+            <View className="flex-1">
+              <Button
+                label="삭제하기"
+                variant="light"
+                onPress={handlePressDelete}
+              />
+            </View>
+            {isEditable ? (
+              <View className="flex-1">
+                <Button
+                  label="수정하기"
+                  onPress={() => void handlePressEdit()}
+                />
+              </View>
+            ) : null}
           </View>
         </View>
       ) : null}
+      <ConfirmDialog
+        visible={isDeleteDialogVisible}
+        title="지출 내역을 삭제할까요?"
+        description={'모든 정보가 영구적으로 삭제되며\n복원할 수 없습니다.'}
+        cancelLabel="취소"
+        confirmLabel="삭제하기"
+        onCancel={handleCancelDelete}
+        onConfirm={() => void handleConfirmDelete()}
+        isConfirming={deleteMutation.isDeleting}
+      />
       {toastSequence > 0 ? (
         <Toast
           key={toastSequence}

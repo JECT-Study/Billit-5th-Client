@@ -56,7 +56,6 @@ export function ExpenseEditReviewScreen({
   );
   const total = decimalString(original - discount);
 
-  // 저장 중에는 하드웨어 뒤로가기를 막고, 그 밖에는 수정 폼으로 돌아간다.
   useFocusEffect(
     useCallback(() => {
       const subscription = BackHandler.addEventListener(

@@ -78,7 +78,6 @@ function leaveToExpenseDetail(tripId: string, expenseId: string) {
     });
 }
 
-// 수정 화면을 스택에서 빼고 상세로 돌아간다.
 function dismissToExpenseDetail(tripId: string, expenseId: string) {
   const destination = {
     pathname: '/trips/[tripId]/expenses/[expenseId]' as const,
@@ -443,7 +442,6 @@ function ExpenseEditContent({
               총지출 기록
             </Text>
           </View>
-          {/* 품목별 수정은 이번 범위가 아니라 탭을 보이되 누를 수 없게 둔다. */}
           <View
             accessibilityRole="tab"
             accessibilityState={{ disabled: true }}

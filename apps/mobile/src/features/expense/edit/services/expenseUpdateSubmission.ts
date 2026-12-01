@@ -16,7 +16,6 @@ function hasSameIds(a: string[], b: string[]) {
   return b.every((id) => ids.has(id));
 }
 
-/** 다시 조회한 지출에 보낸 수정 내용이 모두 반영돼 있는지 */
 export function isExpenseUpdateApplied(
   expense: ExpenseDetail,
   request: ExpenseRequest,
@@ -79,9 +78,7 @@ export async function submitExpenseUpdate({
     if (isExpenseUpdateApplied(latest, request)) {
       return { status: 'saved', isConfirmedByRefetch: true };
     }
-  } catch {
-    // 다시 조회도 실패하면 반영 여부를 모르는 상태로 둔다.
-  }
+  } catch {}
   if (!isLockValid()) {
     return { status: 'rejected', message: EDIT_LOCK_EXPIRED_MESSAGE };
   }

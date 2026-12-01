@@ -5,7 +5,6 @@ import type {
 
 const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
 
-/** 2026-10-18 → 2026.10.18 (토) */
 export function formatExpenseDateTitle(isoDate: string) {
   const weekday = new Date(`${isoDate}T00:00:00Z`).getUTCDay();
   return `${isoDate.replaceAll('-', '.')} (${WEEKDAY_LABELS[weekday] ?? ''})`;

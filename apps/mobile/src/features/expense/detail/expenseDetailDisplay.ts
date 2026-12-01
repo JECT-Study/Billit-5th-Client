@@ -8,12 +8,10 @@ function trimZeroFraction(amount: string) {
   return amount.endsWith('.00') ? amount.slice(0, -3) : amount;
 }
 
-/** 42000.00 → 42,000원 */
 export function formatExpenseKrwAmount(amountKrw: string) {
   return formatKrwAmount(trimZeroFraction(amountKrw));
 }
 
-/** USD 1462.65 → $1 = 1,462.65원 */
 export function formatAppliedExchangeRate(currency: Currency, rate: string) {
   return `${CURRENCY_SYMBOLS[currency]}1 = ${formatMoneyInput(trimZeroFraction(rate))}원`;
 }

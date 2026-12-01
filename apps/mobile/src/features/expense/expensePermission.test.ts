@@ -1,4 +1,4 @@
-import { canEditExpense } from './expensePermission';
+import { canDeleteExpense, canEditExpense } from './expensePermission';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 
 function participant(
@@ -61,7 +61,7 @@ it('나간 참여자 행과 회원 ID가 같아도 현재 참여자가 아니면
   ).toBe(false);
 });
 
-it('품목별 지출은 기록자나 관리자여도 아직 수정할 수 없다', () => {
+it('품목별 지출은 기록자나 관리자여도 아직 수정할 수 없지만 삭제는 할 수 있다', () => {
   const byItem = { ...expense, splitType: 'BY_ITEM' } as const;
   expect(canEditExpense(byItem, { myRole: 'ADMIN', participants }, '1')).toBe(
     false,
@@ -69,4 +69,26 @@ it('품목별 지출은 기록자나 관리자여도 아직 수정할 수 없다
   expect(canEditExpense(byItem, { myRole: 'MEMBER', participants }, '2')).toBe(
     false,
   );
+});
+
+describe('canDeleteExpense', () => {
+  const byItem = { ...expense, splitType: 'BY_ITEM' } as const;
+
+  it('기록자와 관리자는 품목별 지출도 삭제할 수 있다', () => {
+    expect(
+      canDeleteExpense(byItem, { myRole: 'MEMBER', participants }, '2'),
+    ).toBe(true);
+    expect(
+      canDeleteExpense(byItem, { myRole: 'ADMIN', participants }, '1'),
+    ).toBe(true);
+  });
+
+  it('기록자도 관리자도 아니면 삭제할 수 없다', () => {
+    expect(
+      canDeleteExpense(expense, { myRole: 'MEMBER', participants }, '3'),
+    ).toBe(false);
+    expect(
+      canDeleteExpense(expense, { myRole: 'MEMBER', participants }, null),
+    ).toBe(false);
+  });
 });

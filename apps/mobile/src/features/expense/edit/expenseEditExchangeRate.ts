@@ -15,7 +15,6 @@ type EditExchangeRateInput = {
   >;
   currency: Currency;
   paidDate: string;
-  // 지금 통화·결제일에서 사용자가 직접 입력한 환율
   manualRate: string | null;
   referenceRate:
     Pick<ReferenceExchangeRate, 'rate' | 'provider' | 'baseDate'> | undefined;
@@ -26,7 +25,6 @@ type RateContext = Pick<
   'initial' | 'currency' | 'paidDate'
 >;
 
-/** 통화와 결제일이 저장된 값과 다르면 기준 환율을 다시 조회한다. 원화는 조회하지 않는다. */
 export function shouldFetchEditReferenceRate({
   initial,
   currency,

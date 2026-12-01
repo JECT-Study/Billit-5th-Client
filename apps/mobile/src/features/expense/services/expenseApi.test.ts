@@ -4,6 +4,7 @@ import { setupServer } from 'msw/node';
 import {
   acquireExpenseEditLock,
   createExpense,
+  deleteExpense,
   extendExpenseEditLock,
   getExpense,
   getExpenses,
@@ -246,4 +247,16 @@ it('updateExpense는 X-Lock-Token과 전체 입력을 PUT으로 보내고 Idempo
   await expect(updateExpense('123', '501', input, lockToken)).resolves.toEqual(
     MOCK_AUTO_EXPENSE,
   );
+});
+
+it('deleteExpense는 잠금 토큰 없이 DELETE를 보내고 204를 받는다', async () => {
+  const handler = jest.fn();
+  server.use(
+    http.delete(`${expensesUrl}/501`, ({ request }) => {
+      handler(request.headers.has('X-Lock-Token'));
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  await expect(deleteExpense('123', '501')).resolves.toBeUndefined();
+  expect(handler).toHaveBeenCalledWith(false);
 });

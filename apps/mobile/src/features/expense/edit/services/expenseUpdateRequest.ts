@@ -11,11 +11,9 @@ type ExpenseUpdateInput = Omit<
   Parameters<typeof makeExpenseCreationRequest>[0],
   'referenceRate'
 > & {
-  // getEditExchangeRate가 고른 자동 환율 출처. 저장된 출처이거나 다시 조회한 출처다.
   rateOrigin: ExchangeRateOrigin | null;
 };
 
-// AUTO/MANUAL 판단과 출처 필드는 등록 요청 변환을 그대로 따른다.
 export function makeExpenseUpdateRequest({
   rateOrigin,
   ...input
