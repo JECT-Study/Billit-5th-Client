@@ -6,13 +6,16 @@ import {
   TripRecordTabs,
   type TripRecordTab,
 } from '@/features/trip/detail/components/TripRecordTabs';
-import { TripSettlementFilterChips } from '@/features/trip/detail/components/TripSettlementFilterChips';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import {
   ALL_EXPENSE_FILTER,
   tripExpenseFilterReducer,
 } from '@/features/trip/detail/tripExpenseFilter';
-import type { TripSettlementStatus } from '@/features/trip/detail/tripSettlementFilter';
+import {
+  TRIP_SETTLEMENT_FILTER_OPTIONS,
+  type TripSettlementStatus,
+} from '@/features/trip/detail/tripSettlementFilter';
+import { FilterChipGroup } from '@/shared/ui/FilterChipGroup';
 import { Text } from '@/shared/ui/Text';
 
 const EMPTY_MESSAGES: Record<TripRecordTab, string> = {
@@ -77,9 +80,11 @@ export function TripRecordSection({ trip }: TripRecordSectionProps) {
             onClearRange={handleClearRange}
           />
         ) : (
-          <TripSettlementFilterChips
+          <FilterChipGroup
+            options={TRIP_SETTLEMENT_FILTER_OPTIONS}
             value={settlementStatus}
             onChange={handleChangeSettlementStatus}
+            size="compact"
           />
         )}
       </View>
