@@ -6,11 +6,11 @@ import { Text } from '@/shared/ui/Text';
 type ConfirmDialogProps = {
   visible: boolean;
   title: string;
-  description: string;
+  description: string | string[];
   cancelLabel: string;
-  confirmLabel: string;
+  confirmLabel?: string;
   onCancel: () => void;
-  onConfirm: () => void;
+  onConfirm?: () => void;
   isConfirming?: boolean;
   inline?: boolean;
 };
@@ -32,7 +32,7 @@ export function ConfirmDialog({
   }
 
   function handleConfirm() {
-    onConfirm();
+    onConfirm?.();
   }
 
   const content = (
@@ -44,9 +44,28 @@ export function ConfirmDialog({
         <Text className="text-strong text-heading-1 text-center font-semibold">
           {title}
         </Text>
-        <Text className="text-primary text-body-2 mt-[22px] text-center font-semibold">
-          {description}
-        </Text>
+        {Array.isArray(description) ? (
+          <View className="mt-[22px] gap-8">
+            {description.map((item) => (
+              <View key={item} className="flex-row">
+                <Text
+                  accessible={false}
+                  importantForAccessibility="no"
+                  className="text-primary text-body-2 w-[22px] text-center font-semibold"
+                >
+                  •
+                </Text>
+                <Text className="text-primary text-body-2 flex-1 text-center font-semibold">
+                  {item}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Text className="text-primary text-body-2 mt-[22px] text-center font-semibold">
+            {description}
+          </Text>
+        )}
         <View className="mt-[42px] flex-row gap-12">
           <Button
             label={cancelLabel}
@@ -55,13 +74,15 @@ export function ConfirmDialog({
             isDisabled={isConfirming}
             className="bg-gray-1 flex-1"
           />
-          <Button
-            label={confirmLabel}
-            variant="error"
-            onPress={handleConfirm}
-            isDisabled={isConfirming}
-            className="flex-1"
-          />
+          {confirmLabel ? (
+            <Button
+              label={confirmLabel}
+              variant="error"
+              onPress={handleConfirm}
+              isDisabled={isConfirming}
+              className="flex-1"
+            />
+          ) : null}
         </View>
       </View>
     </View>
