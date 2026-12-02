@@ -22,12 +22,13 @@ const suit = localFont({
   display: 'swap',
 });
 
-const siteUrl = process.env.SITE_URL;
+// 개발 서버에 SITE_URL이 아직 없어서 개발 주소를 기본값으로 둠. 운영 배포 전에는 SITE_URL을 꼭 설정해야 함
+const siteUrl = process.env.SITE_URL || 'https://dev.jectbillit.duckdns.org';
 const description = '여행 정산을 쉽고 간편하게';
 
 export const metadata: Metadata = {
   // 카카오톡 등이 OG 이미지를 가져가려면 절대 URL이 필요함
-  metadataBase: siteUrl ? new URL(siteUrl) : undefined,
+  metadataBase: new URL(siteUrl),
   title: 'Billit',
   description,
   openGraph: {
