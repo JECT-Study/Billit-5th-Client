@@ -22,9 +22,21 @@ const suit = localFont({
   display: 'swap',
 });
 
+const siteUrl = process.env.SITE_URL;
+const description = '여행 정산을 쉽고 간편하게';
+
 export const metadata: Metadata = {
+  // 카카오톡 등이 OG 이미지를 가져가려면 절대 URL이 필요함
+  metadataBase: siteUrl ? new URL(siteUrl) : undefined,
   title: 'Billit',
-  description: 'Billit web',
+  description,
+  openGraph: {
+    title: 'Billit',
+    description,
+    siteName: 'Billit',
+    locale: 'ko_KR',
+    type: 'website',
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
