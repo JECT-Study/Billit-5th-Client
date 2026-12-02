@@ -35,7 +35,7 @@ export default async function InvitationPage({ params }: InvitationPageProps) {
         <p className="text-billit-black relative text-center text-[15px] font-semibold leading-[1.467] tracking-[0.144px]">
           Billit 앱을 설치한 뒤,
           <br />
-          앱에서 아래 초대코드를 입력하세요
+          앱에서 위 초대코드를 입력하세요
         </p>
       </section>
 
