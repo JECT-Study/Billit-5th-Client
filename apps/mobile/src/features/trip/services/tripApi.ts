@@ -18,6 +18,10 @@ import {
   type TripListResponse,
 } from '@/features/trip/list/tripListSchema';
 import {
+  tripLeavePreviewSchema,
+  type TripLeavePreview,
+} from '@/features/trip/list/tripLeavePreviewSchema';
+import {
   tripInvitationSchema,
   tripInvitationSearchSchema,
   tripMembershipSchema,
@@ -131,6 +135,20 @@ export async function updateTrip({
 // 성공하면 204로 본문이 없다.
 export async function deleteTrip(tripId: string): Promise<void> {
   await apiClient.delete(getTripPath(tripId));
+}
+
+export async function getTripLeavePreview(
+  tripId: string,
+): Promise<TripLeavePreview> {
+  const response = await apiClient.get<{ data: unknown }>(
+    `${getTripPath(tripId)}/leave-preview`,
+  );
+  return tripLeavePreviewSchema.parse(response.data.data);
+}
+
+// 성공하면 204로 본문이 없다.
+export async function leaveTrip(tripId: string): Promise<void> {
+  await apiClient.post(`${getTripPath(tripId)}/leave`);
 }
 
 export async function getTripInvitation(

@@ -22,14 +22,14 @@ export function NavigationHeader({
   }
 
   return (
-    <View className="h-44 flex-row items-center px-14">
+    <View className="h-[44px] flex-row items-center px-14">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="뒤로 가기"
         accessibilityState={{ disabled: isBackDisabled }}
         disabled={isBackDisabled}
         onPress={handlePressBack}
-        className={`h-44 w-44 items-center justify-center ${isBackDisabled ? 'opacity-50' : ''}`}
+        className={`h-[44px] w-[44px] items-center justify-center ${isBackDisabled ? 'opacity-50' : ''}`}
       >
         <CaretLeftMdIcon />
       </Pressable>
@@ -40,7 +40,9 @@ export function NavigationHeader({
       >
         {title}
       </Text>
-      <View className="h-44 w-44 items-center justify-center">{right}</View>
+      <View className="h-[44px] w-[44px] items-center justify-center">
+        {right}
+      </View>
     </View>
   );
 }
