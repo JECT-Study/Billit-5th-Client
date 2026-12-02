@@ -45,7 +45,8 @@ export function ConfirmDialog({
           {title}
         </Text>
         {Array.isArray(description) ? (
-          <View className="mt-[22px] gap-8">
+          // 목록 전체를 내용 너비로 줄여 가운데 두어야 글머리가 문구 바로 옆에 붙음
+          <View className="mt-[22px] gap-8 self-center">
             {description.map((item) => (
               <View key={item} className="flex-row">
                 <Text
@@ -55,7 +56,7 @@ export function ConfirmDialog({
                 >
                   •
                 </Text>
-                <Text className="text-primary text-body-2 flex-1 text-center font-semibold">
+                <Text className="text-primary text-body-2 shrink grow text-center font-semibold">
                   {item}
                 </Text>
               </View>

@@ -87,8 +87,8 @@ export type TripRemovalDialogContent = {
 };
 
 const LEAVE_DESCRIPTION = [
-  '나간 여행은 여행 시작 전에 참여코드로 다시 참여할 수 있어요.',
-  '여행방을 나가더라도 기존 정산결과는 "내 정산내역"에서 확인할 수 있어요.',
+  '나간 여행은 여행 시작 전에 참여코드로\n다시 참여할 수 있어요.',
+  '여행방을 나가더라도 기존 정산결과는\n"내 정산내역"에서 확인할 수 있어요.',
 ];
 
 export const TRIP_REMOVAL_DIALOG_CONTENTS: Record<
@@ -113,8 +113,8 @@ export const TRIP_REMOVAL_DIALOG_CONTENTS: Record<
   deleteBlocked: {
     title: '여행방을 삭제할 수 없어요!',
     description: [
-      '관리자는 지출이나 정산 기록이 있을 경우, 여행방을 삭제할 수 없습니다.',
-      '여행방 삭제를 원할 경우, 지출과 정산 기록을 삭제 후 재시도해 주세요.',
+      '관리자는 지출이나 정산 기록이 있을\n경우, 여행방을 삭제할 수 없습니다.',
+      '여행방 삭제를 원할 경우, 지출과 정산\n기록을 삭제 후 재시도해 주세요.',
     ],
   },
 };
