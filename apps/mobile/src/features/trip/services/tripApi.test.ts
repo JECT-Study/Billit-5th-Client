@@ -12,7 +12,9 @@ import {
   confirmTrip,
   deleteTripGuest,
   getTripInvitation,
+  getTripLeavePreview,
   joinTripByInviteCode,
+  leaveTrip,
   listTrips,
   searchTripInvitation,
   updateTrip,
@@ -580,6 +582,66 @@ describe('trip detail api', () => {
       await expectApiError(deleteTrip('trip-1'), {
         status: 409,
         code: 'TRIP_RECORDS_EXIST',
+      });
+    });
+  });
+});
+
+describe('trip leave api', () => {
+  const leaveUrl = `${apiBaseUrl}/api/v1/trips/trip-1/leave`;
+  const leavePreviewUrl = `${apiBaseUrl}/api/v1/trips/trip-1/leave-preview`;
+
+  describe('getTripLeavePreview', () => {
+    it('나가기 전 건수를 GET으로 조회한다', async () => {
+      server.use(
+        http.get(leavePreviewUrl, () =>
+          HttpResponse.json({
+            data: { unsettledExpenseCount: 3, inProgressSettlementCount: 1 },
+          }),
+        ),
+      );
+
+      await expect(getTripLeavePreview('trip-1')).resolves.toEqual({
+        unsettledExpenseCount: 3,
+        inProgressSettlementCount: 1,
+      });
+    });
+
+    it('관리자 요청(403)은 오류로 전달한다', async () => {
+      server.use(
+        http.get(leavePreviewUrl, () => errorResponse(403, 'COMMON_FORBIDDEN')),
+      );
+
+      await expectApiError(getTripLeavePreview('trip-1'), {
+        status: 403,
+        code: 'COMMON_FORBIDDEN',
+      });
+    });
+  });
+
+  describe('leaveTrip', () => {
+    it('POST를 보내고 204 응답을 받는다', async () => {
+      let method: string | null = null;
+
+      server.use(
+        http.post(leaveUrl, ({ request: incoming }) => {
+          method = incoming.method;
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+
+      await expect(leaveTrip('trip-1')).resolves.toBeUndefined();
+      expect(method).toBe('POST');
+    });
+
+    it('없는 여행(404)은 오류로 전달한다', async () => {
+      server.use(
+        http.post(leaveUrl, () => errorResponse(404, 'COMMON_NOT_FOUND')),
+      );
+
+      await expectApiError(leaveTrip('trip-1'), {
+        status: 404,
+        code: 'COMMON_NOT_FOUND',
       });
     });
   });
