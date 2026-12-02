@@ -27,6 +27,7 @@ export function StoreButtons({ appStoreUrl, playStoreUrl }: StoreButtonsProps) {
             alt=""
             width={129.70071}
             height={40}
+            loading="eager"
             className="h-auto w-full"
           />
         </a>
@@ -44,6 +45,7 @@ export function StoreButtons({ appStoreUrl, playStoreUrl }: StoreButtonsProps) {
             alt=""
             width={238.96}
             height={70.87}
+            loading="eager"
             className="h-auto w-full"
           />
         </a>
