@@ -1,10 +1,11 @@
 import { Image, type ImageSource } from 'expo-image';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, View } from 'react-native';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Alert, Platform, Pressable, Text as RNText, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import KakaoLogo from '@/assets/images/login/kakao.svg';
 import BillitLogo from '@/assets/images/login/logo.svg';
 import { Text } from '@/shared/ui/Text';
 import { Tooltip } from '@/shared/ui/Tooltip';
@@ -18,30 +19,46 @@ import {
   type SocialProvider,
 } from '@/features/auth/services/socialSignIn';
 
+const GOOGLE_LOGO = require('@/assets/images/login/google.png') as ImageSource;
+
 const SOCIAL_LOGIN_OPTIONS = [
   {
     id: 'GOOGLE',
     label: '구글로 계속하기',
-    logo: require('@/assets/images/login/google.png') as ImageSource,
-    logoSize: 20,
-    buttonClassName: 'bg-white',
-    textClassName: 'text-black',
+    logo: (
+      <View className="p-2">
+        <Image
+          source={GOOGLE_LOGO}
+          style={{ width: 20, height: 20 }}
+          contentFit="contain"
+          accessible={false}
+        />
+      </View>
+    ),
+    buttonClassName: 'rounded-12 gap-10 p-10 bg-white',
+    textClassName: 'text-headline-1 font-semibold text-black',
   },
   {
     id: 'APPLE',
-    label: '애플로 계속하기',
-    logo: require('@/assets/images/login/apple.png') as ImageSource,
-    logoSize: 24,
-    buttonClassName: 'bg-gray-8',
-    textClassName: 'text-white',
+    label: 'Apple로 계속하기',
+    // Apple HIG: 로고는 SF Pro의 Apple 글리프(U+F8FF)로 표시
+    logo: (
+      <RNText
+        accessible={false}
+        style={{ fontSize: 19, fontWeight: '600', color: COLORS.white }}
+      >
+        {'\uF8FF'}
+      </RNText>
+    ),
+    buttonClassName: 'rounded-14 gap-[5px] px-[15px] bg-black-100',
+    textClassName: 'text-body-1 font-medium text-white',
   },
   {
     id: 'KAKAO',
-    label: '카카오로 계속하기',
-    logo: require('@/assets/images/login/kakao.png') as ImageSource,
-    logoSize: 24,
-    buttonClassName: 'bg-social-kakao-background',
-    textClassName: 'text-social-kakao-foreground',
+    label: '카카오 로그인',
+    logo: <KakaoLogo width={28} height={28} />,
+    buttonClassName: 'rounded-12 gap-0 p-10 bg-social-kakao-background',
+    textClassName: 'text-headline-1 font-semibold text-social-kakao-label',
   },
 ] as const;
 
@@ -86,23 +103,26 @@ export function LoginScreen() {
     <View className="flex-1">
       <BackgroundGradient />
       <SafeAreaView className="flex-1">
-        {/* 로고: 버튼 위 남은 공간의 가운데에서 pb-58만큼 위로 (Figma 로고 위치와 맞춤) */}
-        <View
-          className="pb-58 flex-1 items-center justify-center"
-          accessible
-          accessibilityRole="header"
-          accessibilityLabel="Billit"
-        >
-          {/* TODO: 로고 애니메이션 추가 예정 (Figma 주석: UI 완료 후) */}
-          <BillitLogo />
+        {/* 로고+문구: 버튼 위 남은 공간의 가운데에서 pb-[98px]만큼 위로 (Figma 로고 위치와 맞춤) */}
+        <View className="flex-1 items-center justify-center gap-[27px] pb-[98px]">
+          <View
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel="Billit"
+          >
+            {/* TODO: 로고 애니메이션 추가 예정 (Figma 주석: UI 완료 후) */}
+            <BillitLogo />
+          </View>
+          <Text className="text-label-1 text-sky-60 font-semibold">
+            여행 정산을 쉽고 간편하게
+          </Text>
         </View>
-        <View className="mb-58 gap-18 pb-58 px-24">
+        <View className="gap-14 px-16 pb-[29px]">
           {VISIBLE_SOCIAL_LOGIN_OPTIONS.map((option) => (
             <SocialLoginButton
               key={option.id}
               label={option.label}
               logo={option.logo}
-              logoSize={option.logoSize}
               buttonClassName={option.buttonClassName}
               textClassName={option.textClassName}
               isRecent={option.id === recentProvider}
@@ -135,8 +155,7 @@ function BackgroundGradient() {
 
 type SocialLoginButtonProps = {
   label: string;
-  logo: ImageSource;
-  logoSize: number;
+  logo: ReactNode;
   buttonClassName: string;
   textClassName: string;
   isRecent: boolean;
@@ -147,7 +166,6 @@ type SocialLoginButtonProps = {
 function SocialLoginButton({
   label,
   logo,
-  logoSize,
   buttonClassName,
   textClassName,
   isRecent,
@@ -166,22 +184,10 @@ function SocialLoginButton({
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={handlePress}
-        className={`rounded-12 h-[50px] flex-row items-center gap-10 p-10 ${buttonClassName} ${disabled ? 'opacity-50' : ''}`}
+        className={`h-[54px] flex-row items-center justify-center ${buttonClassName} ${disabled ? 'opacity-50' : ''}`}
       >
-        <View className="h-24 w-24 items-center justify-center">
-          <Image
-            source={logo}
-            style={{ width: logoSize, height: logoSize }}
-            contentFit="contain"
-            accessible={false}
-          />
-        </View>
-        <Text
-          className={`text-body-1 flex-1 text-center font-medium ${textClassName}`}
-        >
-          {label}
-        </Text>
-        <View className="h-24 w-24" />
+        {logo}
+        <Text className={textClassName}>{label}</Text>
       </Pressable>
       {isRecent && (
         // 버튼 오른쪽 위에 걸쳐 표시. 꼬리 끝이 버튼 위쪽 모서리에 닿는다

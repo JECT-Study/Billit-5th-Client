@@ -11,6 +11,7 @@ type TripSettlementFilterChipsProps = {
   onChange: (status: TripSettlementStatus | undefined) => void;
 };
 
+// Figma: 필터 칩 (3219:41620)
 export function TripSettlementFilterChips({
   value,
   onChange,
@@ -30,10 +31,10 @@ export function TripSettlementFilterChips({
             accessibilityRole="button"
             accessibilityState={{ selected: isSelected }}
             onPress={handlePress}
-            className={`rounded-60 px-10 py-6 ${isSelected ? 'bg-gray-8' : 'bg-gray-1'}`}
+            className={`rounded-60 px-14 py-8 ${isSelected ? 'bg-gray-8' : 'bg-gray-1'}`}
           >
             <Text
-              className={`text-label-1 font-semibold ${isSelected ? 'text-white' : 'text-gray-6'}`}
+              className={`text-label-1 font-medium ${isSelected ? 'text-white' : 'text-gray-6'}`}
             >
               {option.label}
             </Text>

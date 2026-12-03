@@ -4,7 +4,6 @@ import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/shared/ui/Button';
-import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { StepIndicator } from '@/shared/ui/StepIndicator';
 import { Text } from '@/shared/ui/Text';
 
@@ -40,17 +39,7 @@ const ONBOARDING_STEPS = [
 export function OnboardingScreen() {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const step = ONBOARDING_STEPS[currentStepIndex];
-  const isFirstStep = currentStepIndex === 0;
   const isLastStep = currentStepIndex === ONBOARDING_STEPS.length - 1;
-
-  function handlePressBack() {
-    if (isFirstStep) {
-      router.back();
-      return;
-    }
-
-    setCurrentStepIndex((stepIndex) => stepIndex - 1);
-  }
 
   function handlePressBody() {
     if (isLastStep) {
@@ -73,11 +62,10 @@ export function OnboardingScreen() {
       className="flex-1"
       style={{ experimental_backgroundImage: SCREEN_BACKGROUND }}
     >
-      <NavigationHeader title="정보 입력" onPressBack={handlePressBack} />
       <StepIndicator
         stepCount={ONBOARDING_STEPS.length}
         currentStepIndex={currentStepIndex}
-        className="mt-18 mx-24"
+        className="mx-24 mt-[29px]"
       />
       <Pressable
         accessibilityRole="button"
@@ -87,7 +75,7 @@ export function OnboardingScreen() {
       >
         <OnboardingTitle title={step.title} />
         <View
-          className="rounded-30 mt-[65px] flex-1 items-center justify-center px-24"
+          className="rounded-30 mt-[97px] flex-1 items-center justify-center px-24"
           style={{
             experimental_backgroundImage: CARD_BACKGROUND,
             boxShadow: CARD_INNER_SHADOW,
@@ -100,12 +88,9 @@ export function OnboardingScreen() {
       </Pressable>
       <View className="px-24 pb-8 pt-[34px]">
         {isLastStep ? (
-          <Button
-            label="동의하고 회원가입 완료하기"
-            onPress={handlePressFinishSignup}
-          />
+          <Button label="시작하기" onPress={handlePressFinishSignup} />
         ) : (
-          <Button variant="light" label="건너뛰기" onPress={handlePressSkip} />
+          <Button variant="blue" label="건너뛰기" onPress={handlePressSkip} />
         )}
       </View>
     </SafeAreaView>
