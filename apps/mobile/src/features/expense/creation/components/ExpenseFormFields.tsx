@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { CaretDownSmIcon } from '@/shared/ui/icons';
+import { TriangleDownFillIcon } from '@/shared/ui/icons';
 import { Text } from '@/shared/ui/Text';
 import { COLORS } from '@/theme/theme.generated';
 import {
@@ -86,7 +86,7 @@ export function ExpenseSelectionRow({
       <Text className="text-label-1 text-secondary font-medium">{label}</Text>
       <View className="flex-row items-center gap-8">
         <Text className="text-label-1 text-strong font-medium">{value}</Text>
-        <CaretDownSmIcon />
+        <TriangleDownFillIcon color={COLORS['gray-6']} />
       </View>
     </Pressable>
   );

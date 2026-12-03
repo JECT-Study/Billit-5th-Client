@@ -44,7 +44,7 @@ import type { PopoverAnchor } from '@/shared/ui/popoverPosition';
 import {
   CalendarIcon,
   CameraFillIcon,
-  CaretDownSmIcon,
+  TriangleDownFillIcon,
 } from '@/shared/ui/icons';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Text } from '@/shared/ui/Text';
@@ -308,7 +308,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
         <View className="gap-24">
           <ExpenseInput
             label="지출명"
-            placeholder="예: 택시"
+            placeholder="지출 항목명을 입력해주세요"
             value={name}
             onChangeText={handleChangeName}
             maxLength={EXPENSE_NAME_MAX_LENGTH}
@@ -316,7 +316,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
           <View style={{ zIndex: 1 }}>
             <ExpenseInput
               label="총 금액"
-              placeholder="지출 금액을 입력해주세요"
+              placeholder="최종 결제금액을 입력해주세요"
               value={amount}
               onChangeText={handleChangeAmount}
               numeric
@@ -327,14 +327,14 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
                   accessibilityLabel="결제 통화 선택"
                   accessibilityState={{ expanded: isCurrencyMenuOpen }}
                   onPress={() => setIsCurrencyMenuOpen((open) => !open)}
-                  className="rounded-24 h-28 flex-row items-center gap-4 bg-sky-50 px-12"
+                  className="rounded-24 h-28 flex-row items-center bg-sky-50 pl-12 pr-8"
                 >
                   <Text className="text-label-1 font-medium text-white">
                     {CURRENCY_OPTIONS.find(
                       (option) => option.value === currency,
                     )?.label ?? '통화 선택'}
                   </Text>
-                  <CaretDownSmIcon color={COLORS.white} />
+                  <TriangleDownFillIcon color={COLORS.white} />
                 </Pressable>
               }
             />
@@ -351,6 +351,14 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
               </View>
             ) : null}
           </View>
+          <ExpenseInput
+            label="전체 할인 (선택)"
+            placeholder="쿠폰 등 전체 할인금액을 입력해주세요"
+            value={discount}
+            onChangeText={handleChangeDiscount}
+            numeric
+            prefix={currency ? CURRENCY_SYMBOLS[currency] : undefined}
+          />
           <View className="mt-8 gap-14">
             <Text className="text-label-1 text-secondary font-medium">
               지출수단
@@ -418,7 +426,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
                 <Text className="text-label-1 text-strong flex-1 font-medium">
                   {paidDate.replaceAll('-', '.')}
                 </Text>
-                <CaretDownSmIcon color={COLORS['gray-6']} />
+                <TriangleDownFillIcon color={COLORS['gray-6']} />
               </Pressable>
             </View>
           </View>
@@ -478,11 +486,6 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
                 결제일 기준 환율을 불러오고 있어요.
               </Text>
             ) : null}
-            {isRateAuto && referenceRate.data?.baseDate !== paidDate ? (
-              <Text className="text-caption-1 text-secondary">
-                결제일 이전의 고시 환율을 적용했어요.
-              </Text>
-            ) : null}
             {currency && currency !== 'KRW' && tripId ? (
               // TODO: 내 환율 목록
               <Pressable
@@ -497,16 +500,9 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
               </Pressable>
             ) : null}
           </View>
-          <ExpenseInput
-            label="할인 금액 (선택)"
-            placeholder="총 할인 금액을 입력해주세요"
-            value={discount}
-            onChangeText={handleChangeDiscount}
-            numeric
-            prefix={currency ? CURRENCY_SYMBOLS[currency] : undefined}
-          />
         </View>
-        <View className="min-h-[80px] flex-1 gap-4 pt-8">
+        <View className="flex-1" />
+        <View className="pb-30 gap-4 pt-8">
           {amount && paidAmount === null ? (
             <Text className="text-caption-1 text-red-alert-dark">
               {currency === 'KRW' || currency === 'JPY'
@@ -528,7 +524,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
           ) : null}
           {exchangeRate && (rate === null || rate <= 0n) ? (
             <Text className="text-caption-1 text-red-alert-dark">
-              환율은 0보다 큰 금액으로 소수점 둘째 자리까지 입력해주세요.
+              환율은 0보다 큰 숫자로 입력해주세요. (소수점 최대 2자리)
             </Text>
           ) : null}
         </View>
