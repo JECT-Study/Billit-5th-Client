@@ -8,10 +8,11 @@ type CheckboxProps = {
 };
 
 // 표시만 담당한다. 누르기와 접근성 상태는 감싸는 행(Pressable)에서 다룬다.
+// Figma: Selection / Check (2260:17456) default, selected
 export function Checkbox({ isChecked }: CheckboxProps) {
   return (
     <View
-      className={`h-24 w-24 items-center justify-center rounded ${
+      className={`rounded-4 h-24 w-24 items-center justify-center ${
         isChecked ? 'bg-sky-40' : 'bg-gray-2'
       }`}
     >
