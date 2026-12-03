@@ -39,18 +39,17 @@ function allocate(total: bigint, weights: bigint[], ids: string[]): bigint[] {
 }
 
 export function calculateEqualShares(
-  original: bigint,
-  discount: bigint,
+  paidAmount: bigint,
   rate: bigint,
   currency: Currency,
   ids: string[],
 ) {
   const factor = currency === 'KRW' || currency === 'JPY' ? 100n : 1n;
-  const total = (original - discount) / factor;
-  const amountKrw = ((original - discount) * rate + 5000n) / 10000n;
+  const total = paidAmount / factor;
+  const amountKrw = (paidAmount * rate + 5000n) / 10000n;
   const shares = allocate(
     total,
-    ids.map(() => (original === 0n ? 0n : 1n)),
+    ids.map(() => (paidAmount === 0n ? 0n : 1n)),
     ids,
   );
   const krwShares = allocate(amountKrw, shares, ids);

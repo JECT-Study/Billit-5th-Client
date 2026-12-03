@@ -4,9 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   calculateEqualShares,
-  decimalString,
   parseDecimal,
-} from '@/features/expense/creation/expenseCalculation';
+} from '@/features/expense/shared/expenseCalculation';
 import type { ExpenseRequest } from '@/features/expense/services/expenseApi';
 import type { ManualExchangeRateRequest } from '@/features/exchangeRate/services/exchangeRateApi';
 import { useCreateExpenseMutation } from '@/features/expense/creation/hooks/useCreateExpenseMutation';
@@ -62,16 +61,12 @@ export function ExpenseReviewScreen({
     onSaved();
   }, [isSaved, isBusy, rateError, onSaved]);
   const shares = calculateEqualShares(
-    parseDecimal(request.originalAmount)!,
-    parseDecimal(request.discountAmount)!,
+    parseDecimal(request.amount)!,
     parseDecimal(request.exchangeRate)!,
     request.currency,
     request.tripMemberIds,
   );
-  const total = decimalString(
-    parseDecimal(request.originalAmount)! -
-      parseDecimal(request.discountAmount)!,
-  );
+  const total = request.amount;
 
   async function handleSave() {
     const result = await save();

@@ -13,7 +13,7 @@ type ExpenseRequestBase = {
   paidDate: string;
   paymentMethod: PaymentMethod;
   payerTripMemberId: string;
-  originalAmount: string;
+  amount: string;
   discountAmount: string;
   exchangeRate: string;
   tripMemberIds: string[];

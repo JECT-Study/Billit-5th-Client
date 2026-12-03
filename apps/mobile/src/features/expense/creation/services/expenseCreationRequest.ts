@@ -1,4 +1,4 @@
-import { decimalString } from '@/features/expense/creation/expenseCalculation';
+import { decimalString } from '@/features/expense/shared/expenseCalculation';
 import { makeManualExchangeRateRequest } from '@/features/expense/creation/manualExchangeRate';
 import type {
   ExpenseRequest,
@@ -14,8 +14,8 @@ type ExpenseCreationInput = {
   payment: string;
   payerId: string;
   isPayerCurrentMember: boolean;
-  original: bigint;
-  discounted: bigint;
+  paidAmount: bigint;
+  discountAmount: bigint;
   rate: bigint;
   referenceRate: Pick<ReferenceExchangeRate, 'provider' | 'baseDate'> | null;
   isManualRateChanged: boolean;
@@ -37,8 +37,8 @@ export function makeExpenseCreationRequest(input: ExpenseCreationInput) {
     paidDate: input.paidDate,
     paymentMethod,
     payerTripMemberId: input.payerId,
-    originalAmount: decimalString(input.original),
-    discountAmount: decimalString(input.discounted),
+    amount: decimalString(input.paidAmount),
+    discountAmount: decimalString(input.discountAmount),
     exchangeRate: rate,
     ...(input.currency !== 'KRW' &&
     !input.isManualRateChanged &&
