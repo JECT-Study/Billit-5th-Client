@@ -1,7 +1,7 @@
 import type { PaymentMethod } from '@/features/expense/services/expenseApi';
 import type { ManualExchangeRateRequest } from '@/features/exchangeRate/services/exchangeRateApi';
 import type { Currency } from '@/shared/currency';
-import { parseDecimal } from '@/features/expense/creation/expenseCalculation';
+import { parseDecimal } from '@/features/expense/shared/expenseCalculation';
 
 export function hasChangedReferenceExchangeRate(
   manualRate: string | null,

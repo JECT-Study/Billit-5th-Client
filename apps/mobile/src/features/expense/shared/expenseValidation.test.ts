@@ -38,7 +38,13 @@ it('통화 단위, 할인 금액과 참여자 자격을 검증한다', () => {
   };
   expect(validateExpense(input).isValid).toBe(true);
   expect(validateExpense({ ...input, amount: '100.50' }).isValid).toBe(false);
-  expect(validateExpense({ ...input, discount: '101' }).isValid).toBe(false);
+  expect(validateExpense({ ...input, discount: '101' }).isValid).toBe(true);
+  expect(
+    validateExpense({ ...input, amount: '9999999999', discount: '1' }).isValid,
+  ).toBe(false);
+  expect(
+    validateExpense({ ...input, amount: '9999999999', discount: '0' }).isValid,
+  ).toBe(true);
   expect(validateExpense({ ...input, participantIds: ['2'] }).isValid).toBe(
     false,
   );

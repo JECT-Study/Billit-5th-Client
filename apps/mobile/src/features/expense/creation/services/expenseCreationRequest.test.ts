@@ -7,8 +7,8 @@ const input = {
   payment: '현금',
   payerId: '1',
   isPayerCurrentMember: true,
-  original: 2500000n,
-  discounted: 10000n,
+  paidAmount: 2500000n,
+  discountAmount: 10000n,
   rate: 146265n,
   referenceRate: null,
   isManualRateChanged: true,
@@ -20,12 +20,13 @@ it('입력값을 지출 요청과 직접 입력 환율 요청으로 변환한다
   expect(result.request).toMatchObject({
     name: '식사',
     paymentMethod: 'CASH',
-    originalAmount: '25000.00',
+    amount: '25000.00',
     discountAmount: '100.00',
     exchangeRate: '1462.65',
     exchangeRateSource: 'MANUAL',
     tripMemberIds: ['1', '2'],
   });
+  expect(result.request).not.toHaveProperty('originalAmount');
   expect(result.request).not.toHaveProperty('exchangeRateProvider');
   expect(result.request).not.toHaveProperty('exchangeRateBaseDate');
   expect(result.manualRateRequest).toEqual({

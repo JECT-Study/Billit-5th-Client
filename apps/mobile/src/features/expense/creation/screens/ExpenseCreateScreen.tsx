@@ -27,7 +27,7 @@ import {
   EXPENSE_NAME_MAX_LENGTH,
   hasMissingExpenseFields,
   validateExpense,
-} from '@/features/expense/creation/expenseValidation';
+} from '@/features/expense/shared/expenseValidation';
 import { makeExpenseCreationRequest } from '@/features/expense/creation/services/expenseCreationRequest';
 import {
   formatMoneyInput,
@@ -157,7 +157,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
     else router.replace('/trips');
   }
 
-  const { original, discounted, rate, isValid } = validateExpense({
+  const { paidAmount, discountAmount, rate, isValid } = validateExpense({
     tripId,
     tripStatus: trip?.status,
     currency,
@@ -190,8 +190,8 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
       !isValid ||
       !currency ||
       !effectivePayerId ||
-      original === null ||
-      discounted === null ||
+      paidAmount === null ||
+      discountAmount === null ||
       rate === null
     )
       return;
@@ -204,8 +204,8 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
       isPayerCurrentMember:
         selectedPayer?.memberId != null &&
         selectedPayer.memberId === currentMemberId,
-      original,
-      discounted,
+      paidAmount,
+      discountAmount,
       rate,
       referenceRate:
         isRateAuto && referenceRate.data ? referenceRate.data : null,
@@ -506,18 +506,23 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
           />
         </View>
         <View className="min-h-[80px] flex-1 gap-4 pt-8">
-          {amount && original === null ? (
+          {amount && paidAmount === null ? (
             <Text className="text-caption-1 text-red-alert-dark">
               {currency === 'KRW' || currency === 'JPY'
                 ? '금액은 1 단위로 입력해주세요.'
                 : '금액은 소수점 둘째 자리까지 입력해주세요.'}
             </Text>
           ) : null}
-          {discount &&
-          (discounted === null ||
-            (original !== null && discounted > original)) ? (
+          {discount && discountAmount === null ? (
             <Text className="text-caption-1 text-red-alert-dark">
-              할인 금액은 총 금액 이하로 입력해주세요.
+              통화 단위에 맞는 할인 금액을 입력해주세요.
+            </Text>
+          ) : null}
+          {paidAmount !== null &&
+          discountAmount !== null &&
+          paidAmount + discountAmount >= 1000000000000n ? (
+            <Text className="text-caption-1 text-red-alert-dark">
+              실제 결제 금액과 전체 할인 합계는 10자리까지 입력해주세요.
             </Text>
           ) : null}
           {exchangeRate && (rate === null || rate <= 0n) ? (

@@ -1,4 +1,4 @@
-import { parseDecimal } from '@/features/expense/creation/expenseCalculation';
+import { parseDecimal } from '@/features/expense/shared/expenseCalculation';
 import type { Currency } from '@/shared/currency';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 
@@ -41,8 +41,8 @@ type ExpenseValidationInput = {
 
 export function validateExpense(input: ExpenseValidationInput) {
   const decimals = input.currency === 'KRW' || input.currency === 'JPY' ? 0 : 2;
-  const original = parseDecimal(input.amount, decimals);
-  const discounted = parseDecimal(input.discount || '0', decimals);
+  const paidAmount = parseDecimal(input.amount, decimals);
+  const discountAmount = parseDecimal(input.discount || '0', decimals);
   const rate = parseDecimal(input.exchangeRate);
   const payer = input.participants.find(
     (p) => p.tripMemberId === input.payerId,
@@ -53,12 +53,12 @@ export function validateExpense(input: ExpenseValidationInput) {
     input.currency &&
     input.name.trim() &&
     input.name.length <= EXPENSE_NAME_MAX_LENGTH &&
-    original !== null &&
-    discounted !== null &&
-    discounted <= original &&
+    paidAmount !== null &&
+    discountAmount !== null &&
+    paidAmount + discountAmount < 1000000000000n &&
     rate !== null &&
     rate > 0n &&
-    ((original - discounted) * rate + 5000n) / 10000n < 10000000000n &&
+    (paidAmount * rate + 5000n) / 10000n < 10000000000n &&
     input.participantIds.length > 0 &&
     input.participantIds.every((id) =>
       input.participants.some((p) => p.tripMemberId === id),
@@ -66,5 +66,5 @@ export function validateExpense(input: ExpenseValidationInput) {
     payer?.participantStatus === 'MEMBER' &&
     !input.isRateFetching,
   );
-  return { original, discounted, rate, isValid };
+  return { paidAmount, discountAmount, rate, isValid };
 }

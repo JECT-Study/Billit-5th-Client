@@ -23,7 +23,7 @@ const request: ExpenseRequest = {
   paidDate: '2026-11-05',
   paymentMethod: 'CASH',
   payerTripMemberId: '1',
-  originalAmount: '100.00',
+  amount: '100.00',
   discountAmount: '0.00',
   exchangeRate: '9.00',
   exchangeRateSource: 'MANUAL',
