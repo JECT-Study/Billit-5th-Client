@@ -69,6 +69,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
     handleOpenParticipants,
     handleConfirmParticipants,
     handleToggleParticipant,
+    handleToggleAllParticipants,
     handleCloseParticipants,
     handleOpenPayer,
     handleConfirmPayer,
@@ -553,6 +554,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
         selectedIds={pendingParticipants}
         getName={participantName}
         onSelect={handleToggleParticipant}
+        onToggleAll={handleToggleAllParticipants}
         onClose={handleCloseParticipants}
         onConfirm={handleConfirmParticipants}
       />
