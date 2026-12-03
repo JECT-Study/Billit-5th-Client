@@ -5,8 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { parseApiError } from '@/lib/apiError';
 import { Button } from '@/shared/ui/Button';
+import { GradientText } from '@/shared/ui/GradientText';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Toast } from '@/shared/ui/Toast';
+import { COLORS, TEXT_COLORS } from '@/theme/theme.generated';
 
 import { SignupAgreementList } from '@/features/auth/components/SignupAgreementList';
 import { useCompleteRegistrationMutation } from '@/features/auth/hooks/useCompleteRegistrationMutation';
@@ -50,6 +52,12 @@ export function SignupScreen() {
     registrationQuery.data !== undefined &&
     form.isAgeEligible &&
     requiredTerms.every((term) => form.agreements[term.termsId] === true);
+  const isAllChecked =
+    registrationQuery.data !== undefined &&
+    form.isAgeEligible &&
+    registrationQuery.data.terms.every(
+      (term) => form.agreements[term.termsId] === true,
+    );
 
   const handlePressBack = useCallback(() => {
     // 요청이 끝난 뒤 성공 이동이 로그인 화면 위에서 /onboarding으로 이어지지 않게 막는다.
@@ -108,6 +116,17 @@ export function SignupScreen() {
 
   function handleDismissToast() {
     setToastMessage(null);
+  }
+
+  function handleToggleAll() {
+    const isChecked = !isAllChecked;
+    const terms = registrationQuery.data?.terms ?? [];
+    setForm({
+      isAgeEligible: isChecked,
+      agreements: Object.fromEntries(
+        terms.map((term) => [term.termsId, isChecked]),
+      ),
+    });
   }
 
   function handleToggleAgeEligible() {
@@ -272,22 +291,33 @@ export function SignupScreen() {
       />
       <ScrollView
         className="flex-1"
-        contentContainerClassName="px-28 pt-24 pb-24"
+        contentContainerClassName="gap-40 pb-24 pl-24 pr-32 pt-40"
       >
+        <GradientText
+          text="꼭 필요한 동의를 추렸어요."
+          size="heading-2"
+          family="suit-semibold"
+          className="text-heading-2 font-semibold"
+          startColor={TEXT_COLORS.primary}
+          endColor={COLORS['teal-gradient-end']}
+          accessibilityRole="header"
+        />
         {registrationQuery.data && (
           <SignupAgreementList
             terms={registrationQuery.data.terms}
             isAgeEligible={form.isAgeEligible}
             agreements={form.agreements}
+            isAllChecked={isAllChecked}
+            onToggleAll={handleToggleAll}
             onToggleAgeEligible={handleToggleAgeEligible}
             onToggleTerms={handleToggleTerms}
             onPressTermsDetail={handlePressTermsDetail}
           />
         )}
       </ScrollView>
-      <View className="px-24 pb-16">
+      <View className="px-24 pb-[19px]">
         <Button
-          label="동의하고 회원가입 완료하기"
+          label="회원가입 완료하기"
           onPress={handlePressCompleteSignup}
           variant={isRequiredAgreementComplete ? 'primary' : 'secondary'}
           isDisabled={isRegistrationPending}
