@@ -44,6 +44,11 @@ export function validateExpense(input: ExpenseValidationInput) {
   const paidAmount = parseDecimal(input.amount, decimals);
   const discountAmount = parseDecimal(input.discount || '0', decimals);
   const rate = parseDecimal(input.exchangeRate);
+  const isKrwAmountExceeded =
+    paidAmount !== null &&
+    rate !== null &&
+    rate > 0n &&
+    (paidAmount * rate + 5000n) / 10000n >= 10000000000n;
   const payer = input.participants.find(
     (p) => p.tripMemberId === input.payerId,
   );
@@ -58,7 +63,7 @@ export function validateExpense(input: ExpenseValidationInput) {
     paidAmount + discountAmount < 1000000000000n &&
     rate !== null &&
     rate > 0n &&
-    (paidAmount * rate + 5000n) / 10000n < 10000000000n &&
+    !isKrwAmountExceeded &&
     input.participantIds.length > 0 &&
     input.participantIds.every((id) =>
       input.participants.some((p) => p.tripMemberId === id),
@@ -66,5 +71,11 @@ export function validateExpense(input: ExpenseValidationInput) {
     payer?.participantStatus === 'MEMBER' &&
     !input.isRateFetching,
   );
-  return { paidAmount, discountAmount, rate, isValid };
+  return {
+    paidAmount,
+    discountAmount,
+    rate,
+    isValid,
+    isKrwAmountExceeded,
+  };
 }

@@ -18,6 +18,7 @@ export function ExpenseInput({
   suffix,
   prefix,
   maxLength,
+  errorMessage,
 }: {
   label: string;
   placeholder: string;
@@ -27,6 +28,7 @@ export function ExpenseInput({
   suffix?: ReactNode;
   prefix?: string;
   maxLength?: number;
+  errorMessage?: string;
 }) {
   function handleChangeText(text: string) {
     onChangeText(numeric ? unformatMoneyInput(text) : text);
@@ -37,7 +39,10 @@ export function ExpenseInput({
         <Text className="text-label-1 text-secondary font-medium">{label}</Text>
         {suffix}
       </View>
-      <View className="rounded-12 border-gray-2 px-18 h-48 flex-row items-center border bg-white">
+      <View
+        className="rounded-12 border-gray-2 px-18 h-48 flex-row items-center border bg-white"
+        style={errorMessage ? { borderColor: COLORS['red-alert'] } : undefined}
+      >
         {prefix ? (
           <Text className="text-body-2 text-strong mr-6 font-medium">
             {prefix}
@@ -59,6 +64,14 @@ export function ExpenseInput({
           </Text>
         ) : null}
       </View>
+      {errorMessage ? (
+        <Text
+          accessibilityRole="alert"
+          className="text-caption-2 text-red-alert-dark font-semibold"
+        >
+          {errorMessage}
+        </Text>
+      ) : null}
     </View>
   );
 }

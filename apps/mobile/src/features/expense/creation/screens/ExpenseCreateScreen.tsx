@@ -158,19 +158,40 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
     else router.replace('/trips');
   }
 
-  const { paidAmount, discountAmount, rate, isValid } = validateExpense({
-    tripId,
-    tripStatus: trip?.status,
-    currency,
-    name,
-    amount,
-    discount,
-    exchangeRate,
-    participants,
-    participantIds: selectedParticipants,
-    payerId: effectivePayerId,
-    isRateFetching: referenceRate.isFetching,
-  });
+  const { paidAmount, discountAmount, rate, isValid, isKrwAmountExceeded } =
+    validateExpense({
+      tripId,
+      tripStatus: trip?.status,
+      currency,
+      name,
+      amount,
+      discount,
+      exchangeRate,
+      participants,
+      participantIds: selectedParticipants,
+      payerId: effectivePayerId,
+      isRateFetching: referenceRate.isFetching,
+    });
+  const amountFormatMessage =
+    currency === 'KRW' || currency === 'JPY'
+      ? '0 이상의 숫자로 입력해주세요. (정수 최대 10자리)'
+      : '0 이상의 숫자로 입력해주세요. (정수 최대 10자리, 소수점 최대 2자리)';
+  const amountError =
+    amount && paidAmount === null ? amountFormatMessage : undefined;
+  const discountError =
+    discount && discountAmount === null
+      ? amountFormatMessage
+      : paidAmount !== null &&
+          discountAmount !== null &&
+          paidAmount + discountAmount >= 1000000000000n
+        ? '총 금액과 할인 금액의 합계는 정수 최대 10자리로 입력해주세요.'
+        : undefined;
+  const rateError =
+    exchangeRate && (rate === null || rate <= 0n)
+      ? '0 이상의 숫자로 입력해주세요. (정수 최대 10자리, 소수점 최대 2자리)'
+      : isKrwAmountExceeded
+        ? '원화 환산 금액은 정수 최대 10자리로 입력해주세요.'
+        : undefined;
 
   function handleReview() {
     if (
@@ -320,6 +341,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
               value={amount}
               onChangeText={handleChangeAmount}
               numeric
+              errorMessage={amountError || undefined}
               prefix={currency ? CURRENCY_SYMBOLS[currency] : undefined}
               suffix={
                 <Pressable
@@ -357,6 +379,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
             value={discount}
             onChangeText={handleChangeDiscount}
             numeric
+            errorMessage={discountError || undefined}
             prefix={currency ? CURRENCY_SYMBOLS[currency] : undefined}
           />
           <View className="mt-8 gap-14">
@@ -481,6 +504,14 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
                 </View>
               </View>
             </View>
+            {rateError ? (
+              <Text
+                accessibilityRole="alert"
+                className="text-caption-2 text-red-alert-dark font-semibold"
+              >
+                {rateError}
+              </Text>
+            ) : null}
             {referenceRate.isFetching && shouldFetchReference ? (
               <Text className="text-caption-1 text-secondary">
                 결제일 기준 환율을 불러오고 있어요.
@@ -501,33 +532,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
             ) : null}
           </View>
         </View>
-        <View className="flex-1" />
-        <View className="pb-30 gap-4 pt-8">
-          {amount && paidAmount === null ? (
-            <Text className="text-caption-1 text-red-alert-dark">
-              {currency === 'KRW' || currency === 'JPY'
-                ? '금액은 1 단위로 입력해주세요.'
-                : '금액은 소수점 둘째 자리까지 입력해주세요.'}
-            </Text>
-          ) : null}
-          {discount && discountAmount === null ? (
-            <Text className="text-caption-1 text-red-alert-dark">
-              통화 단위에 맞는 할인 금액을 입력해주세요.
-            </Text>
-          ) : null}
-          {paidAmount !== null &&
-          discountAmount !== null &&
-          paidAmount + discountAmount >= 1000000000000n ? (
-            <Text className="text-caption-1 text-red-alert-dark">
-              실제 결제 금액과 전체 할인 합계는 10자리까지 입력해주세요.
-            </Text>
-          ) : null}
-          {exchangeRate && (rate === null || rate <= 0n) ? (
-            <Text className="text-caption-1 text-red-alert-dark">
-              환율은 0보다 큰 숫자로 입력해주세요. (소수점 최대 2자리)
-            </Text>
-          ) : null}
-        </View>
+        <View className="min-h-30 flex-1" />
         <Button
           label="다음"
           variant={isValid ? 'primary' : 'secondary'}

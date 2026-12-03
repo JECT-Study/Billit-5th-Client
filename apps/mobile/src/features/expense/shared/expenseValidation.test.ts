@@ -57,6 +57,14 @@ it('통화 단위, 할인 금액과 참여자 자격을 검증한다', () => {
   expect(validateExpense({ ...input, isRateFetching: true }).isValid).toBe(
     false,
   );
+  expect(
+    validateExpense({
+      ...input,
+      currency: 'USD',
+      amount: '99999999.99',
+      exchangeRate: '100.01',
+    }).isKrwAmountExceeded,
+  ).toBe(true);
 });
 
 it('지출명, 금액, 통화, 환율, 결제자, 정산 대상자 중 하나라도 빠지면 필수값 누락으로 판단한다', () => {
