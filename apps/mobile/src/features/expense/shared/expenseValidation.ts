@@ -24,6 +24,7 @@ export function hasMissingExpenseFields(
   );
 }
 export const EXPENSE_NAME_MAX_LENGTH = 20;
+const ORIGINAL_AMOUNT_LIMIT = 1000000000000n;
 
 type ExpenseValidationInput = {
   tripId: string | undefined;
@@ -44,6 +45,10 @@ export function validateExpense(input: ExpenseValidationInput) {
   const paidAmount = parseDecimal(input.amount, decimals);
   const discountAmount = parseDecimal(input.discount || '0', decimals);
   const rate = parseDecimal(input.exchangeRate);
+  const isOriginalAmountExceeded =
+    paidAmount !== null &&
+    discountAmount !== null &&
+    paidAmount + discountAmount >= ORIGINAL_AMOUNT_LIMIT;
   const isKrwAmountExceeded =
     paidAmount !== null &&
     rate !== null &&
@@ -60,7 +65,7 @@ export function validateExpense(input: ExpenseValidationInput) {
     input.name.length <= EXPENSE_NAME_MAX_LENGTH &&
     paidAmount !== null &&
     discountAmount !== null &&
-    paidAmount + discountAmount < 1000000000000n &&
+    !isOriginalAmountExceeded &&
     rate !== null &&
     rate > 0n &&
     !isKrwAmountExceeded &&
@@ -76,6 +81,7 @@ export function validateExpense(input: ExpenseValidationInput) {
     discountAmount,
     rate,
     isValid,
+    isOriginalAmountExceeded,
     isKrwAmountExceeded,
   };
 }

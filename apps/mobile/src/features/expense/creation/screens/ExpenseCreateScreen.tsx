@@ -158,20 +158,26 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
     else router.replace('/trips');
   }
 
-  const { paidAmount, discountAmount, rate, isValid, isKrwAmountExceeded } =
-    validateExpense({
-      tripId,
-      tripStatus: trip?.status,
-      currency,
-      name,
-      amount,
-      discount,
-      exchangeRate,
-      participants,
-      participantIds: selectedParticipants,
-      payerId: effectivePayerId,
-      isRateFetching: referenceRate.isFetching,
-    });
+  const {
+    paidAmount,
+    discountAmount,
+    rate,
+    isValid,
+    isOriginalAmountExceeded,
+    isKrwAmountExceeded,
+  } = validateExpense({
+    tripId,
+    tripStatus: trip?.status,
+    currency,
+    name,
+    amount,
+    discount,
+    exchangeRate,
+    participants,
+    participantIds: selectedParticipants,
+    payerId: effectivePayerId,
+    isRateFetching: referenceRate.isFetching,
+  });
   const amountFormatMessage =
     currency === 'KRW' || currency === 'JPY'
       ? '0 이상의 숫자로 입력해주세요. (정수 최대 10자리)'
@@ -181,9 +187,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
   const discountError =
     discount && discountAmount === null
       ? amountFormatMessage
-      : paidAmount !== null &&
-          discountAmount !== null &&
-          paidAmount + discountAmount >= 1000000000000n
+      : isOriginalAmountExceeded
         ? '총 금액과 할인 금액의 합계는 정수 최대 10자리로 입력해주세요.'
         : undefined;
   const rateError =
