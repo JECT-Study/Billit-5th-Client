@@ -15,7 +15,12 @@ import {
   ExpenseSelectionRow,
 } from '@/features/expense/creation/components/ExpenseFormFields';
 import type { ExpenseRequest } from '@/features/expense/services/expenseApi';
-import type { ManualExchangeRateRequest } from '@/features/exchangeRate/services/exchangeRateApi';
+import { ExchangeRateSelectScreen } from '@/features/exchangeRate';
+import type { PersonalRate } from '@/features/exchangeRate/exchangeRateSchema';
+import {
+  getDefaultExchangeRateContextKey,
+  useDefaultExchangeRateQuery,
+} from '@/features/exchangeRate/hooks/useDefaultExchangeRateQuery';
 import { useReferenceExchangeRate } from '@/features/expense/creation/hooks/useReferenceExchangeRate';
 import {
   CURRENCY_CODES,
@@ -28,12 +33,19 @@ import {
   hasMissingExpenseFields,
   validateExpense,
 } from '@/features/expense/shared/expenseValidation';
-import { makeExpenseCreationRequest } from '@/features/expense/creation/services/expenseCreationRequest';
+import {
+  makeExpenseCreationRequest,
+  toPaymentMethod,
+} from '@/features/expense/creation/services/expenseCreationRequest';
 import {
   formatMoneyInput,
   unformatMoneyInput,
 } from '@/features/expense/creation/moneyInput';
-import { hasChangedReferenceExchangeRate } from '@/features/expense/creation/manualExchangeRate';
+import {
+  getEffectiveManualRate,
+  hasChangedReferenceExchangeRate,
+  type ManualRate,
+} from '@/features/expense/creation/manualExchangeRate';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import { CurrencyFlag } from '@/shared/ui/CurrencyFlag';
 import { Button } from '@/shared/ui/Button';
@@ -86,35 +98,46 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
   const [amount, handleChangeAmount] = useState('');
   const [discount, handleChangeDiscount] = useState('');
   const [payment, setPayment] = useState('현금');
-  const [manualRate, setManualRate] = useState<{
-    context: string;
-    value: string;
-  } | null>(null);
+  const [manualRate, setManualRate] = useState<ManualRate | null>(null);
   const [reviewRequest, setReviewRequest] = useState<ExpenseRequest | null>(
     null,
   );
   const reviewAttempt = useRef<{ request: string; key: string } | null>(null);
   const [reviewKey, setReviewKey] = useState('');
-  const [reviewManualRate, setReviewManualRate] =
-    useState<ManualExchangeRateRequest | null>(null);
   const [selectedCurrency, setSelectedCurrency] = useState<Currency | null>(
     null,
   );
   const [isCurrencyMenuOpen, setIsCurrencyMenuOpen] = useState(false);
+  const [isRateSelectOpen, setIsRateSelectOpen] = useState(false);
   const currency = selectedCurrency ?? trip?.baseCurrency;
   const shouldFetchReference = Boolean(currency && currency !== 'KRW');
-  const rateContext = `${currency ?? ''}:${paidDate}`;
   const referenceRate = useReferenceExchangeRate(
     currency,
     paidDate,
     shouldFetchReference,
   );
-  const effectiveManualRate =
-    manualRate?.context === rateContext ? manualRate.value : null;
+  const isPayerMe =
+    selectedPayer?.memberId != null &&
+    selectedPayer.memberId === currentMemberId;
+  const paymentMethod = toPaymentMethod(payment);
+  const defaultRate = useDefaultExchangeRateQuery(tripId, {
+    currency,
+    paidDate,
+    isPayerMe,
+    exchangeMethod: paymentMethod,
+  });
+  // 결제일은 넣지 않는다. 결제일만 바꾸면 직접 입력하거나 가져온 환율을 유지한다.
+  const rateContext = getDefaultExchangeRateContextKey({
+    currency,
+    isPayerMe,
+    exchangeMethod: paymentMethod,
+  });
+  const effectiveManualRate = getEffectiveManualRate(manualRate, rateContext);
   const exchangeRate =
     currency === 'KRW'
       ? '1.00'
       : (effectiveManualRate ??
+        defaultRate.data?.rate ??
         (shouldFetchReference ? referenceRate.data?.rate : '') ??
         '');
   const isManualRateChanged = hasChangedReferenceExchangeRate(
@@ -123,11 +146,27 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
   );
   const isRateAuto =
     currency !== 'KRW' &&
+    !defaultRate.data &&
     !isManualRateChanged &&
     shouldFetchReference &&
     Boolean(referenceRate.data);
+  const isRateFromUser =
+    currency !== 'KRW' && !isRateAuto && Boolean(exchangeRate);
   function handleChangeExchangeRate(value: string) {
     setManualRate({ context: rateContext, value: unformatMoneyInput(value) });
+  }
+
+  function handleOpenRateSelect() {
+    setIsRateSelectOpen(true);
+  }
+
+  function handleCloseRateSelect() {
+    setIsRateSelectOpen(false);
+  }
+
+  function handleSelectPersonalRate(record: PersonalRate) {
+    setManualRate({ context: rateContext, value: record.rate });
+    setIsRateSelectOpen(false);
   }
 
   function handleSelectCurrency(value: string) {
@@ -176,7 +215,8 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
     participants,
     participantIds: selectedParticipants,
     payerId: effectivePayerId,
-    isRateFetching: referenceRate.isFetching,
+    isRateFetching:
+      (referenceRate.isFetching && !defaultRate.data) || defaultRate.isFetching,
   });
   const amountFormatMessage =
     currency === 'KRW' || currency === 'JPY'
@@ -221,21 +261,18 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
       rate === null
     )
       return;
-    const { request, manualRateRequest } = makeExpenseCreationRequest({
+    const request = makeExpenseCreationRequest({
       name,
       currency,
       paidDate,
       payment,
       payerId: effectivePayerId,
-      isPayerCurrentMember:
-        selectedPayer?.memberId != null &&
-        selectedPayer.memberId === currentMemberId,
       paidAmount,
       discountAmount,
       rate,
       referenceRate:
         isRateAuto && referenceRate.data ? referenceRate.data : null,
-      isManualRateChanged,
+      isManualRateChanged: !isRateAuto,
       participantIds: selectedParticipants,
     });
     const serializedRequest = JSON.stringify(request);
@@ -243,7 +280,6 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
       reviewAttempt.current = { request: serializedRequest, key: randomUUID() };
     }
     setReviewKey(reviewAttempt.current.key);
-    setReviewManualRate(manualRateRequest);
     setReviewRequest(request);
   }
   function handleDismissToast() {
@@ -278,7 +314,6 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
       <ExpenseReviewScreen
         tripId={tripId}
         request={reviewRequest}
-        manualRateRequest={reviewManualRate}
         idempotencyKey={reviewKey}
         participants={participants}
         currentMemberId={currentMemberId}
@@ -286,6 +321,16 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
         onDone={handleDone}
         onSaved={handleSaveComplete}
         onRejected={handleReviewRejected}
+      />
+    );
+
+  if (isRateSelectOpen && tripId && currency && currency !== 'KRW')
+    return (
+      <ExchangeRateSelectScreen
+        tripId={tripId}
+        currency={currency}
+        onBack={handleCloseRateSelect}
+        onSelect={handleSelectPersonalRate}
       />
     );
 
@@ -462,7 +507,9 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
               <Text className="text-label-1 text-secondary font-medium">
                 환율
               </Text>
-              {shouldFetchReference && referenceRate.isError ? (
+              {shouldFetchReference &&
+              referenceRate.isError &&
+              !defaultRate.data ? (
                 <Text className="text-caption-1 text-red-alert-dark shrink text-right font-semibold">
                   환율 정보를 불러오지 못했어요. 직접 입력해주세요.
                 </Text>
@@ -475,6 +522,10 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
                     : referenceRate.data.provider}
                   {' 기준 · '}
                   {referenceRate.data.baseDate.replaceAll('-', '.')}
+                </Text>
+              ) : isRateFromUser ? (
+                <Text className="text-caption-1 text-muted font-semibold">
+                  사용자 등록 기준
                 </Text>
               ) : null}
             </View>
@@ -516,17 +567,17 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
                 {rateError}
               </Text>
             ) : null}
-            {referenceRate.isFetching && shouldFetchReference ? (
+            {referenceRate.isFetching &&
+            shouldFetchReference &&
+            !defaultRate.data ? (
               <Text className="text-caption-1 text-secondary">
                 결제일 기준 환율을 불러오고 있어요.
               </Text>
             ) : null}
             {currency && currency !== 'KRW' && tripId ? (
-              // TODO: 내 환율 목록
               <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ disabled: true }}
-                disabled
+                onPress={handleOpenRateSelect}
                 className="rounded-12 border-sky-30 h-[34px] items-center justify-center border"
               >
                 <Text className="text-label-1 text-sky-80 font-medium">

@@ -1,7 +1,8 @@
 import {
+  getEffectiveManualRate,
   hasChangedReferenceExchangeRate,
-  makeManualExchangeRateRequest,
 } from './manualExchangeRate';
+import { getDefaultExchangeRateContextKey } from '@/features/exchangeRate/hooks/useDefaultExchangeRateQuery';
 
 it('기준 환율과 실제로 다른 수동 입력만 변경으로 판단한다', () => {
   expect(hasChangedReferenceExchangeRate(null, '9.00')).toBe(false);
@@ -10,70 +11,36 @@ it('기준 환율과 실제로 다른 수동 입력만 변경으로 판단한다
   expect(hasChangedReferenceExchangeRate('9', undefined)).toBe(true);
 });
 
-it('직접 바꾼 현금·트래블카드 환율만 결제일로 등록한다', () => {
-  expect(
-    makeManualExchangeRateRequest(
-      'USD',
-      'CASH',
-      '2026-11-05',
-      '1300.00',
-      true,
-      true,
-    ),
-  ).toEqual({
-    currency: 'USD',
-    rate: '1300.00',
-    exchangeMethod: 'CASH',
-    exchangeDate: '2026-11-05',
+describe('getEffectiveManualRate', () => {
+  const base = {
+    currency: 'JPY' as const,
+    isPayerMe: true,
+    exchangeMethod: 'CASH' as const,
+  };
+  const manualRate = {
+    context: getDefaultExchangeRateContextKey(base),
+    value: '9.30',
+  };
+
+  it('결제일만 바뀌면 직접 입력하거나 가져온 환율을 유지한다', () => {
+    const contextAfterDateChange = getDefaultExchangeRateContextKey(base);
+    expect(getEffectiveManualRate(manualRate, contextAfterDateChange)).toBe(
+      '9.30',
+    );
   });
-  expect(
-    makeManualExchangeRateRequest(
-      'JPY',
-      'TRAVEL_CARD',
-      '2026-11-05',
-      '9.00',
-      true,
-      true,
-    )?.exchangeMethod,
-  ).toBe('TRAVEL_CARD');
-  expect(
-    makeManualExchangeRateRequest(
-      'USD',
-      'CARD',
-      '2026-11-05',
-      '1300.00',
-      true,
-      true,
-    ),
-  ).toBeNull();
-  expect(
-    makeManualExchangeRateRequest(
-      'KRW',
-      'CASH',
-      '2026-11-05',
-      '1.00',
-      true,
-      true,
-    ),
-  ).toBeNull();
-  expect(
-    makeManualExchangeRateRequest(
-      'USD',
-      'CASH',
-      '2026-11-05',
-      '1300.00',
-      false,
-      true,
-    ),
-  ).toBeNull();
-  expect(
-    makeManualExchangeRateRequest(
-      'USD',
-      'TRAVEL_CARD',
-      '2026-11-05',
-      '1300.00',
-      true,
-      false,
-    ),
-  ).toBeNull();
+
+  it.each([
+    { label: '통화', overrides: { currency: 'USD' as const } },
+    { label: '수단', overrides: { exchangeMethod: 'TRAVEL_CARD' as const } },
+    { label: '결제자', overrides: { isPayerMe: false } },
+  ])(
+    '$label이 바뀌면 입력한 환율 대신 기본 환율을 다시 적용한다',
+    ({ overrides }) => {
+      const context = getDefaultExchangeRateContextKey({
+        ...base,
+        ...overrides,
+      });
+      expect(getEffectiveManualRate(manualRate, context)).toBeNull();
+    },
+  );
 });
