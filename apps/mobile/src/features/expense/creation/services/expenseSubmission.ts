@@ -2,14 +2,12 @@ import {
   createExpense,
   type ExpenseRequest,
 } from '@/features/expense/services/expenseApi';
-import type { ManualExchangeRateRequest } from '@/features/exchangeRate/services/exchangeRateApi';
 import { parseApiError } from '@/lib/apiError';
 
 // 직접 입력한 환율은 서버에서 지출과 함께 저장한다.
 export function createExpenseSubmission(
   tripId: string,
   request: ExpenseRequest,
-  manualRate: ManualExchangeRateRequest | null,
   key: string,
   onExpenseSaved: () => void,
 ) {
@@ -28,8 +26,6 @@ export function createExpenseSubmission(
       isExpenseSaved = true;
       onExpenseSaved();
     }
-    void manualRate;
-    return { rateError: false };
   }
   return { submit };
 }

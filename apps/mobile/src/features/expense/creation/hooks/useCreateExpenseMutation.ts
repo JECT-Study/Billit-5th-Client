@@ -4,7 +4,6 @@ import { useCallback, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 
 import type { ExpenseRequest } from '@/features/expense/services/expenseApi';
-import type { ManualExchangeRateRequest } from '@/features/exchangeRate/services/exchangeRateApi';
 import { createExpenseSubmission } from '@/features/expense/creation/services/expenseSubmission';
 import { tripKeys } from '@/features/trip/tripKeys';
 import { parseApiError } from '@/lib/apiError';
@@ -12,7 +11,6 @@ import { parseApiError } from '@/lib/apiError';
 export function useCreateExpenseMutation(
   tripId: string,
   request: ExpenseRequest,
-  manualRateRequest: ManualExchangeRateRequest | null,
   key: string,
 ) {
   const queryClient = useQueryClient();
@@ -21,9 +19,8 @@ export function useCreateExpenseMutation(
   const [isUncertain, setIsUncertain] = useState(false);
   const [error, setError] = useState('');
   const [isSaved, setIsSaved] = useState(false);
-  const [rateError, setRateError] = useState('');
   const [submission] = useState(() =>
-    createExpenseSubmission(tripId, request, manualRateRequest, key, () => {
+    createExpenseSubmission(tripId, request, key, () => {
       setIsUncertain(false);
       setIsSaved(true);
       void queryClient.invalidateQueries({ queryKey: tripKeys.all });
@@ -45,13 +42,8 @@ export function useCreateExpenseMutation(
     inFlight.current = true;
     setIsBusy(true);
     setError('');
-    setRateError('');
     try {
-      const result = await submission.submit();
-      if (result.rateError)
-        setRateError(
-          '지출은 저장됐지만 내 환율 등록을 완료하지 못했어요. 다시 시도할 수 있어요.',
-        );
+      await submission.submit();
     } catch (cause) {
       const apiError = parseApiError(cause);
       const status = apiError?.status;
@@ -72,5 +64,5 @@ export function useCreateExpenseMutation(
     }
   }
 
-  return { isBusy, isUncertain, isSaved, error, rateError, save };
+  return { isBusy, isUncertain, isSaved, error, save };
 }
