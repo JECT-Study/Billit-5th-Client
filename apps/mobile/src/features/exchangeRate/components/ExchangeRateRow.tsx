@@ -1,8 +1,8 @@
 import { Pressable, View } from 'react-native';
 
 import {
+  formatExchangeDate,
   formatRateAmount,
-  formatRegisteredDate,
 } from '@/features/exchangeRate/exchangeRateDisplay';
 import type { PersonalRate } from '@/features/exchangeRate/exchangeRateSchema';
 import { CURRENCY_SYMBOLS } from '@/shared/currency';
@@ -31,7 +31,7 @@ export function ExchangeRateRow({
   return (
     <View className="gap-6">
       <Text className="text-caption-2 font-normal text-black">
-        {formatRegisteredDate(record.createdAt)}
+        {formatExchangeDate(record.exchangeDate)}
       </Text>
       <Pressable
         accessibilityRole="checkbox"

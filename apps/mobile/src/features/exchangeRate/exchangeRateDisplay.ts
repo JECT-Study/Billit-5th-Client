@@ -1,7 +1,5 @@
-import { toDateString } from '@/shared/ui/DatePicker';
-
-export function formatRegisteredDate(createdAt: string) {
-  return `${toDateString(new Date(createdAt)).replaceAll('-', '.')} 등록`;
+export function formatExchangeDate(exchangeDate: string) {
+  return `${exchangeDate.replaceAll('-', '.')} 환전`;
 }
 
 export function formatRateAmount(rate: string) {

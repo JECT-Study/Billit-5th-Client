@@ -1,17 +1,10 @@
 import {
+  formatExchangeDate,
   formatRateAmount,
-  formatRegisteredDate,
 } from '@/features/exchangeRate/exchangeRateDisplay';
 
-it('등록 시각을 기기 시간대의 날짜 라벨로 바꾼다', () => {
-  const createdAt = '2026-11-05T03:00:00Z';
-  const local = new Date(createdAt);
-  const expected = [
-    local.getFullYear(),
-    String(local.getMonth() + 1).padStart(2, '0'),
-    String(local.getDate()).padStart(2, '0'),
-  ].join('.');
-  expect(formatRegisteredDate(createdAt)).toBe(`${expected} 등록`);
+it('환전 날짜를 시간대 변환 없이 환전 라벨로 바꾼다', () => {
+  expect(formatExchangeDate('2026-11-06')).toBe('2026.11.06 환전');
 });
 
 it('환율에 천 단위 구분자를 넣고 소수가 0이면 생략한다', () => {
