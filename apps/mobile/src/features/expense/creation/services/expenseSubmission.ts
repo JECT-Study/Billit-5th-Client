@@ -2,13 +2,10 @@ import {
   createExpense,
   type ExpenseRequest,
 } from '@/features/expense/services/expenseApi';
-import {
-  registerManualExchangeRate,
-  type ManualExchangeRateRequest,
-} from '@/features/exchangeRate/services/exchangeRateApi';
+import type { ManualExchangeRateRequest } from '@/features/exchangeRate/services/exchangeRateApi';
 import { parseApiError } from '@/lib/apiError';
 
-// 지출 저장 후 환율 등록에 실패하면 지출을 다시 만들지 않고 환율만 재시도한다
+// 직접 입력한 환율은 서버에서 지출과 함께 저장한다.
 export function createExpenseSubmission(
   tripId: string,
   request: ExpenseRequest,
@@ -17,7 +14,6 @@ export function createExpenseSubmission(
   onExpenseSaved: () => void,
 ) {
   let isExpenseSaved = false;
-  let isRateRegistered = false;
 
   async function submit() {
     if (!isExpenseSaved) {
@@ -32,18 +28,8 @@ export function createExpenseSubmission(
       isExpenseSaved = true;
       onExpenseSaved();
     }
-    if (!manualRate || isRateRegistered) return { rateError: false };
-    try {
-      await registerManualExchangeRate(tripId, manualRate);
-      isRateRegistered = true;
-      return { rateError: false };
-    } catch (cause) {
-      if (parseApiError(cause)?.code === 'EXCHANGE_RATE_DUPLICATED') {
-        isRateRegistered = true;
-        return { rateError: false };
-      }
-      return { rateError: true };
-    }
+    void manualRate;
+    return { rateError: false };
   }
   return { submit };
 }
