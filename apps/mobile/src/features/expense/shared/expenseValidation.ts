@@ -24,7 +24,7 @@ export function hasMissingExpenseFields(
   );
 }
 export const EXPENSE_NAME_MAX_LENGTH = 20;
-const ORIGINAL_AMOUNT_LIMIT = 1000000000000n;
+export const ORIGINAL_AMOUNT_LIMIT = 1000000000000n;
 
 type ExpenseValidationInput = {
   tripId: string | undefined;
