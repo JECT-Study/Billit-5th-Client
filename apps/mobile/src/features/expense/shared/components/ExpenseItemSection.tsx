@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ExpenseItemFields } from '@/features/expense/shared/components/ExpenseItemFields';
@@ -26,17 +27,30 @@ export function ExpenseItemSection({
   currency,
   getName,
 }: Props) {
+  const [isRemainderExplanationOpen, setIsRemainderExplanationOpen] =
+    useState(false);
   const {
     items,
-    isDistributeRemainder,
-    isRemainderExplanationOpen,
     handleUpdateItem,
     handleOpenItemParticipants,
     handleAddItem,
     handleRemoveItem,
-    handleToggleRemainder,
-    handleToggleRemainderExplanation,
+    handleDistributeRemainder,
   } = itemForm;
+  const hasRemainderItem = items.some((item) => item.isRemainderItem);
+  const displayRemainder = validation?.displayRemainder;
+  const shouldShowRemainderAction =
+    items.some((item) => item.amount !== '') &&
+    displayRemainder !== null &&
+    displayRemainder !== undefined &&
+    (displayRemainder > 0n || (displayRemainder === 0n && hasRemainderItem));
+  const canDistributeRemainder =
+    displayRemainder !== null &&
+    displayRemainder !== undefined &&
+    displayRemainder > 0n &&
+    validation?.amountStatus === 'distributable';
+  const remainderColor =
+    displayRemainder === 0n ? COLORS['gray-6'] : COLORS['red-alert-dark'];
   return (
     <View className="gap-12">
       <Text className="text-caption-1 text-secondary">
@@ -52,23 +66,25 @@ export function ExpenseItemSection({
         onAdd={handleAddItem}
         onRemove={handleRemoveItem}
       />
-      {items.some((item) => item.amount !== '') &&
-      validation?.amountStatus === 'distributable' ? (
-        <>
+      {shouldShowRemainderAction ? (
+        <View className="gap-10">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="남은 금액 안내"
             accessibilityState={{ expanded: isRemainderExplanationOpen }}
-            onPress={handleToggleRemainderExplanation}
+            onPress={() => setIsRemainderExplanationOpen((current) => !current)}
             className="flex-row items-center justify-between"
           >
-            <Text className="text-label-1 text-red-alert-dark font-medium">
+            <Text
+              className="text-label-1 font-medium"
+              style={{ color: remainderColor }}
+            >
               남은 금액 {difference}
             </Text>
             {isRemainderExplanationOpen ? (
-              <CaretUpMdIcon color={COLORS['red-alert-dark']} />
+              <CaretUpMdIcon color={remainderColor} />
             ) : (
-              <CaretDownMdIcon color={COLORS['red-alert-dark']} />
+              <CaretDownMdIcon color={remainderColor} />
             )}
           </Pressable>
           {isRemainderExplanationOpen ? (
@@ -77,18 +93,25 @@ export function ExpenseItemSection({
             </Text>
           ) : null}
           <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: isDistributeRemainder }}
-            onPress={handleToggleRemainder}
-            className={`rounded-12 h-[34px] items-center justify-center border ${isDistributeRemainder ? 'border-sky-30' : 'border-gray-2'}`}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canDistributeRemainder }}
+            disabled={!canDistributeRemainder}
+            onPress={() =>
+              displayRemainder !== null &&
+              displayRemainder !== undefined &&
+              handleDistributeRemainder(displayRemainder)
+            }
+            className={`rounded-12 h-[34px] items-center justify-center border ${canDistributeRemainder ? 'border-sky-30' : 'border-gray-2'}`}
           >
             <Text
-              className={`text-label-1 font-medium ${isDistributeRemainder ? 'text-sky-80' : 'text-secondary'}`}
+              className={`text-label-1 font-medium ${canDistributeRemainder ? 'text-sky-80' : 'text-secondary'}`}
             >
-              남은 금액 1/N 분배하기
+              {displayRemainder > 0n
+                ? '남은 금액 1/n 분배하기'
+                : '남은 금액 1/n 분배완료'}
             </Text>
           </Pressable>
-        </>
+        </View>
       ) : null}
     </View>
   );

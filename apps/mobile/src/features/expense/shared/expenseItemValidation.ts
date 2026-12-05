@@ -8,6 +8,7 @@ export type ExpenseItemInput = {
   amount: string;
   discount: string;
   participantIds: string[];
+  isRemainderItem?: boolean;
 };
 
 export function validateExpenseItem(
@@ -45,13 +46,13 @@ export function validateExpenseItems(
   currency: Currency,
   paid: bigint,
   discount: bigint,
-  isDistributeRemainder: boolean,
 ) {
   const parsedItems = items.map((item) => ({
     item,
     ...validateExpenseItem(item, currency),
   }));
   const ids = getItemParticipantIds(items);
+  const hasRemainderItem = items.some((item) => item.isRemainderItem);
   let valueSum = 0n;
   let itemDiscount = 0n;
   for (const { amount, discount: lineDiscount } of parsedItems) {
@@ -61,6 +62,8 @@ export function validateExpenseItems(
         amountStatus: null,
         remainder: null,
         displayRemainder: null,
+        amountRemainder: null,
+        overallDiscount: discount,
         isOriginalAmountExceeded: false,
         ids,
         parsedItems,
@@ -75,12 +78,14 @@ export function validateExpenseItems(
   // 실제 결제액 + 품목 할인 + 전체 할인과 같아야 하므로 요청 차액은 다르다.
   const displayRemainder = paid + itemDiscount - valueSum;
   const remainder = displayRemainder + discount;
-  // 서버 기준 초과/일치, 화면에서 분배할 차액, 화면에 차액이 없는 불일치.
+  // 화면에서 만든 '기타' 품목 하나에 전체 할인을 더해 서버로 보낸다.
+  // 그 품목이 있으면 화면 차액이 0일 때 서버 합계도 맞는다.
+  const amountRemainder = hasRemainderItem ? displayRemainder : remainder;
   const amountStatus = isOriginalAmountExceeded
     ? null
-    : remainder < 0n
+    : amountRemainder < 0n
       ? 'excess'
-      : remainder === 0n
+      : amountRemainder === 0n
         ? 'matched'
         : displayRemainder > 0n
           ? 'distributable'
@@ -90,14 +95,13 @@ export function validateExpenseItems(
       parsedItems.every((item) => item.isValid) &&
       items.length > 0 &&
       !isOriginalAmountExceeded &&
-      (amountStatus === 'matched' ||
-        (amountStatus === 'distributable' &&
-          isDistributeRemainder &&
-          ids.length > 0)),
+      amountStatus === 'matched',
     isOriginalAmountExceeded,
     amountStatus,
     remainder,
     displayRemainder,
+    amountRemainder,
+    overallDiscount: discount,
     ids,
     parsedItems,
   } as const;

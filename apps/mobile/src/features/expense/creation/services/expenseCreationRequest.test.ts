@@ -85,11 +85,18 @@ it('품목별 요청은 최상위 참여자 없이 분배할 품목과 자동 �
         discount: '100',
         participantIds: ['1', '3'],
       },
+      {
+        id: 'c',
+        name: '기타',
+        amount: '4100',
+        discount: '',
+        participantIds: ['2', '1', '3'],
+        isRemainderItem: true,
+      },
     ],
     input.currency,
     input.paidAmount,
     input.discountAmount,
-    true,
   );
   const result = makeExpenseCreationRequest({
     ...input,
@@ -119,7 +126,7 @@ it('품목별 요청은 최상위 참여자 없이 분배할 품목과 자동 �
         tripMemberIds: ['1', '3'],
       },
       {
-        name: '남은 금액',
+        name: '기타',
         amount: '4200.00',
         discountAmount: '0.00',
         tripMemberIds: ['2', '1', '3'],

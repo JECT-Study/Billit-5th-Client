@@ -5,6 +5,7 @@ import {
   getItemParticipantIds,
   type ExpenseItemInput,
 } from '@/features/expense/shared/expenseItemValidation';
+import { decimalString } from '@/features/expense/shared/expenseCalculation';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 
 function emptyItem(): ExpenseItemInput {
@@ -17,15 +18,27 @@ function emptyItem(): ExpenseItemInput {
   };
 }
 
+export function makeRemainderItem(
+  items: ExpenseItemInput[],
+  amount: bigint,
+  id: string,
+): ExpenseItemInput {
+  return {
+    id,
+    name: '기타',
+    amount: decimalString(amount).replace(/\.00$/, ''),
+    discount: '',
+    participantIds: getItemParticipantIds(items),
+    isRemainderItem: true,
+  };
+}
+
 export function useExpenseItems(participants: Participant[]) {
   const [items, setItems] = useState<ExpenseItemInput[]>(() => [emptyItem()]);
   const [itemSheetId, setItemSheetId] = useState<string | null>(null);
   const [pendingItemParticipants, setPendingItemParticipants] = useState<
     string[]
   >([]);
-  const [isDistributeRemainder, setDistributeRemainder] = useState(false);
-  const [isRemainderExplanationOpen, setIsRemainderExplanationOpen] =
-    useState(false);
 
   function handleUpdateItem(id: string, values: Partial<ExpenseItemInput>) {
     setItems((current) =>
@@ -34,6 +47,13 @@ export function useExpenseItems(participants: Participant[]) {
   }
   function handleAddItem() {
     setItems((current) => [...current, emptyItem()]);
+  }
+  function handleDistributeRemainder(amount: bigint) {
+    if (amount <= 0n) return;
+    setItems((current) => [
+      ...current,
+      makeRemainderItem(current, amount, randomUUID()),
+    ]);
   }
   function handleRemoveItem(id: string) {
     setItems((current) =>
@@ -72,34 +92,19 @@ export function useExpenseItems(participants: Participant[]) {
       });
     setItemSheetId(null);
   }
-  function resetRemainder() {
-    setDistributeRemainder(false);
-    setIsRemainderExplanationOpen(false);
-  }
-  function handleToggleRemainder() {
-    setDistributeRemainder((value) => !value);
-  }
-  function handleToggleRemainderExplanation() {
-    setIsRemainderExplanationOpen((value) => !value);
-  }
-
   return {
     items,
     itemParticipants: getItemParticipantIds(items),
     isItemSheetOpen: itemSheetId !== null,
     pendingItemParticipants,
-    isDistributeRemainder,
-    isRemainderExplanationOpen,
     handleUpdateItem,
     handleAddItem,
+    handleDistributeRemainder,
     handleRemoveItem,
     handleOpenItemParticipants,
     handleToggleItemParticipant,
     handleToggleAllItemParticipants,
     handleCloseItemParticipants,
     handleConfirmItemParticipants,
-    resetRemainder,
-    handleToggleRemainder,
-    handleToggleRemainderExplanation,
   };
 }

@@ -79,7 +79,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
   const [payment, setPayment] = useState('현금');
   const [splitType, setSplitType] = useState<'EQUAL' | 'BY_ITEM'>('EQUAL');
   const itemForm = useExpenseItems(participants);
-  const { items, itemParticipants, isDistributeRemainder } = itemForm;
+  const { items, itemParticipants } = itemForm;
 
   const { review, openReview, handleReviewBack, closeRejectedReview } =
     useExpenseReview();
@@ -143,21 +143,8 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
   });
   const itemResult =
     currency && paidAmount !== null && discountAmount !== null
-      ? validateExpenseItems(
-          items,
-          currency,
-          paidAmount,
-          discountAmount,
-          isDistributeRemainder,
-        )
+      ? validateExpenseItems(items, currency, paidAmount, discountAmount)
       : null;
-  // 차액이 사라진 뒤 새로 생긴 금액에는 이전 분배 선택을 적용하지 않는다.
-  if (
-    itemResult?.amountStatus !== 'distributable' &&
-    (isDistributeRemainder || itemForm.isRemainderExplanationOpen)
-  ) {
-    itemForm.resetRemainder();
-  }
   const isValid =
     isCommonValid && (splitType === 'EQUAL' || Boolean(itemResult?.valid));
   const amountFormatMessage =
@@ -173,7 +160,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
       ? formatExpenseAmount(
           decimalString(
             itemResult.amountStatus === 'excess'
-              ? -itemResult.remainder
+              ? -itemResult.amountRemainder
               : itemResult.displayRemainder > 0n
                 ? itemResult.displayRemainder
                 : 0n,
@@ -188,8 +175,7 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
         ? `품목별 금액의 총합이 총 금액보다 ${difference} 넘어요.`
         : itemResult.amountStatus === 'inconsistent'
           ? '품목 금액과 전체 할인을 확인해주세요. 총 결제금액과 일치하지 않아요.'
-          : itemResult.amountStatus === 'distributable' &&
-              !isDistributeRemainder
+          : itemResult.amountStatus === 'distributable'
             ? `품목별 금액의 총합이 총 금액보다 ${difference} 적어요.`
             : undefined;
   const discountError =
