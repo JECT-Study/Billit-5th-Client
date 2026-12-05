@@ -5,7 +5,6 @@ type AppEnv = 'development' | 'production';
 const appEnv: AppEnv =
   process.env.APP_ENV === 'production' ? 'production' : 'development';
 
-const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
 const easProjectId =
   process.env.EAS_PROJECT_ID ?? 'a8b2d0e5-bb17-43d9-b41e-d2fab0ef17b8';
 
@@ -143,7 +142,6 @@ const config: ExpoConfig = {
     reactCompiler: false,
   },
   extra: {
-    apiUrl,
     appEnv,
     googleWebClientId,
     googleIosClientId,
