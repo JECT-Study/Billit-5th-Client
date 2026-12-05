@@ -4,10 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   calculateEqualShares,
+  calculateItemShares,
   parseDecimal,
 } from '@/features/expense/shared/expenseCalculation';
 import type { ExpenseRequest } from '@/features/expense/services/expenseApi';
-import type { ManualExchangeRateRequest } from '@/features/exchangeRate/services/exchangeRateApi';
 import { useCreateExpenseMutation } from '@/features/expense/creation/hooks/useCreateExpenseMutation';
 import {
   formatExpenseAmount,
@@ -24,7 +24,6 @@ import { COLORS } from '@/theme/theme.generated';
 type Props = {
   tripId: string;
   request: ExpenseRequest;
-  manualRateRequest: ManualExchangeRateRequest | null;
   idempotencyKey: string;
   participants: Participant[];
   currentMemberId: string | null;
@@ -37,7 +36,6 @@ type Props = {
 export function ExpenseReviewScreen({
   tripId,
   request,
-  manualRateRequest,
   idempotencyKey,
   participants,
   currentMemberId,
@@ -46,26 +44,29 @@ export function ExpenseReviewScreen({
   onSaved,
   onRejected,
 }: Props) {
-  const { isBusy, isUncertain, error, isSaved, rateError, save } =
-    useCreateExpenseMutation(
-      tripId,
-      request,
-      manualRateRequest,
-      idempotencyKey,
-    );
+  const { isBusy, isUncertain, error, isSaved, save } =
+    useCreateExpenseMutation(tripId, request, idempotencyKey);
   const [isCancelDialogVisible, setIsCancelDialogVisible] = useState(false);
   const didNavigate = useRef(false);
   useEffect(() => {
-    if (!isSaved || isBusy || rateError || didNavigate.current) return;
+    if (!isSaved || isBusy || didNavigate.current) return;
     didNavigate.current = true;
     onSaved();
-  }, [isSaved, isBusy, rateError, onSaved]);
-  const shares = calculateEqualShares(
-    parseDecimal(request.amount)!,
-    parseDecimal(request.exchangeRate)!,
-    request.currency,
-    request.tripMemberIds,
-  );
+  }, [isSaved, isBusy, onSaved]);
+  const shares =
+    request.splitType === 'EQUAL'
+      ? calculateEqualShares(
+          parseDecimal(request.amount)!,
+          parseDecimal(request.exchangeRate)!,
+          request.currency,
+          request.tripMemberIds,
+        )
+      : calculateItemShares(
+          parseDecimal(request.amount)!,
+          parseDecimal(request.exchangeRate)!,
+          request.currency,
+          request.items,
+        );
   const total = request.amount;
 
   async function handleSave() {
@@ -73,15 +74,8 @@ export function ExpenseReviewScreen({
     if (result?.rejected) onRejected(result.message);
   }
 
-  function handleDone() {
-    onSaved();
-  }
   function handleBack() {
     onBack();
-  }
-  function handleLeftAction() {
-    if (rateError) handleDone();
-    else handleBack();
   }
   function handleOpenCancelDialog() {
     setIsCancelDialogVisible(true);
@@ -157,13 +151,28 @@ export function ExpenseReviewScreen({
                   <View className="bg-gray-3 h-32 w-32 items-center justify-center rounded-full">
                     <UserFillIcon size={16} color={COLORS.white} />
                   </View>
-                  <Text
-                    className="text-label-1 text-gray-7 flex-1 font-semibold"
-                    numberOfLines={1}
-                  >
-                    {participant?.tripNickname ?? '참여자'}
-                    {isMe ? ' (나)' : ''}
-                  </Text>
+                  <View className="flex-1">
+                    <Text
+                      className="text-label-1 text-gray-7 font-semibold"
+                      numberOfLines={1}
+                    >
+                      {participant?.tripNickname ?? '참여자'}
+                      {isMe ? ' (나)' : ''}
+                    </Text>
+                    {request.splitType === 'BY_ITEM' ? (
+                      <Text
+                        className="text-caption-1 text-muted"
+                        numberOfLines={1}
+                      >
+                        {request.items
+                          .filter((item) =>
+                            item.tripMemberIds.includes(share.id),
+                          )
+                          .map((item) => item.name)
+                          .join(', ')}
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
                 <View className="ml-8 items-end">
                   <Text className="text-body-1 text-strong font-semibold">
@@ -185,35 +194,21 @@ export function ExpenseReviewScreen({
             {error}
           </Text>
         ) : null}
-        {rateError ? (
-          <Text
-            accessibilityRole="alert"
-            className="text-label-1 text-red-alert-dark"
-          >
-            {rateError}
-          </Text>
-        ) : null}
       </ScrollView>
       <View className="flex-row gap-12 px-24 pb-20 pt-8">
         <View style={{ flex: 1, minWidth: 0 }}>
           <Button
-            label={rateError ? '여행방으로' : '이전'}
+            label="이전"
             variant="light"
-            onPress={handleLeftAction}
-            isDisabled={isBusy || isUncertain || (isSaved && !rateError)}
+            onPress={handleBack}
+            isDisabled={isBusy || isUncertain || isSaved}
           />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Button
-            label={
-              rateError
-                ? '환율 등록 재시도'
-                : isBusy || isSaved
-                  ? '저장 중...'
-                  : '저장'
-            }
+            label={isBusy || isSaved ? '저장 중...' : '저장'}
             onPress={handleSave}
-            isDisabled={isBusy || (isSaved && !rateError)}
+            isDisabled={isBusy || isSaved}
           />
         </View>
       </View>

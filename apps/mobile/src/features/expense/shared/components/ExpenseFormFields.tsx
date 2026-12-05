@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { TriangleDownFillIcon } from '@/shared/ui/icons';
+import { InfoWarningIcon, TriangleDownFillIcon } from '@/shared/ui/icons';
 import { Text } from '@/shared/ui/Text';
 import { COLORS } from '@/theme/theme.generated';
 import {
   formatMoneyInput,
   unformatMoneyInput,
-} from '@/features/expense/creation/moneyInput';
+} from '@/features/expense/shared/moneyInput';
 
 export function ExpenseInput({
   label,
@@ -19,6 +19,7 @@ export function ExpenseInput({
   prefix,
   maxLength,
   errorMessage,
+  showErrorIcon,
 }: {
   label: string;
   placeholder: string;
@@ -29,6 +30,7 @@ export function ExpenseInput({
   prefix?: string;
   maxLength?: number;
   errorMessage?: string;
+  showErrorIcon?: boolean;
 }) {
   function handleChangeText(text: string) {
     onChangeText(numeric ? unformatMoneyInput(text) : text);
@@ -58,6 +60,9 @@ export function ExpenseInput({
           placeholderTextColor={COLORS['gray-5']}
           className="text-strong h-48 flex-1 p-0"
         />
+        {showErrorIcon && errorMessage ? (
+          <InfoWarningIcon color={COLORS['red-alert-dark']} />
+        ) : null}
         {maxLength !== undefined ? (
           <Text className="text-caption-2 text-secondary ml-8 font-semibold">
             {value.length}/{maxLength}
