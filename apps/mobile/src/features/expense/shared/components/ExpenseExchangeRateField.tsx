@@ -14,6 +14,8 @@ type Props = {
   isFetching: boolean;
   isError: boolean;
   onChangeExchangeRate: (value: string) => void;
+  onFocusExchangeRate?: () => void;
+  onBlurExchangeRate?: () => void;
   rateError?: string;
 };
 
@@ -25,6 +27,8 @@ export function ExpenseExchangeRateField({
   isFetching,
   isError,
   onChangeExchangeRate: handleChangeExchangeRate,
+  onFocusExchangeRate: handleFocusExchangeRate,
+  onBlurExchangeRate: handleBlurExchangeRate,
   rateError,
 }: Props) {
   return (
@@ -67,6 +71,8 @@ export function ExpenseExchangeRateField({
               accessibilityLabel="원화 환율"
               value={formatMoneyInput(exchangeRate)}
               onChangeText={handleChangeExchangeRate}
+              onFocus={handleFocusExchangeRate}
+              onBlur={handleBlurExchangeRate}
               editable={currency !== 'KRW'}
               keyboardType="decimal-pad"
               placeholder="환율"

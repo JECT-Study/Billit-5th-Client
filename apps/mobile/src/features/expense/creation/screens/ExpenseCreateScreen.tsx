@@ -1,6 +1,13 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -69,6 +76,25 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
     participantName,
   } = useExpenseParticipants(trip);
   const dateFieldRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const isRateFocused = useRef(false);
+  useEffect(() => {
+    const subscription = Keyboard.addListener('keyboardDidShow', () => {
+      if (isRateFocused.current)
+        scrollRef.current?.scrollToEnd({ animated: true });
+    });
+    return () => subscription.remove();
+  }, []);
+
+  function handleRateFocus() {
+    isRateFocused.current = true;
+    if (Keyboard.isVisible())
+      scrollRef.current?.scrollToEnd({ animated: true });
+  }
+
+  function handleRateBlur() {
+    isRateFocused.current = false;
+  }
   const [dateAnchor, setDateAnchor] = useState<PopoverAnchor | null>(null);
   const [paidDate, setPaidDate] = useState(() => toDateString(new Date()));
   const [name, handleChangeName] = useState('');
@@ -296,136 +322,147 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
           endOpacity={0}
         />
       </View>
-      {/* TODO: 카메라 및 OCR */}
-      <NavigationHeader
-        title="지출 추가하기"
-        onPressBack={handlePressBack}
-        right={<CameraFillIcon />}
-      />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: 24,
-          paddingBottom: insets.bottom + 24,
-          flexGrow: 1,
-        }}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        className="flex-1"
       >
-        <View className="mb-24 flex-row">
-          {(['EQUAL', 'BY_ITEM'] as const).map((option) => (
-            <Pressable
-              key={option}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: splitType === option }}
-              onPress={() => setSplitType(option)}
-              className={`h-40 flex-1 items-center justify-center ${splitType === option ? 'border-gray-6 border-b' : ''}`}
-            >
-              <Text
-                className={`text-label-1 ${splitType === option ? 'text-strong font-medium' : 'text-secondary'}`}
-              >
-                {option === 'EQUAL' ? '총지출 기록' : '품목별 기록'}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        <View className="gap-24">
-          <ExpenseInput
-            label="지출명"
-            placeholder="지출 항목명을 입력해주세요"
-            value={name}
-            onChangeText={handleChangeName}
-            maxLength={EXPENSE_NAME_MAX_LENGTH}
-          />
-          <View style={{ zIndex: 1 }}>
-            <ExpenseInput
-              label="총 금액"
-              placeholder="최종 결제금액을 입력해주세요"
-              value={amount}
-              onChangeText={handleChangeAmount}
-              numeric
-              errorMessage={amountError || amountMismatchError}
-              showErrorIcon={Boolean(amountMismatchError && !amountError)}
-              prefix={currency ? CURRENCY_SYMBOLS[currency] : undefined}
-              suffix={
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="결제 통화 선택"
-                  accessibilityState={{ expanded: isCurrencyMenuOpen }}
-                  onPress={() => setIsCurrencyMenuOpen((open) => !open)}
-                  className="rounded-24 h-28 flex-row items-center bg-sky-50 pl-12 pr-8"
-                >
-                  <Text className="text-label-1 font-medium text-white">
-                    {CURRENCY_OPTIONS.find(
-                      (option) => option.value === currency,
-                    )?.label ?? '통화 선택'}
-                  </Text>
-                  <TriangleDownFillIcon color={COLORS.white} />
-                </Pressable>
-              }
-            />
-            {isCurrencyMenuOpen ? (
-              <View
-                className="top-30 absolute right-0 w-[148px]"
-                style={{ zIndex: 2 }}
-              >
-                <DropdownMenu
-                  options={CURRENCY_OPTIONS}
-                  selectedValue={currency}
-                  onSelect={handleSelectCurrency}
-                />
-              </View>
-            ) : null}
-          </View>
-          <ExpenseInput
-            label="전체 할인 (선택)"
-            placeholder="쿠폰 등 전체 할인금액을 입력해주세요"
-            value={discount}
-            onChangeText={handleChangeDiscount}
-            numeric
-            errorMessage={discountError || undefined}
-            prefix={currency ? CURRENCY_SYMBOLS[currency] : undefined}
-          />
-          {splitType === 'BY_ITEM' ? (
-            <ExpenseItemSection
-              itemForm={itemForm}
-              validation={itemResult}
-              difference={difference}
-              participants={participants}
-              currency={currency}
-              getName={participantName}
-            />
-          ) : null}
-          {splitType === 'BY_ITEM' ? (
-            <View className="bg-gray-3 h-6" style={{ marginHorizontal: -24 }} />
-          ) : null}
-          <ExpensePaymentFields
-            payment={payment}
-            setPayment={setPayment}
-            splitType={splitType}
-            participants={participants}
-            selectedParticipants={selectedParticipants}
-            selectedPayer={selectedPayer}
-            participantName={participantName}
-            onOpenParticipants={handleOpenParticipants}
-            onOpenPayer={handleOpenPayer}
-            dateFieldRef={dateFieldRef}
-            onOpenDatePicker={handleOpenDatePicker}
-            paidDate={paidDate}
-          />
-          <ExpenseExchangeRateField
-            {...rateField}
-            currency={currency}
-            rateError={rateError || undefined}
-            tripId={tripId}
-          />
-        </View>
-        <View className="min-h-30 flex-1" />
-        <Button
-          label="다음"
-          variant={isValid ? 'primary' : 'secondary'}
-          onPress={handleReview}
+        {/* TODO: 카메라 및 OCR */}
+        <NavigationHeader
+          title="지출 추가하기"
+          onPressBack={handlePressBack}
+          right={<CameraFillIcon />}
         />
-      </ScrollView>
+        <ScrollView
+          ref={scrollRef}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: 24,
+            paddingBottom: insets.bottom + 24,
+            flexGrow: 1,
+          }}
+        >
+          <View className="mb-24 flex-row">
+            {(['EQUAL', 'BY_ITEM'] as const).map((option) => (
+              <Pressable
+                key={option}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: splitType === option }}
+                onPress={() => setSplitType(option)}
+                className={`h-40 flex-1 items-center justify-center ${splitType === option ? 'border-gray-6 border-b' : ''}`}
+              >
+                <Text
+                  className={`text-label-1 ${splitType === option ? 'text-strong font-medium' : 'text-secondary'}`}
+                >
+                  {option === 'EQUAL' ? '총지출 기록' : '품목별 기록'}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <View className="gap-24">
+            <ExpenseInput
+              label="지출명"
+              placeholder="지출 항목명을 입력해주세요"
+              value={name}
+              onChangeText={handleChangeName}
+              maxLength={EXPENSE_NAME_MAX_LENGTH}
+            />
+            <View style={{ zIndex: 1 }}>
+              <ExpenseInput
+                label="총 금액"
+                placeholder="최종 결제금액을 입력해주세요"
+                value={amount}
+                onChangeText={handleChangeAmount}
+                numeric
+                errorMessage={amountError || amountMismatchError}
+                showErrorIcon={Boolean(amountMismatchError && !amountError)}
+                prefix={currency ? CURRENCY_SYMBOLS[currency] : undefined}
+                suffix={
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="결제 통화 선택"
+                    accessibilityState={{ expanded: isCurrencyMenuOpen }}
+                    onPress={() => setIsCurrencyMenuOpen((open) => !open)}
+                    className="rounded-24 h-28 flex-row items-center bg-sky-50 pl-12 pr-8"
+                  >
+                    <Text className="text-label-1 font-medium text-white">
+                      {CURRENCY_OPTIONS.find(
+                        (option) => option.value === currency,
+                      )?.label ?? '통화 선택'}
+                    </Text>
+                    <TriangleDownFillIcon color={COLORS.white} />
+                  </Pressable>
+                }
+              />
+              {isCurrencyMenuOpen ? (
+                <View
+                  className="top-30 absolute right-0 w-[148px]"
+                  style={{ zIndex: 2 }}
+                >
+                  <DropdownMenu
+                    options={CURRENCY_OPTIONS}
+                    selectedValue={currency}
+                    onSelect={handleSelectCurrency}
+                  />
+                </View>
+              ) : null}
+            </View>
+            <ExpenseInput
+              label="전체 할인 (선택)"
+              placeholder="쿠폰 등 전체 할인금액을 입력해주세요"
+              value={discount}
+              onChangeText={handleChangeDiscount}
+              numeric
+              errorMessage={discountError || undefined}
+              prefix={currency ? CURRENCY_SYMBOLS[currency] : undefined}
+            />
+            {splitType === 'BY_ITEM' ? (
+              <ExpenseItemSection
+                itemForm={itemForm}
+                validation={itemResult}
+                difference={difference}
+                participants={participants}
+                currency={currency}
+                getName={participantName}
+              />
+            ) : null}
+            {splitType === 'BY_ITEM' ? (
+              <View
+                className="bg-gray-3 h-6"
+                style={{ marginHorizontal: -24 }}
+              />
+            ) : null}
+            <ExpensePaymentFields
+              payment={payment}
+              setPayment={setPayment}
+              splitType={splitType}
+              participants={participants}
+              selectedParticipants={selectedParticipants}
+              selectedPayer={selectedPayer}
+              participantName={participantName}
+              onOpenParticipants={handleOpenParticipants}
+              onOpenPayer={handleOpenPayer}
+              dateFieldRef={dateFieldRef}
+              onOpenDatePicker={handleOpenDatePicker}
+              paidDate={paidDate}
+            />
+            <ExpenseExchangeRateField
+              {...rateField}
+              currency={currency}
+              rateError={rateError || undefined}
+              tripId={tripId}
+              onFocusExchangeRate={handleRateFocus}
+              onBlurExchangeRate={handleRateBlur}
+            />
+          </View>
+          <View className="min-h-30 flex-1" />
+          <Button
+            label="다음"
+            variant={isValid ? 'primary' : 'secondary'}
+            onPress={handleReview}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
       {dateAnchor ? (
         <DatePicker
           value={paidDate}
