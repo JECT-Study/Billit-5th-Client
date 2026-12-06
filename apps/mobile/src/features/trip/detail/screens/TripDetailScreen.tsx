@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import {
   SafeAreaView,
@@ -25,6 +26,9 @@ import {
   canStartSettlement,
 } from '@/features/trip/tripPermission';
 import type { TripSettingsExit } from '@/features/trip/settings/tripSettings';
+import { ReceiptScanDialog } from '@/features/expense/receipt/components/ReceiptScanDialog';
+import { ReceiptPermissionDialog } from '@/features/expense/receipt/components/ReceiptPermissionDialog';
+import { useReceiptScan } from '@/features/expense/receipt/hooks/useReceiptScan';
 import { SettingFillIcon } from '@/shared/ui/icons';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Toast } from '@/shared/ui/Toast';
@@ -119,6 +123,7 @@ function TripDetailContent({
   onDismissExpenseAddedToast,
 }: TripDetailContentProps) {
   const insets = useSafeAreaInsets();
+  const [scanError, setScanError] = useState<string | null>(null);
   const hasBottomBar = canAddExpense(trip);
   function handleDismissExpenseAddedToast() {
     onDismissExpenseAddedToast?.();
@@ -142,9 +147,12 @@ function TripDetailContent({
     });
   }
 
-  function handlePressReceiptExpense() {
-    // TODO: 영수증 인식(#90)이 머지되면 바로 스캔 방식 선택으로 이동
-  }
+  const scan = useReceiptScan((image) => {
+    router.push({
+      pathname: '/trips/[tripId]/expenses/new',
+      params: { tripId: trip.tripId, receiptUri: image.uri },
+    });
+  }, setScanError);
 
   const settingsButton = canEditTrip(trip) ? (
     <Pressable
@@ -193,8 +201,13 @@ function TripDetailContent({
           isSettlementVisible={canStartSettlement(trip)}
           onPressSettlement={handlePressSettlement}
           onPressManualExpense={handlePressManualExpense}
-          onPressReceiptExpense={handlePressReceiptExpense}
+          onPressReceiptExpense={scan.handleOpen}
         />
+      ) : null}
+      <ReceiptScanDialog {...scan.scanDialog} />
+      <ReceiptPermissionDialog {...scan.permissionDialog} />
+      {scanError ? (
+        <Toast message={scanError} onDismiss={() => setScanError(null)} />
       ) : null}
       {isExpenseAddedToastVisible && onDismissExpenseAddedToast ? (
         <Toast
