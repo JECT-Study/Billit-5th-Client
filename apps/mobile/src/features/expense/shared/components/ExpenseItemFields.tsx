@@ -104,9 +104,7 @@ export function ExpenseItemFields({
                 accessibilityRole="alert"
                 className="text-caption-2 text-red-alert-dark"
               >
-                {item.name.length > 12 || item.name.trim().length < 1
-                  ? '최소 1자 ~ 공백 포함 12자로 입력해주세요.'
-                  : '한글, 영문, 숫자와 공백만 입력해주세요.'}
+                최소 1자 ~ 공백 포함 12자로 입력해주세요.
               </Text>
             ) : null}
             {isAmountError ? (

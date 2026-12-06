@@ -37,6 +37,24 @@ it('품목명은 공백이 아닌 한 글자부터 입력할 수 있다', () => 
   ).toBe(false);
 });
 
+it.each(['お寿司', '抹茶ラテ', '麻婆豆腐', 'Crème brûlée', 'コーヒー(大)'])(
+  '다양한 언어와 기호를 포함한 품목명을 허용한다: %s',
+  (name) => {
+    const item = { ...items[0], name, amount: '10', discount: '' };
+    expect(validateExpenseItems([item], 'KRW', 1000n, 0n).valid).toBe(true);
+  },
+);
+
+it('품목명이 공백 포함 12자를 넘으면 진행을 막는다', () => {
+  const item = {
+    ...items[0],
+    name: 'あ'.repeat(13),
+    amount: '10',
+    discount: '',
+  };
+  expect(validateExpenseItems([item], 'KRW', 1000n, 0n).valid).toBe(false);
+});
+
 it('남은 금액을 품목으로 추가하면 화면 차액이 0이 되고 서버 요청 금액도 맞는다', () => {
   const before = validateExpenseItems(items, 'USD', 10000n, 500n);
   expect(before).toMatchObject({

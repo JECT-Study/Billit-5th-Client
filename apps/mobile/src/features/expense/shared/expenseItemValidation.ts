@@ -18,9 +18,7 @@ export function validateExpenseItem(
   const decimals = currency === 'KRW' || currency === 'JPY' ? 0 : 2;
   const amount = parseDecimal(item.amount, decimals);
   const discount = parseDecimal(item.discount || '0', decimals);
-  const isNameValid =
-    /^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ]{1,12}$/.test(item.name) &&
-    item.name.trim().length >= 1;
+  const isNameValid = item.name.trim().length >= 1 && item.name.length <= 12;
   const isDiscountValid =
     discount !== null && amount !== null && discount <= amount;
   return {
