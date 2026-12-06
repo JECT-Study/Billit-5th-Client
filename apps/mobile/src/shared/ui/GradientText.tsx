@@ -28,6 +28,7 @@ type GradientTextProps = {
   className: string;
   startColor: string;
   endColor: string;
+  centered?: boolean;
   // 스크린리더는 숨긴 RN Text를 읽으므로 제목이면 'header'를 넘긴다.
   accessibilityRole?: AccessibilityRole;
 };
@@ -39,6 +40,7 @@ export function GradientText({
   className,
   startColor,
   endColor,
+  centered = false,
   accessibilityRole,
 }: GradientTextProps) {
   const [lines, setLines] = useState<TextLayoutLine[]>([]);
@@ -93,7 +95,12 @@ export function GradientText({
             fill={`url(#${gradientId})`}
           >
             {lines.map((line, index) => (
-              <TSpan key={index} x={line.x} y={line.y + line.ascender}>
+              <TSpan
+                key={index}
+                x={centered ? '50%' : line.x}
+                textAnchor={centered ? 'middle' : 'start'}
+                y={line.y + line.ascender}
+              >
                 {line.text.replace(/\n$/, '')}
               </TSpan>
             ))}
