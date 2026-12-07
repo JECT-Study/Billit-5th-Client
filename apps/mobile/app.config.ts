@@ -5,7 +5,6 @@ type AppEnv = 'development' | 'production';
 const appEnv: AppEnv =
   process.env.APP_ENV === 'production' ? 'production' : 'development';
 
-const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
 const easProjectId =
   process.env.EAS_PROJECT_ID ?? 'a8b2d0e5-bb17-43d9-b41e-d2fab0ef17b8';
 
@@ -56,7 +55,6 @@ const config: ExpoConfig = {
   scheme: 'billit',
   userInterfaceStyle: 'automatic',
   ios: {
-    icon: './assets/expo.icon',
     bundleIdentifier: 'app.billit.mobile',
     config: {
       usesNonExemptEncryption: false,
@@ -67,9 +65,8 @@ const config: ExpoConfig = {
   android: {
     package: 'app.billit.mobile',
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#73CEFF',
       foregroundImage: './assets/images/android-icon-foreground.png',
-      backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
@@ -134,9 +131,9 @@ const config: ExpoConfig = {
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#208AEF',
+        backgroundColor: '#73CEFF',
         image: './assets/images/splash-icon.png',
-        imageWidth: 76,
+        imageWidth: 120,
       },
     ],
   ],
@@ -145,7 +142,6 @@ const config: ExpoConfig = {
     reactCompiler: false,
   },
   extra: {
-    apiUrl,
     appEnv,
     googleWebClientId,
     googleIosClientId,

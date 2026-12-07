@@ -41,7 +41,7 @@ it('두 번 응답이 없으면 지출 저장을 중단하고 같은 키로 다�
     onSaved,
   );
   await expect(submission.submit()).rejects.toThrow('network');
-  await expect(submission.submit()).resolves.toBeUndefined();
+  await submission.submit();
   expect(createExpense).toHaveBeenCalledTimes(3);
   expect(createExpense).toHaveBeenNthCalledWith(1, '123', request, 'same-key');
   expect(createExpense).toHaveBeenNthCalledWith(2, '123', request, 'same-key');
@@ -63,6 +63,8 @@ it('응답이 없으면 같은 키로 자동 재시도한다', async () => {
   );
   await submission.submit();
   expect(createExpense).toHaveBeenCalledTimes(2);
+  expect(createExpense).toHaveBeenNthCalledWith(1, '123', request, 'same-key');
+  expect(createExpense).toHaveBeenNthCalledWith(2, '123', request, 'same-key');
   expect(onSaved).toHaveBeenCalledTimes(1);
 });
 
@@ -112,17 +114,20 @@ it('자동 재시도에서 4xx를 받으면 오류를 전달한다', async () =>
   expect(createExpense).toHaveBeenCalledTimes(2);
 });
 
-it('저장된 뒤 다시 제출해도 지출을 다시 만들지 않는다', async () => {
-  jest.mocked(createExpense).mockResolvedValue({ expenseId: '10' });
-  const onSaved = jest.fn();
-  const submission = createExpenseSubmission(
-    '123',
-    request,
-    'same-key',
-    onSaved,
-  );
-  await submission.submit();
-  await submission.submit();
-  expect(createExpense).toHaveBeenCalledTimes(1);
-  expect(onSaved).toHaveBeenCalledTimes(1);
-});
+it.each(['CASH', 'TRAVEL_CARD'] as const)(
+  '%s 직접 입력 환율은 지출과 함께 한 번만 저장한다',
+  async (paymentMethod) => {
+    jest.mocked(createExpense).mockResolvedValue({ expenseId: '10' });
+    const onSaved = jest.fn();
+    const submission = createExpenseSubmission(
+      '123',
+      { ...request, paymentMethod },
+      'same-key',
+      onSaved,
+    );
+    await submission.submit();
+    await submission.submit();
+    expect(createExpense).toHaveBeenCalledTimes(1);
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  },
+);

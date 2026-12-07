@@ -3,7 +3,14 @@ import type {
   ParticipantStatus,
 } from '@/features/trip/tripDetailSchema';
 
-export const LEFT_PARTICIPANT_LABEL = '나간 회원';
+// 탈퇴한 사용자는 서버가 '탈퇴한 사용자 N'을 닉네임으로 내려준다.
+export function formatParticipantNickname(
+  participant: Pick<Participant, 'tripNickname' | 'participantStatus'>,
+) {
+  if (participant.participantStatus === 'LEFT')
+    return `${participant.tripNickname} (나간 사용자)`;
+  return participant.tripNickname;
+}
 
 const STATUS_ORDER: Record<ParticipantStatus, number> = {
   MEMBER: 1,

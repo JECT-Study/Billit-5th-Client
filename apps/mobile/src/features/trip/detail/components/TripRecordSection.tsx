@@ -1,6 +1,7 @@
-import { useReducer, useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 
+import { ExpenseList, useExpensesQuery } from '@/features/expense';
 import { TripExpenseFilterBar } from '@/features/trip/detail/components/TripExpenseFilterBar';
 import {
   TripRecordTabs,
@@ -10,21 +11,32 @@ import { TripSettlementFilterChips } from '@/features/trip/detail/components/Tri
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import {
   ALL_EXPENSE_FILTER,
+  toExpenseDateQuery,
   tripExpenseFilterReducer,
 } from '@/features/trip/detail/tripExpenseFilter';
 import type { TripSettlementStatus } from '@/features/trip/detail/tripSettlementFilter';
+import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
+import { Button } from '@/shared/ui/Button';
 import { Text } from '@/shared/ui/Text';
+import { COLORS } from '@/theme/theme.generated';
 
 const EMPTY_MESSAGES: Record<TripRecordTab, string> = {
   EXPENSE: '아직 지출 내용이 없어요.\n첫 지출을 추가해보세요!',
   SETTLEMENT: '아직 정산 내용이 없어요.\n지출을 선택해 정산해보세요!',
 };
 
+const EXPENSE_LOAD_FAILED_MESSAGE = '지출 내역을 불러오지 못했어요.';
+
 type TripRecordSectionProps = {
-  trip: Pick<TripDetail, 'startDate' | 'endDate'>;
+  trip: Pick<TripDetail, 'tripId' | 'startDate' | 'endDate'>;
+  // 바깥 ScrollView가 끝에 닿을 때마다 1씩 늘어난다.
+  scrollEndCount: number;
 };
 
-export function TripRecordSection({ trip }: TripRecordSectionProps) {
+export function TripRecordSection({
+  trip,
+  scrollEndCount,
+}: TripRecordSectionProps) {
   const [tab, setTab] = useState<TripRecordTab>('EXPENSE');
   const [expenseFilter, dispatchExpenseFilter] = useReducer(
     tripExpenseFilterReducer,
@@ -33,7 +45,24 @@ export function TripRecordSection({ trip }: TripRecordSectionProps) {
   const [settlementStatus, setSettlementStatus] = useState<
     TripSettlementStatus | undefined
   >(undefined);
-  // TODO(EXP-01): toExpenseDateQuery(expenseFilter)로 지출 목록을 조회한다.
+  const expensesQuery = useExpensesQuery(
+    trip.tripId,
+    toExpenseDateQuery(expenseFilter),
+  );
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = expensesQuery;
+  useRefetchOnScreenFocus(expensesQuery.refetch);
+  const loadNextPageRef = useRef(() => {});
+
+  useEffect(() => {
+    loadNextPageRef.current = () => {
+      if (tab === 'EXPENSE' && hasNextPage && !isFetchingNextPage)
+        void fetchNextPage();
+    };
+  });
+
+  useEffect(() => {
+    if (scrollEndCount > 0) loadNextPageRef.current();
+  }, [scrollEndCount]);
   // TODO(SETTLE-08): toSettlementStatusQuery(settlementStatus)로 정산 목록을 조회한다.
 
   function handleChangeTab(nextTab: TripRecordTab) {
@@ -62,6 +91,67 @@ export function TripRecordSection({ trip }: TripRecordSectionProps) {
     dispatchExpenseFilter({ type: 'CLEAR_RANGE' });
   }
 
+  function handleRetryExpenses() {
+    void expensesQuery.refetch();
+  }
+
+  function handleRetryNextPage() {
+    void fetchNextPage();
+  }
+
+  function renderExpenses() {
+    const expenses = expensesQuery.data;
+    if (expensesQuery.isPending) {
+      return (
+        <View className="flex-1 items-center justify-center py-40">
+          <ActivityIndicator color={COLORS['action-primary-background']} />
+        </View>
+      );
+    }
+    if (!expenses) {
+      return (
+        <View className="flex-1 items-center justify-center gap-12 py-40">
+          <Text className="text-label-1 text-primary text-center font-medium">
+            {EXPENSE_LOAD_FAILED_MESSAGE}
+          </Text>
+          <Button
+            label="다시 시도"
+            variant="inline"
+            onPress={handleRetryExpenses}
+            className="self-center"
+          />
+        </View>
+      );
+    }
+    if (expenses.length === 0) return renderEmpty();
+    return (
+      <View className="mt-12 gap-12">
+        <ExpenseList tripId={trip.tripId} expenses={expenses} />
+        {isFetchingNextPage ? (
+          <ActivityIndicator color={COLORS['action-primary-background']} />
+        ) : null}
+        {expensesQuery.isFetchNextPageError ? (
+          <Button
+            label="다시 시도"
+            variant="inline"
+            onPress={handleRetryNextPage}
+            className="self-center"
+          />
+        ) : null}
+      </View>
+    );
+  }
+
+  function renderEmpty() {
+    return (
+      <View className="flex-1 items-center justify-center py-40">
+        <Text className="text-label-1 text-primary text-center font-medium">
+          {EMPTY_MESSAGES[tab]}
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <View className="flex-1">
       <TripRecordTabs value={tab} onChange={handleChangeTab} />
@@ -83,11 +173,7 @@ export function TripRecordSection({ trip }: TripRecordSectionProps) {
           />
         )}
       </View>
-      <View className="flex-1 items-center justify-center py-40">
-        <Text className="text-label-1 text-primary text-center font-medium">
-          {EMPTY_MESSAGES[tab]}
-        </Text>
-      </View>
+      {tab === 'EXPENSE' ? renderExpenses() : renderEmpty()}
     </View>
   );
 }

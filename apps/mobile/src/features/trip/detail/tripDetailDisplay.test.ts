@@ -1,5 +1,8 @@
 import type { Participant } from '@/features/trip/tripDetailSchema';
-import { sortTripParticipants } from '@/features/trip/detail/tripDetailDisplay';
+import {
+  formatParticipantNickname,
+  sortTripParticipants,
+} from '@/features/trip/detail/tripDetailDisplay';
 
 function participant(
   tripMemberId: string,
@@ -59,5 +62,26 @@ describe('sortTripParticipants', () => {
     sortTripParticipants(participants);
 
     expect(ids(participants)).toEqual(['member', 'admin']);
+  });
+});
+
+describe('formatParticipantNickname', () => {
+  it('나간 사용자는 닉네임 뒤에 표시를 붙이고, 탈퇴한 사용자는 서버 닉네임을 그대로 쓴다', () => {
+    expect(formatParticipantNickname(participant('민수'))).toBe('민수');
+    expect(
+      formatParticipantNickname(
+        participant('민수', { participantStatus: 'GUEST' }),
+      ),
+    ).toBe('민수');
+    expect(
+      formatParticipantNickname(
+        participant('민수', { participantStatus: 'LEFT' }),
+      ),
+    ).toBe('민수 (나간 사용자)');
+    expect(
+      formatParticipantNickname(
+        participant('탈퇴한 사용자 1', { participantStatus: 'WITHDRAWN' }),
+      ),
+    ).toBe('탈퇴한 사용자 1');
   });
 });

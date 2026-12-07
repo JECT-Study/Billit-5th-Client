@@ -1,5 +1,6 @@
 import {
   calculateEqualShares,
+  calculateItemShares,
   decimalString,
   parseDecimal,
 } from './expenseCalculation';
@@ -42,5 +43,26 @@ describe('지출 금액 계산', () => {
         (item) => item.amount,
       ),
     ).toEqual(['30000.00', '30000.00', '30000.00']);
+  });
+
+  it('품목별 부담액은 참여자 ID를 숫자 크기순으로 정렬한다', () => {
+    const shares = calculateItemShares(3000n, 100n, 'USD', [
+      { amount: '30.00', discountAmount: '0.00', tripMemberIds: ['10', '9'] },
+    ]);
+    expect(shares.map((share) => share.id)).toEqual(['9', '10']);
+  });
+
+  it('숫자가 아닌 참여자 ID도 오류 없이 문자열 순으로 정렬한다', () => {
+    const shares = calculateItemShares(3000n, 100n, 'USD', [
+      {
+        amount: '30.00',
+        discountAmount: '0.00',
+        tripMemberIds: ['trip-member-2', 'trip-member-1'],
+      },
+    ]);
+    expect(shares.map((share) => share.id)).toEqual([
+      'trip-member-1',
+      'trip-member-2',
+    ]);
   });
 });

@@ -1,5 +1,13 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -18,6 +26,7 @@ import {
   getTripDetailNotice,
   type TripDetailNotice,
 } from '@/features/trip/detail/tripDetail';
+import { isCloseToScrollEnd } from '@/features/trip/detail/tripDetailScroll';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import {
   canAddExpense,
@@ -25,6 +34,10 @@ import {
   canStartSettlement,
 } from '@/features/trip/tripPermission';
 import type { TripSettingsExit } from '@/features/trip/settings/tripSettings';
+import { ReceiptScanDialog } from '@/features/expense/receipt/components/ReceiptScanDialog';
+import { ReceiptPermissionDialog } from '@/features/expense/receipt/components/ReceiptPermissionDialog';
+import { useReceiptScan } from '@/features/expense/receipt/hooks/useReceiptScan';
+import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
 import { SettingFillIcon } from '@/shared/ui/icons';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Toast } from '@/shared/ui/Toast';
@@ -48,32 +61,33 @@ function handlePressBack() {
 
 type TripDetailScreenProps = {
   tripId: string | undefined;
-  isExpenseAddedToastVisible?: boolean;
-  onDismissExpenseAddedToast?: () => void;
+  expenseToastMessage?: string | null;
+  onDismissExpenseToast?: () => void;
 };
 
 export function TripDetailScreen({
   tripId,
-  isExpenseAddedToastVisible = false,
-  onDismissExpenseAddedToast,
+  expenseToastMessage = null,
+  onDismissExpenseToast,
 }: TripDetailScreenProps) {
   const tripQuery = useTripQuery(tripId);
   const trip = tripQuery.data;
+  useRefetchOnScreenFocus(tripQuery.refetch, Boolean(tripId));
   const notice = getTripDetailNotice({
     tripId,
     trip,
     error: tripQuery.isError ? tripQuery.error : null,
   });
-  function handleDismissExpenseAddedToast() {
-    onDismissExpenseAddedToast?.();
+  function handleDismissExpenseToast() {
+    onDismissExpenseToast?.();
   }
 
   if (trip && !notice)
     return (
       <TripDetailContent
         trip={trip}
-        isExpenseAddedToastVisible={isExpenseAddedToastVisible}
-        onDismissExpenseAddedToast={handleDismissExpenseAddedToast}
+        expenseToastMessage={expenseToastMessage}
+        onDismissExpenseToast={handleDismissExpenseToast}
       />
     );
 
@@ -109,19 +123,31 @@ function TripDetailPlaceholder({ notice }: TripDetailPlaceholderProps) {
 
 type TripDetailContentProps = {
   trip: TripDetail;
-  isExpenseAddedToastVisible: boolean;
-  onDismissExpenseAddedToast?: () => void;
+  expenseToastMessage: string | null;
+  onDismissExpenseToast?: () => void;
 };
 
 function TripDetailContent({
   trip,
-  isExpenseAddedToastVisible,
-  onDismissExpenseAddedToast,
+  expenseToastMessage,
+  onDismissExpenseToast,
 }: TripDetailContentProps) {
   const insets = useSafeAreaInsets();
+  const [scanError, setScanError] = useState<string | null>(null);
   const hasBottomBar = canAddExpense(trip);
-  function handleDismissExpenseAddedToast() {
-    onDismissExpenseAddedToast?.();
+  const [scrollEndCount, setScrollEndCount] = useState(0);
+  const isCloseToEndRef = useRef(false);
+
+  // 끝 근처로 들어오는 순간에만 세어 스크롤 중 같은 페이지를 여러 번 요청하지 않는다.
+  function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    const isCloseToEnd = isCloseToScrollEnd(event.nativeEvent);
+    if (isCloseToEnd && !isCloseToEndRef.current)
+      setScrollEndCount((count) => count + 1);
+    isCloseToEndRef.current = isCloseToEnd;
+  }
+
+  function handleDismissExpenseToast() {
+    onDismissExpenseToast?.();
   }
 
   function handlePressSettings() {
@@ -142,9 +168,12 @@ function TripDetailContent({
     });
   }
 
-  function handlePressReceiptExpense() {
-    // TODO: 영수증 인식(#90)이 머지되면 바로 스캔 방식 선택으로 이동
-  }
+  const scan = useReceiptScan((image) => {
+    router.push({
+      pathname: '/trips/[tripId]/expenses/new',
+      params: { tripId: trip.tripId, receiptUri: image.uri },
+    });
+  }, setScanError);
 
   const settingsButton = canEditTrip(trip) ? (
     <Pressable
@@ -178,13 +207,15 @@ function TripDetailContent({
         contentContainerClassName="px-24 pt-14"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
       >
         <TripDetailHeading trip={trip} />
         <View className="mt-18">
           <TripShareSummary participants={trip.participants} />
         </View>
         <View className="mt-16 flex-1">
-          <TripRecordSection trip={trip} />
+          <TripRecordSection trip={trip} scrollEndCount={scrollEndCount} />
         </View>
       </ScrollView>
 
@@ -193,14 +224,19 @@ function TripDetailContent({
           isSettlementVisible={canStartSettlement(trip)}
           onPressSettlement={handlePressSettlement}
           onPressManualExpense={handlePressManualExpense}
-          onPressReceiptExpense={handlePressReceiptExpense}
+          onPressReceiptExpense={scan.handleOpen}
         />
       ) : null}
-      {isExpenseAddedToastVisible && onDismissExpenseAddedToast ? (
+      <ReceiptScanDialog {...scan.scanDialog} />
+      <ReceiptPermissionDialog {...scan.permissionDialog} />
+      {scanError ? (
+        <Toast message={scanError} onDismiss={() => setScanError(null)} />
+      ) : null}
+      {expenseToastMessage && onDismissExpenseToast ? (
         <Toast
           variant="compact"
-          message="지출이 추가되었어요."
-          onDismiss={handleDismissExpenseAddedToast}
+          message={expenseToastMessage}
+          onDismiss={handleDismissExpenseToast}
         />
       ) : null}
     </SafeAreaView>

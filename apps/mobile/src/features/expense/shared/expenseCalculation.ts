@@ -12,7 +12,11 @@ export function decimalString(value: bigint): string {
   return `${value / 100n}.${String(value % 100n).padStart(2, '0')}`;
 }
 
-function allocate(total: bigint, weights: bigint[], ids: string[]): bigint[] {
+export function allocate(
+  total: bigint,
+  weights: bigint[],
+  ids: string[],
+): bigint[] {
   const weightSum = weights.reduce((sum, value) => sum + value, 0n);
   if (weightSum === 0n) return weights.map(() => 0n);
   const shares = weights.map((weight) => (total * weight) / weightSum);
@@ -38,6 +42,18 @@ function allocate(total: bigint, weights: bigint[], ids: string[]): bigint[] {
   return shares;
 }
 
+const NUMERIC_ID = /^\d+$/;
+
+// 서버 ID는 숫자 문자열이라 숫자 크기로 정렬한다. 목 ID처럼 숫자가 아니면 BigInt가 실패하므로 문자열로 비교한다.
+function compareIds(a: string, b: string) {
+  if (NUMERIC_ID.test(a) && NUMERIC_ID.test(b)) {
+    const x = BigInt(a);
+    const y = BigInt(b);
+    return x < y ? -1 : x > y ? 1 : 0;
+  }
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function calculateEqualShares(
   paidAmount: bigint,
   rate: bigint,
@@ -57,5 +73,41 @@ export function calculateEqualShares(
     id,
     amount: decimalString(shares[index] * factor),
     amountKrw: krwShares[index].toString(),
+  }));
+}
+
+export function calculateItemShares(
+  paidAmount: bigint,
+  rate: bigint,
+  currency: Currency,
+  items: { amount: string; discountAmount: string; tripMemberIds: string[] }[],
+) {
+  const ids = [...new Set(items.flatMap((item) => item.tripMemberIds))].sort(
+    compareIds,
+  );
+  const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? a : gcd(b, a % b));
+  const multiplier = items.reduce((lcm, item) => {
+    const n = BigInt(item.tripMemberIds.length);
+    return (lcm / gcd(lcm, n)) * n;
+  }, 1n);
+  const weights = ids.map((id) =>
+    items.reduce(
+      (sum, item) =>
+        item.tripMemberIds.includes(id)
+          ? sum +
+            ((parseDecimal(item.amount)! - parseDecimal(item.discountAmount)!) *
+              multiplier) /
+              BigInt(item.tripMemberIds.length)
+          : sum,
+      0n,
+    ),
+  );
+  const factor = currency === 'KRW' || currency === 'JPY' ? 100n : 1n;
+  const amounts = allocate(paidAmount / factor, weights, ids);
+  const krw = allocate((paidAmount * rate + 5000n) / 10000n, amounts, ids);
+  return ids.map((id, index) => ({
+    id,
+    amount: decimalString(amounts[index] * factor),
+    amountKrw: krw[index].toString(),
   }));
 }

@@ -1,3 +1,4 @@
+import { enableExpenseApiMocking } from '@/mocks/expenseApiMock';
 import { enableTripApiMocking } from '@/mocks/tripApiMock';
 import { enableTripInvitationApiMocking } from '@/mocks/tripInvitationApiMock';
 import { enableUserApiMocking } from '@/mocks/userApiMock';
@@ -6,5 +7,6 @@ import { enableUserApiMocking } from '@/mocks/userApiMock';
 export function enableMocking() {
   enableTripApiMocking();
   enableTripInvitationApiMocking();
+  enableExpenseApiMocking();
   enableUserApiMocking();
 }

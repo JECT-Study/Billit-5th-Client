@@ -5,7 +5,7 @@ import type { ExchangeRateForm } from '@/features/exchangeRate/exchangeRateSchem
 import {
   formatMoneyInput,
   unformatMoneyInput,
-} from '@/features/expense/creation/moneyInput';
+} from '@/features/expense/shared/moneyInput';
 import { COLORS } from '@/theme/theme.generated';
 
 type ExchangeRateAmountInputProps = {

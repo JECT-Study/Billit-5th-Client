@@ -3,6 +3,7 @@ import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import {
   getTripDetailLoadErrorNotice,
   getTripDetailNotice,
+  getExpenseResultToastMessage,
 } from '@/features/trip/detail/tripDetail';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 
@@ -110,4 +111,17 @@ describe('getTripDetailNotice', () => {
       }),
     ).toEqual({ message: '삭제된 여행이에요.', exitTo: 'trips' });
   });
+});
+
+it('지출 추가·삭제 후 돌아오면 결과 토스트 문구를 고른다', () => {
+  expect(getExpenseResultToastMessage({ expenseAdded: '1' })).toBe(
+    '지출이 추가되었어요.',
+  );
+  expect(getExpenseResultToastMessage({ expenseEdited: '1' })).toBe(
+    '지출이 수정되었어요.',
+  );
+  expect(getExpenseResultToastMessage({ expenseDeleted: '1' })).toBe(
+    '지출이 삭제되었어요.',
+  );
+  expect(getExpenseResultToastMessage({})).toBeNull();
 });

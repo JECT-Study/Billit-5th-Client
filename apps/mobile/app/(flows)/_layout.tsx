@@ -7,6 +7,8 @@ export default function FlowLayout() {
       <Stack.Screen name="trips/new" options={{ gestureEnabled: false }} />
       <Stack.Screen name="trips/[tripId]/index" />
       <Stack.Screen name="trips/[tripId]/settings" />
+      <Stack.Screen name="trips/[tripId]/expenses/[expenseId]/index" />
+      <Stack.Screen name="trips/[tripId]/expenses/[expenseId]/edit" />
     </Stack>
   );
 }
