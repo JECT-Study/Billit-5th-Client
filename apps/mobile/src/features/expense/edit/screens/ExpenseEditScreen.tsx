@@ -1,6 +1,12 @@
 import { router, useNavigation } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -40,6 +46,7 @@ import {
   PAYMENT_METHOD_OPTIONS,
   toExpenseEditFormValues,
 } from '@/features/expense/edit/expenseEditForm';
+import { useBlockLeavingWhileBusy } from '@/features/expense/edit/hooks/useBlockLeavingWhileBusy';
 import { useEditLock } from '@/features/expense/edit/hooks/useEditLock';
 import { useExpenseEditParticipants } from '@/features/expense/edit/hooks/useExpenseEditParticipants';
 import { useUpdateExpenseMutation } from '@/features/expense/edit/hooks/useUpdateExpenseMutation';
@@ -70,22 +77,40 @@ import { COLORS } from '@/theme/theme.generated';
 const TITLE = '지출 내역 수정하기';
 const MISSING_FIELDS_MESSAGE = '필수 입력란을 채워주세요!';
 
-function leaveToExpenseDetail(tripId: string, expenseId: string) {
-  if (router.canGoBack()) router.back();
-  else
-    router.replace({
-      pathname: '/trips/[tripId]/expenses/[expenseId]',
-      params: { tripId, expenseId },
-    });
+type ExpenseEditViews = {
+  form: ReactNode;
+  review: ReactNode;
+  isBusy: boolean;
+  isSaving: () => boolean;
+};
+
+// 스와이프로 폼과 미리보기를 오가도록 route를 나누고, 두 route가 같은 입력값과 잠금을 쓰도록 레이아웃에서 만들어 넘긴다.
+const ExpenseEditViewsContext = createContext<ExpenseEditViews | null>(null);
+
+export function ExpenseEditFormStepScreen() {
+  return useContext(ExpenseEditViewsContext)?.form ?? null;
 }
 
-function dismissToExpenseDetail(tripId: string, expenseId: string) {
-  const destination = {
-    pathname: '/trips/[tripId]/expenses/[expenseId]' as const,
-    params: { tripId, expenseId },
-  };
-  if (router.canDismiss()) router.dismissTo(destination);
-  else router.replace(destination);
+export function ExpenseEditReviewStepScreen() {
+  const views = useContext(ExpenseEditViewsContext);
+  useBlockLeavingWhileBusy(
+    views?.isBusy ?? false,
+    views?.isSaving ?? (() => false),
+  );
+  return views?.review ?? null;
+}
+
+// router.back()은 미리보기만 닫으므로 레이아웃의 navigation으로 수정 흐름 전체를 닫는다.
+function useLeaveExpenseEdit(tripId: string, expenseId: string) {
+  const navigation = useNavigation();
+  return useCallback(() => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else
+      router.replace({
+        pathname: '/trips/[tripId]/expenses/[expenseId]',
+        params: { tripId, expenseId },
+      });
+  }, [navigation, tripId, expenseId]);
 }
 
 type ExpenseEditScreenProps = {
@@ -93,6 +118,7 @@ type ExpenseEditScreenProps = {
   expenseId: string | undefined;
   lockToken: string | undefined;
   expiresAt: string | undefined;
+  children: ReactNode;
 };
 
 export function ExpenseEditScreen({
@@ -100,6 +126,7 @@ export function ExpenseEditScreen({
   expenseId,
   lockToken,
   expiresAt,
+  children,
 }: ExpenseEditScreenProps) {
   if (!tripId || !expenseId || !lockToken || !expiresAt) {
     return (
@@ -118,7 +145,9 @@ export function ExpenseEditScreen({
       expenseId={expenseId}
       lockToken={lockToken}
       expiresAt={expiresAt}
-    />
+    >
+      {children}
+    </ExpenseEditSession>
   );
 }
 
@@ -144,6 +173,7 @@ type ExpenseEditSessionProps = {
   expenseId: string;
   lockToken: string;
   expiresAt: string;
+  children: ReactNode;
 };
 
 // 잠금은 폼과 미리보기를 오가는 동안 계속 유지되므로 두 화면보다 위에서 관리한다.
@@ -152,7 +182,9 @@ function ExpenseEditSession({
   expenseId,
   lockToken,
   expiresAt,
+  children,
 }: ExpenseEditSessionProps) {
+  const handleLeave = useLeaveExpenseEdit(tripId, expenseId);
   const [exitMessage, setExitMessage] = useState('');
   const handleLockInvalid = useCallback(() => {
     setExitMessage(EDIT_LOCK_EXPIRED_MESSAGE);
@@ -180,7 +212,7 @@ function ExpenseEditSession({
   }
 
   function handleDismissExit() {
-    leaveToExpenseDetail(tripId, expenseId);
+    handleLeave();
   }
 
   const message = exitMessage || loadNotice?.message;
@@ -211,7 +243,10 @@ function ExpenseEditSession({
       expense={expense}
       trip={trip}
       onExit={handleExit}
-    />
+      onLeave={handleLeave}
+    >
+      {children}
+    </ExpenseEditContent>
   );
 }
 
@@ -223,6 +258,8 @@ type ExpenseEditContentProps = {
   expense: ExpenseDetail;
   trip: TripDetail;
   onExit: (message: string) => void;
+  onLeave: () => void;
+  children: ReactNode;
 };
 
 // TODO(EXP-FORM): expense/shared 컴포넌트로 등록 폼과 공통화
@@ -234,6 +271,8 @@ function ExpenseEditContent({
   expense,
   trip,
   onExit,
+  onLeave,
+  children,
 }: ExpenseEditContentProps) {
   const insets = useSafeAreaInsets();
   const [initial] = useState(() => toExpenseEditFormValues(expense));
@@ -264,22 +303,8 @@ function ExpenseEditContent({
     lockToken,
     lockSession,
   });
-  const navigation = useNavigation();
   const isSavingRef = useRef(false);
-  // 저장 중에는 화면을 닫지 못하게 한다.
-  // 저장 직후 이동은 isBusy가 아직 true로 렌더링된 상태라 막히므로, 저장이 끝났으면 그대로 진행한다.
-  usePreventRemove(updateMutation.isBusy, ({ data }) => {
-    if (!isSavingRef.current) navigation.dispatch(data.action);
-  });
-  // 닫기만 막으면 스와이프로 화면이 밀렸다 돌아오므로 제스처도 끈다.
-  // 이 화면만 끄면 바깥 스택이 스와이프를 받아 탭 화면이 밀려 나오므로 바깥 스택도 함께 끈다.
-  const isSwipeEnabled = !updateMutation.isBusy;
-  useEffect(() => {
-    const parent = navigation.getParent();
-    navigation.setOptions({ gestureEnabled: isSwipeEnabled });
-    parent?.setOptions({ gestureEnabled: isSwipeEnabled });
-    return () => parent?.setOptions({ gestureEnabled: true });
-  }, [navigation, isSwipeEnabled]);
+  const isSaving = useCallback(() => isSavingRef.current, []);
   const dateFieldRef = useRef<View>(null);
   const [dateAnchor, setDateAnchor] = useState<PopoverAnchor | null>(null);
   const [paidDate, setPaidDate] = useState(initial.paidDate);
@@ -382,7 +407,7 @@ function ExpenseEditContent({
     setDateAnchor(null);
   }
   function handlePressBack() {
-    leaveToExpenseDetail(tripId, expenseId);
+    onLeave();
   }
 
   function handleNext() {
@@ -420,13 +445,17 @@ function ExpenseEditContent({
       rateOrigin,
     });
     setReviewRequest(request);
+    router.push({
+      pathname: '/trips/[tripId]/expenses/[expenseId]/edit/review',
+      params: { tripId, expenseId },
+    });
   }
 
   const handleReviewBack = useCallback(() => {
-    setReviewRequest(null);
+    router.back();
   }, []);
   function handleReviewClose() {
-    leaveToExpenseDetail(tripId, expenseId);
+    onLeave();
   }
   async function handleSave() {
     if (!reviewRequest) return;
@@ -437,25 +466,24 @@ function ExpenseEditContent({
     } finally {
       isSavingRef.current = false;
     }
-    if (result?.status === 'saved') dismissToExpenseDetail(tripId, expenseId);
+    if (result?.status === 'saved') onLeave();
     if (result?.status === 'rejected') onExit(result.message);
   }
 
-  if (reviewRequest)
-    return (
-      <ExpenseEditReviewScreen
-        request={reviewRequest}
-        participants={trip.participants}
-        currentMemberId={currentMemberId}
-        isBusy={updateMutation.isBusy}
-        error={updateMutation.error}
-        onSave={() => void handleSave()}
-        onBack={handleReviewBack}
-        onClose={handleReviewClose}
-      />
-    );
+  const review = reviewRequest ? (
+    <ExpenseEditReviewScreen
+      request={reviewRequest}
+      participants={trip.participants}
+      currentMemberId={currentMemberId}
+      isBusy={updateMutation.isBusy}
+      error={updateMutation.error}
+      onSave={() => void handleSave()}
+      onBack={handleReviewBack}
+      onClose={handleReviewClose}
+    />
+  ) : null;
 
-  return (
+  const form = (
     <SafeAreaView
       edges={['top', 'left', 'right']}
       className="bg-surface-default flex-1"
@@ -725,5 +753,18 @@ function ExpenseEditContent({
         />
       ) : null}
     </SafeAreaView>
+  );
+
+  return (
+    <ExpenseEditViewsContext.Provider
+      value={{
+        form,
+        review,
+        isBusy: updateMutation.isBusy,
+        isSaving,
+      }}
+    >
+      {children}
+    </ExpenseEditViewsContext.Provider>
   );
 }
