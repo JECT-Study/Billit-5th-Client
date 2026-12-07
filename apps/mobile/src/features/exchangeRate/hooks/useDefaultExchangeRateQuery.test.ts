@@ -8,7 +8,7 @@ import {
   pinPaidDate,
   useDefaultExchangeRateQuery,
 } from '@/features/exchangeRate/hooks/useDefaultExchangeRateQuery';
-import { getExchangeRates } from '@/features/exchangeRate/services/exchangeRateApi';
+import { getAllExchangeRates } from '@/features/exchangeRate/services/exchangeRateApi';
 
 jest.mock('react', () => ({
   ...jest.requireActual('react'),
@@ -21,7 +21,7 @@ jest.mock('@tanstack/react-query', () => ({
 }));
 
 jest.mock('@/features/exchangeRate/services/exchangeRateApi', () => ({
-  getExchangeRates: jest.fn(),
+  getAllExchangeRates: jest.fn(),
 }));
 
 function record(overrides: Partial<PersonalRate>): PersonalRate {
@@ -73,7 +73,7 @@ function getLastQueryOptions() {
 beforeEach(() => {
   jest.resetAllMocks();
   jest.mocked(useQuery).mockReturnValue({
-    data: { data: records },
+    data: records,
     isFetching: false,
   } as never);
 });
@@ -87,10 +87,7 @@ it('통화별 키로 내 환율을 조회하고 같은 결제일 기록을 기�
     exchangeRateKeys.defaultRate('trip-1', 'JPY'),
   );
   await (options?.queryFn as () => Promise<unknown>)();
-  expect(getExchangeRates).toHaveBeenCalledWith('trip-1', {
-    currency: 'JPY',
-    size: 100,
-  });
+  expect(getAllExchangeRates).toHaveBeenCalledWith('trip-1', 'JPY');
   expect(result.data?.rate).toBe('9.05');
 });
 

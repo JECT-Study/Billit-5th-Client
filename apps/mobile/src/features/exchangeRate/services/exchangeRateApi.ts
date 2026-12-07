@@ -41,6 +41,24 @@ export async function getExchangeRates(
   return exchangeRateListResponseSchema.parse(response.data);
 }
 
+const ALL_PAGES_SIZE = 100;
+
+export async function getAllExchangeRates(
+  tripId: string,
+  currency: ExchangeRateCurrency,
+): Promise<PersonalRate[]> {
+  const records: PersonalRate[] = [];
+  for (let page = 0; ; page += 1) {
+    const response = await getExchangeRates(tripId, {
+      currency,
+      page,
+      size: ALL_PAGES_SIZE,
+    });
+    records.push(...response.data);
+    if (!response.page.hasNext || response.data.length === 0) return records;
+  }
+}
+
 export async function createExchangeRate(
   tripId: string,
   input: ExchangeRateInput,

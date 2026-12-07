@@ -4,6 +4,7 @@ import { setupServer } from 'msw/node';
 import {
   createExchangeRate,
   deleteExchangeRate,
+  getAllExchangeRates,
   getExchangeRates,
   getReferenceExchangeRate,
 } from './exchangeRateApi';
@@ -110,4 +111,28 @@ it('개인 환율을 삭제한다', async () => {
   );
   await expect(deleteExchangeRate('123', '5')).resolves.toBeUndefined();
   expect(isCalled).toBe(true);
+});
+
+it('기본 환율용 내 환율은 마지막 페이지까지 모두 조회한다', async () => {
+  const requestedPages: string[] = [];
+  server.use(
+    http.get(`${apiBaseUrl}/api/v1/trips/123/exchange-rates`, ({ request }) => {
+      const url = new URL(request.url);
+      const page = Number(url.searchParams.get('page'));
+      requestedPages.push(String(page));
+      expect(url.searchParams.get('currency')).toBe('JPY');
+      expect(url.searchParams.get('size')).toBe('100');
+      return HttpResponse.json({
+        data: [{ ...personalRate, exchangeRateId: String(page + 1) }],
+        page: { page, size: 100, totalElements: 3, hasNext: page < 2 },
+      });
+    }),
+  );
+  const records = await getAllExchangeRates('123', 'JPY');
+  expect(requestedPages).toEqual(['0', '1', '2']);
+  expect(records.map((record) => record.exchangeRateId)).toEqual([
+    '1',
+    '2',
+    '3',
+  ]);
 });

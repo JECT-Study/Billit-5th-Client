@@ -6,11 +6,9 @@ import {
   selectDefaultExchangeRate,
 } from '@/features/exchangeRate/exchangeRateCalculation';
 import { exchangeRateKeys } from '@/features/exchangeRate/exchangeRateKeys';
-import { getExchangeRates } from '@/features/exchangeRate/services/exchangeRateApi';
+import { getAllExchangeRates } from '@/features/exchangeRate/services/exchangeRateApi';
 import type { PaymentMethod } from '@/features/expense/services/expenseApi';
 import type { Currency } from '@/shared/currency';
-
-const DEFAULT_RATE_SOURCE_SIZE = 100;
 
 type DefaultExchangeRateParams = {
   currency: Currency | undefined;
@@ -68,18 +66,14 @@ export function useDefaultExchangeRateQuery(
     ),
     queryFn:
       tripId && personalCurrency
-        ? () =>
-            getExchangeRates(tripId, {
-              currency: personalCurrency,
-              size: DEFAULT_RATE_SOURCE_SIZE,
-            })
+        ? () => getAllExchangeRates(tripId, personalCurrency)
         : skipToken,
     retry: false,
   });
 
   const data =
     personalCurrency && query.data
-      ? selectDefaultExchangeRate(query.data.data, {
+      ? selectDefaultExchangeRate(query.data, {
           currency: personalCurrency,
           paidDate: current.paidDate,
         })
