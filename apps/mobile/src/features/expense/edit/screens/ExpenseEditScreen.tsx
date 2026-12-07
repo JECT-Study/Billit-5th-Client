@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
+import { usePreventRemove } from 'expo-router/react-navigation';
 import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -262,6 +263,13 @@ function ExpenseEditContent({
     lockToken,
     lockSession,
   });
+  const navigation = useNavigation();
+  const isSavingRef = useRef(false);
+  // 저장 중에는 화면을 닫지 못하게 한다. 바깥 스택의 스와이프도 함께 막힌다.
+  // 저장 직후 이동은 isBusy가 아직 true로 렌더링된 상태라 막히므로, 저장이 끝났으면 그대로 진행한다.
+  usePreventRemove(updateMutation.isBusy, ({ data }) => {
+    if (!isSavingRef.current) navigation.dispatch(data.action);
+  });
   const dateFieldRef = useRef<View>(null);
   const [dateAnchor, setDateAnchor] = useState<PopoverAnchor | null>(null);
   const [paidDate, setPaidDate] = useState(initial.paidDate);
@@ -411,7 +419,13 @@ function ExpenseEditContent({
   }
   async function handleSave() {
     if (!reviewRequest) return;
-    const result = await updateMutation.save(reviewRequest);
+    isSavingRef.current = true;
+    let result;
+    try {
+      result = await updateMutation.save(reviewRequest);
+    } finally {
+      isSavingRef.current = false;
+    }
     if (result?.status === 'saved') dismissToExpenseDetail(tripId, expenseId);
     if (result?.status === 'rejected') onExit(result.message);
   }
