@@ -267,7 +267,6 @@ function ExpenseEditContent({
   const [paidDate, setPaidDate] = useState(initial.paidDate);
   const [name, handleChangeName] = useState(initial.name);
   const [amount, handleChangeAmount] = useState(initial.amount);
-  const [discount, handleChangeDiscount] = useState(initial.discount);
   const [payment, setPayment] = useState(initial.payment);
   const [currency, setCurrency] = useState<Currency>(initial.currency);
   const [isCurrencyMenuOpen, setIsCurrencyMenuOpen] = useState(false);
@@ -303,38 +302,27 @@ function ExpenseEditContent({
     });
   const isReferenceFetching = shouldFetchReference && referenceRate.isFetching;
 
-  const {
-    paidAmount,
-    discountAmount,
-    rate,
-    isValid,
-    isOriginalAmountExceeded,
-    isKrwAmountExceeded,
-  } = validateExpense({
-    tripId,
-    tripStatus: trip.status,
-    currency,
-    name,
-    amount,
-    discount,
-    exchangeRate,
-    participants,
-    participantIds: selectedParticipants,
-    payerId,
-    isRateFetching: isReferenceFetching,
-  });
+  const { paidAmount, discountAmount, rate, isValid, isKrwAmountExceeded } =
+    validateExpense({
+      tripId,
+      tripStatus: trip.status,
+      currency,
+      name,
+      amount,
+      // 이 화면은 1/N 지출만 수정하고, 1/N 지출에는 할인을 넣을 수 없다.
+      discount: '',
+      exchangeRate,
+      participants,
+      participantIds: selectedParticipants,
+      payerId,
+      isRateFetching: isReferenceFetching,
+    });
   const amountFormatMessage =
     currency === 'KRW' || currency === 'JPY'
       ? '0 이상의 숫자로 입력해주세요. (정수 최대 10자리)'
       : '0 이상의 숫자로 입력해주세요. (정수 최대 10자리, 소수점 최대 2자리)';
   const amountError =
     amount && paidAmount === null ? amountFormatMessage : undefined;
-  const discountError =
-    discount && discountAmount === null
-      ? amountFormatMessage
-      : isOriginalAmountExceeded
-        ? '총 금액과 할인 금액의 합계는 정수 최대 10자리로 입력해주세요.'
-        : undefined;
   const rateError =
     exchangeRate && (rate === null || rate <= 0n)
       ? '0보다 큰 숫자로 입력해주세요. (정수 최대 10자리, 소수점 최대 2자리)'
@@ -661,15 +649,6 @@ function ExpenseEditContent({
               </Pressable>
             ) : null}
           </View>
-          <ExpenseInput
-            label="할인 금액 (선택)"
-            placeholder="총 할인 금액을 입력해주세요"
-            value={discount}
-            onChangeText={handleChangeDiscount}
-            numeric
-            errorMessage={discountError}
-            prefix={CURRENCY_SYMBOLS[currency]}
-          />
         </View>
         <View className="min-h-[80px] flex-1 gap-4 pt-8">
           {rateError ? (

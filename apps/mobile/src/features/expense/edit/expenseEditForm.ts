@@ -40,9 +40,9 @@ export function toExpenseEditFormValues(
   return {
     name: detail.name,
     amount: toMoneyInputValue(detail.amount),
-    // 할인은 선택 입력이라 0이면 등록 화면처럼 빈칸으로 둔다.
+    // 할인은 선택 입력이라 0이면 빈칸으로 둔다. 1/N 지출은 예전에 저장한 할인이 있어도 다시 보낼 수 없어 비운다.
     discount:
-      detail.discountAmount === '0.00'
+      detail.splitType === 'EQUAL' || detail.discountAmount === '0.00'
         ? ''
         : toMoneyInputValue(detail.discountAmount),
     currency: detail.currency,

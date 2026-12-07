@@ -1,10 +1,6 @@
 import { EXPENSE_NAME_MAX_LENGTH } from '@/features/expense/shared/expenseValidation';
 import type { ReceiptRecognition } from '@/features/expense/receipt/receiptRecognitionSchema';
 import type { ExpenseItemInput } from '@/features/expense/shared/expenseItemValidation';
-import {
-  decimalString,
-  parseDecimal,
-} from '@/features/expense/shared/expenseCalculation';
 import { CURRENCY_CODES, type Currency } from '@/shared/currency';
 
 import type { ReceiptSplitType } from '@/features/expense/receipt/services/receiptRecognitionApi';
@@ -54,16 +50,11 @@ export function toReceiptFormValues(
   if (currency) values.currency = currency;
   const amount = toMoneyInput(recognition.amount);
   if (amount !== undefined) values.amount = amount;
-  let discount = toMoneyInput(recognition.discountAmount);
-  if (splitType === 'EQUAL' && recognition.items.length === 1) {
-    const itemDiscount = toMoneyInput(recognition.items[0].discountAmount);
-    if (itemDiscount !== undefined) {
-      const sum =
-        (parseDecimal(discount ?? '0') ?? 0n) +
-        (parseDecimal(itemDiscount) ?? 0n);
-      discount = toMoneyInput(decimalString(sum));
-    }
-  }
+  // 1/N 지출에는 할인을 넣을 수 없어 인식된 할인을 쓰지 않는다.
+  const discount =
+    splitType === 'EQUAL'
+      ? undefined
+      : toMoneyInput(recognition.discountAmount);
   if (discount !== undefined || amount !== undefined) {
     values.discount = discount && discount !== '0' ? discount : '';
   }
