@@ -1,0 +1,43 @@
+import { router } from 'expo-router';
+import { View } from 'react-native';
+
+import { ExpenseRow } from '@/features/expense/list/components/ExpenseRow';
+import type { ExpenseSummary } from '@/features/expense/expenseSchema';
+import { groupExpensesByDate } from '@/features/expense/list/expenseList';
+import { Text } from '@/shared/ui/Text';
+
+type ExpenseListProps = {
+  tripId: string;
+  expenses: ExpenseSummary[];
+};
+
+// 바깥 ScrollView 안에 그려지므로 FlatList 대신 map으로 그린다(중첩 VirtualizedList 방지).
+export function ExpenseList({ tripId, expenses }: ExpenseListProps) {
+  function handlePressExpense(expenseId: string) {
+    router.push({
+      pathname: '/trips/[tripId]/expenses/[expenseId]',
+      params: { tripId, expenseId },
+    });
+  }
+
+  return (
+    <View className="bg-light-gray rounded-12 p-18 gap-24">
+      {groupExpensesByDate(expenses).map((group) => (
+        <View key={group.date} className="gap-6">
+          <Text className="text-caption-2 text-secondary font-medium">
+            {group.title}
+          </Text>
+          <View className="gap-6">
+            {group.expenses.map((expense) => (
+              <ExpenseRow
+                key={expense.expenseId}
+                expense={expense}
+                onPress={handlePressExpense}
+              />
+            ))}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}

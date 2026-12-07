@@ -59,5 +59,11 @@ export function makeExpenseCreationRequest(
         splitType: 'BY_ITEM',
         items: makeExpenseItemRequests(input.itemResult),
       }
-    : { ...common, splitType: 'EQUAL', tripMemberIds: input.participantIds };
+    : {
+        ...common,
+        splitType: 'EQUAL',
+        // 서버는 1/N 지출의 0이 아닌 할인을 400으로 거절한다.
+        discountAmount: '0.00',
+        tripMemberIds: input.participantIds,
+      };
 }

@@ -83,3 +83,40 @@ it('지출명, 금액, 통화, 환율, 결제자, 정산 대상자 중 하나라
     true,
   );
 });
+
+it('결제자가 나갔거나 탈퇴했어도 수정 전 결제자면 그대로 둘 수 있다', () => {
+  const member: Participant = {
+    tripMemberId: '1',
+    memberId: '1',
+    tripNickname: '나',
+    role: 'MEMBER',
+    participantStatus: 'MEMBER',
+    shareAmountKrw: '0.00',
+  };
+  const left: Participant = {
+    ...member,
+    tripMemberId: '2',
+    memberId: '2',
+    participantStatus: 'LEFT',
+  };
+  const input = {
+    tripId: '1',
+    tripStatus: 'CONFIRMED',
+    currency: 'KRW' as const,
+    name: '식사',
+    amount: '100',
+    discount: '',
+    exchangeRate: '1',
+    participants: [member, left],
+    participantIds: ['1'],
+    payerId: '2',
+    isRateFetching: false,
+  };
+  expect(validateExpense(input).isValid).toBe(false);
+  expect(validateExpense({ ...input, originalPayerId: '2' }).isValid).toBe(
+    true,
+  );
+  expect(
+    validateExpense({ ...input, payerId: '2', originalPayerId: '1' }).isValid,
+  ).toBe(false);
+});

@@ -37,6 +37,8 @@ type ExpenseValidationInput = {
   participants: Participant[];
   participantIds: string[];
   payerId: string | null;
+  // 수정 전 결제자는 나갔거나 탈퇴했어도 서버가 다시 받아준다(EXP-07).
+  originalPayerId?: string;
   isRateFetching: boolean;
 };
 
@@ -73,7 +75,8 @@ export function validateExpense(input: ExpenseValidationInput) {
     input.participantIds.every((id) =>
       input.participants.some((p) => p.tripMemberId === id),
     ) &&
-    payer?.participantStatus === 'MEMBER' &&
+    (payer?.participantStatus === 'MEMBER' ||
+      (input.payerId !== null && input.payerId === input.originalPayerId)) &&
     !input.isRateFetching,
   );
   return {

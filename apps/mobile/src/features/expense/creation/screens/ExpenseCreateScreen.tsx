@@ -177,7 +177,7 @@ export function ExpenseCreateScreen({
     currency,
     name,
     amount,
-    discount,
+    discount: splitType === 'BY_ITEM' ? discount : '',
     exchangeRate,
     participants,
     participantIds: effectiveParticipants,
@@ -470,15 +470,17 @@ export function ExpenseCreateScreen({
                 </View>
               ) : null}
             </View>
-            <ExpenseInput
-              label="전체 할인 (선택)"
-              placeholder="쿠폰 등 전체 할인금액을 입력해주세요"
-              value={discount}
-              onChangeText={handleChangeDiscount}
-              numeric
-              errorMessage={discountError || undefined}
-              prefix={currency ? CURRENCY_SYMBOLS[currency] : undefined}
-            />
+            {splitType === 'BY_ITEM' ? (
+              <ExpenseInput
+                label="전체 할인 (선택)"
+                placeholder="쿠폰 등 전체 할인금액을 입력해주세요"
+                value={discount}
+                onChangeText={handleChangeDiscount}
+                numeric
+                errorMessage={discountError || undefined}
+                prefix={currency ? CURRENCY_SYMBOLS[currency] : undefined}
+              />
+            ) : null}
             {splitType === 'BY_ITEM' ? (
               <ExpenseItemSection
                 itemForm={itemForm}

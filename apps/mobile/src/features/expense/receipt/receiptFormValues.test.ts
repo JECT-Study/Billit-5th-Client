@@ -42,7 +42,7 @@ it('입력 화면에서 스캔하면 선택한 탭을 유지한다', () => {
   expect(getReceiptSplitType(2, 'EQUAL')).toBe('EQUAL');
 });
 
-it('단품을 총지출로 기록하면 전체 할인과 품목 할인을 합산한다', () => {
+it('1/N으로 기록하면 인식된 할인을 넣지 않는다', () => {
   expect(
     toReceiptFormValues(
       {
@@ -54,7 +54,7 @@ it('단품을 총지출로 기록하면 전체 할인과 품목 할인을 합산
       '2026-12-02',
       'EQUAL',
     ),
-  ).toMatchObject({ amount: '90', discount: '10' });
+  ).toMatchObject({ amount: '90', discount: '' });
 });
 
 it('인식한 값을 폼 입력값으로 바꾸고 정수 금액의 소수부를 뺀다', () => {

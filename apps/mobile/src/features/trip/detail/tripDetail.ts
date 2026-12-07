@@ -47,3 +47,14 @@ export function getTripDetailNotice({
   if (error) return getTripDetailLoadErrorNotice(error);
   return null;
 }
+
+type ExpenseResultParams = { expenseAdded?: string; expenseDeleted?: string };
+
+export function getExpenseResultToastMessage({
+  expenseAdded,
+  expenseDeleted,
+}: ExpenseResultParams) {
+  if (expenseAdded === '1') return '지출이 추가되었어요.';
+  if (expenseDeleted === '1') return '지출이 삭제되었어요.';
+  return null;
+}
