@@ -1,5 +1,10 @@
 import { router, useNavigation } from 'expo-router';
 import {
+  StackActions,
+  type NavigationProp,
+  type ParamListBase,
+} from 'expo-router/react-navigation';
+import {
   createContext,
   useCallback,
   useContext,
@@ -65,6 +70,7 @@ import { Toast } from '@/shared/ui/Toast';
 import { COLORS } from '@/theme/theme.generated';
 
 const TITLE = '지출 내역 수정하기';
+const TRIP_DETAIL_ROUTE = 'trips/[tripId]/index';
 const MISSING_FIELDS_MESSAGE = '필수 입력란을 채워주세요!';
 const ITEM_INVALID_MESSAGE = '품목 정보와 금액을 확인해주세요.';
 
@@ -89,6 +95,22 @@ export function ExpenseEditReviewStepScreen() {
     views?.isSaving ?? (() => false),
   );
   return views?.review ?? null;
+}
+
+function useFinishExpenseEdit(tripId: string) {
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
+  return useCallback(() => {
+    const isTripDetailOpen = navigation
+      .getState()
+      ?.routes.some(
+        (route) =>
+          route.name === TRIP_DETAIL_ROUTE &&
+          (route.params as { tripId?: string } | undefined)?.tripId === tripId,
+      );
+    if (isTripDetailOpen)
+      navigation.dispatch(StackActions.popTo(TRIP_DETAIL_ROUTE, { tripId }));
+    else router.replace({ pathname: '/trips/[tripId]', params: { tripId } });
+  }, [navigation, tripId]);
 }
 
 // router.back()은 미리보기만 닫으므로 레이아웃의 navigation으로 수정 흐름 전체를 닫는다.
@@ -176,6 +198,7 @@ function ExpenseEditSession({
   children,
 }: ExpenseEditSessionProps) {
   const handleLeave = useLeaveExpenseEdit(tripId, expenseId);
+  const handleFinish = useFinishExpenseEdit(tripId);
   const [exitMessage, setExitMessage] = useState('');
   const handleLockInvalid = useCallback(() => {
     setExitMessage(EDIT_LOCK_EXPIRED_MESSAGE);
@@ -189,7 +212,11 @@ function ExpenseEditSession({
   });
   const expenseQuery = useExpenseQuery(tripId, expenseId);
   const tripQuery = useTripQuery(tripId);
-  const expense = expenseQuery.data;
+  // 상세 화면에서 받아 둔 값으로 폼을 채우면, 잠금을 받기 전에 다른 참여자가 고친 내용을 저장할 때 덮어쓰므로
+  // 잠금을 받은 뒤 다시 조회한 값으로 폼을 채운다.
+  const expense = expenseQuery.isFetchedAfterMount
+    ? expenseQuery.data
+    : undefined;
   const trip = tripQuery.data;
   const loadNotice = getExpenseDetailNotice({
     tripId,
@@ -235,6 +262,7 @@ function ExpenseEditSession({
       trip={trip}
       onExit={handleExit}
       onLeave={handleLeave}
+      onFinish={handleFinish}
     >
       {children}
     </ExpenseEditContent>
@@ -250,6 +278,7 @@ type ExpenseEditContentProps = {
   trip: TripDetail;
   onExit: (message: string) => void;
   onLeave: () => void;
+  onFinish: () => void;
   children: ReactNode;
 };
 
@@ -262,6 +291,7 @@ function ExpenseEditContent({
   trip,
   onExit,
   onLeave,
+  onFinish,
   children,
 }: ExpenseEditContentProps) {
   const insets = useSafeAreaInsets();
@@ -471,16 +501,16 @@ function ExpenseEditContent({
     const request = isByItem
       ? itemResult
         ? makeExpenseUpdateRequest({
-            ...common,
-            splitType: 'BY_ITEM',
-            itemResult,
-          })
+          ...common,
+          splitType: 'BY_ITEM',
+          itemResult,
+        })
         : null
       : makeExpenseUpdateRequest({
-          ...common,
-          splitType: 'EQUAL',
-          participantIds: selectedParticipants,
-        });
+        ...common,
+        splitType: 'EQUAL',
+        participantIds: selectedParticipants,
+      });
     if (!request) return;
     setReviewRequest(request);
     router.push({
@@ -504,7 +534,7 @@ function ExpenseEditContent({
     } finally {
       isSavingRef.current = false;
     }
-    if (result?.status === 'saved') onLeave();
+    if (result?.status === 'saved') onFinish();
     if (result?.status === 'rejected') onExit(result.message);
   }
 

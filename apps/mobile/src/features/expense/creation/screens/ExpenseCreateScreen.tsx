@@ -163,13 +163,15 @@ export function ExpenseCreateScreen({
 
   const effectiveParticipants =
     splitType === 'EQUAL' ? selectedParticipants : itemParticipants;
+  // 1/N 지출에는 할인을 넣을 수 없다.
+  const formDiscount = splitType === 'BY_ITEM' ? discount : '';
   const validation = validateExpense({
     tripId,
     tripStatus: trip?.status,
     currency,
     name,
     amount,
-    discount: splitType === 'BY_ITEM' ? discount : '',
+    discount: formDiscount,
     exchangeRate,
     participants,
     participantIds: effectiveParticipants,
@@ -192,7 +194,7 @@ export function ExpenseCreateScreen({
   } = getExpenseFormErrors({
     currency,
     amount,
-    discount,
+    discount: formDiscount,
     exchangeRate,
     validation,
     splitType,
