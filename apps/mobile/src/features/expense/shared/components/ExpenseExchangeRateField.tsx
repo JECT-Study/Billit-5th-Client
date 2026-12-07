@@ -19,7 +19,11 @@ type Props = {
   onPressMyRate?: () => void;
   rateError?: string;
   basisLabel?: string;
+  notice?: string;
 };
+
+export const PREVIOUS_REFERENCE_RATE_NOTICE =
+  '결제일 이전의 고시 환율을 적용했어요.';
 
 export function ExpenseExchangeRateField({
   currency,
@@ -34,6 +38,7 @@ export function ExpenseExchangeRateField({
   onPressMyRate: handlePressMyRate,
   rateError,
   basisLabel,
+  notice,
 }: Props) {
   return (
     <View className="gap-10">
@@ -103,6 +108,9 @@ export function ExpenseExchangeRateField({
         <Text className="text-caption-1 text-secondary">
           결제일 기준 환율을 불러오고 있어요.
         </Text>
+      ) : null}
+      {notice ? (
+        <Text className="text-caption-1 text-secondary">{notice}</Text>
       ) : null}
       {currency && currency !== 'KRW' && tripId ? (
         <Pressable

@@ -29,7 +29,10 @@ import {
 
 import { ExchangeRateSelectScreen } from '@/features/exchangeRate';
 import type { PersonalRate } from '@/features/exchangeRate/exchangeRateSchema';
-import { ExpenseExchangeRateField } from '@/features/expense/shared/components/ExpenseExchangeRateField';
+import {
+  ExpenseExchangeRateField,
+  PREVIOUS_REFERENCE_RATE_NOTICE,
+} from '@/features/expense/shared/components/ExpenseExchangeRateField';
 import { ExpenseInput } from '@/features/expense/shared/components/ExpenseFormFields';
 import { ExpenseItemSection } from '@/features/expense/shared/components/ExpenseItemSection';
 import { ExpensePaymentFields } from '@/features/expense/shared/components/ExpensePaymentFields';
@@ -453,6 +456,10 @@ function ExpenseEditContent({
     exchangeRateProvider: rateOrigin?.provider ?? null,
     exchangeRateBaseDate: rateOrigin?.baseDate ?? null,
   });
+  const rateNotice =
+    isRateAuto && rateOrigin && rateOrigin.baseDate !== paidDate
+      ? PREVIOUS_REFERENCE_RATE_NOTICE
+      : undefined;
 
   function showToast(message: string) {
     setToastMessage(message);
@@ -727,6 +734,7 @@ function ExpenseEditContent({
                 onBlurExchangeRate={handleRateBlur}
                 rateError={rateError}
                 basisLabel={rateBasisLabel}
+                notice={rateNotice}
               />
             </View>
             <View className="min-h-30 flex-1" />

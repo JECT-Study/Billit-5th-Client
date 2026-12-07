@@ -11,6 +11,7 @@ import {
   useDefaultExchangeRateQuery,
 } from '@/features/exchangeRate/hooks/useDefaultExchangeRateQuery';
 import type { PaymentMethod } from '@/features/expense/services/expenseApi';
+import { PREVIOUS_REFERENCE_RATE_NOTICE } from '@/features/expense/shared/components/ExpenseExchangeRateField';
 import { unformatMoneyInput } from '@/features/expense/shared/moneyInput';
 import type { Currency } from '@/shared/currency';
 
@@ -57,6 +58,10 @@ export function useExpenseExchangeRate(
     exchangeRate,
     referenceRate,
     basisLabel: isRateFromUser ? '사용자 등록 기준' : undefined,
+    notice:
+      referenceRate && referenceRate.baseDate !== paidDate
+        ? PREVIOUS_REFERENCE_RATE_NOTICE
+        : undefined,
     isError: isEnabled && query.isError && !defaultRate.data,
     isFetching: isEnabled && query.isFetching && !defaultRate.data,
     isRateFetching:
