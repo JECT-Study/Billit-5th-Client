@@ -18,7 +18,7 @@ import {
 } from '@/features/expense/receipt/services/receiptRecognitionApi';
 import { parseApiError } from '@/lib/apiError';
 
-const RECEIPT_RECOGNITION_FAILURE_MESSAGE = '영수증 인식에 실패했습니다.';
+export const RECEIPT_RECOGNITION_FAILURE_MESSAGE = '영수증 인식에 실패했어요';
 
 function getReceiptRecognitionErrorMessage(error: unknown) {
   const apiError = parseApiError(error);
