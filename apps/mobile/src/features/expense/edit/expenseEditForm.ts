@@ -2,14 +2,14 @@ import type { ExpenseDetail } from '@/features/expense/expenseSchema';
 import type { PaymentMethod } from '@/features/expense/services/expenseApi';
 import type { ExchangeRateOrigin } from '@/features/expense/edit/services/expenseUpdateRequest';
 
-// TODO(EXP-FORM): 품목별 입력 머지 후 등록 폼과 공통화
+// TODO(EXP-FORM): expense/shared 컴포넌트로 등록 폼과 공통화
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   CASH: '현금',
   CARD: '카드',
   TRAVEL_CARD: '트래블카드',
 };
 
-// TODO(EXP-FORM): 품목별 입력 머지 후 등록 폼과 공통화
+// TODO(EXP-FORM): expense/shared 컴포넌트로 등록 폼과 공통화
 export const PAYMENT_METHOD_OPTIONS = [
   PAYMENT_METHOD_LABELS.CASH,
   PAYMENT_METHOD_LABELS.CARD,
@@ -39,7 +39,7 @@ export function toExpenseEditFormValues(
 ): ExpenseEditFormValues {
   return {
     name: detail.name,
-    amount: toMoneyInputValue(detail.originalAmount),
+    amount: toMoneyInputValue(detail.amount),
     // 할인은 선택 입력이라 0이면 등록 화면처럼 빈칸으로 둔다.
     discount:
       detail.discountAmount === '0.00'

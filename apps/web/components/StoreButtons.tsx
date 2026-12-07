@@ -1,25 +1,35 @@
+import Image from 'next/image';
+
 type StoreButtonsProps = {
   appStoreUrl?: string;
   playStoreUrl?: string;
 };
 
-const buttonClassName =
-  'rounded-lg border border-neutral-300 px-4 py-3 text-center font-semibold';
-
+// 두 스토어 가이드라인 모두 배지 높이를 같게 두라고 함.
+// 배지 비율만큼 grow를 주면 화면이 좁아져도 두 배지 높이가 같게 줄어들고,
+// max-w는 높이 56px 기준 너비라 그보다 커지지 않음
 export function StoreButtons({ appStoreUrl, playStoreUrl }: StoreButtonsProps) {
   if (!appStoreUrl && !playStoreUrl) return null;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex justify-center gap-3.5">
       {/* 값이 있을 때만 해당 버튼을 그린다 (조건부 렌더링) */}
       {appStoreUrl && (
         <a
           href={appStoreUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className={buttonClassName}
+          aria-label="App Store에서 받기"
+          className="max-w-[182px] grow-[3.243] basis-0"
         >
-          App Store에서 받기
+          <Image
+            src="/invitation/app-store-badge-kr.svg"
+            alt=""
+            width={129.70071}
+            height={40}
+            loading="eager"
+            className="h-auto w-full"
+          />
         </a>
       )}
       {playStoreUrl && (
@@ -27,9 +37,17 @@ export function StoreButtons({ appStoreUrl, playStoreUrl }: StoreButtonsProps) {
           href={playStoreUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className={buttonClassName}
+          aria-label="Google Play에서 받기"
+          className="max-w-[189px] grow-[3.372] basis-0"
         >
-          Google Play에서 받기
+          <Image
+            src="/invitation/google-play-badge-kr.svg"
+            alt=""
+            width={238.96}
+            height={70.87}
+            loading="eager"
+            className="h-auto w-full"
+          />
         </a>
       )}
     </div>

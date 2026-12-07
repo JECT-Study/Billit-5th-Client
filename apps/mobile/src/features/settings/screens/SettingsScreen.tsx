@@ -1,14 +1,35 @@
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Alert, Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useLogoutMutation } from '@/features/auth/hooks/useLogoutMutation';
+import { SettingsMenuRow } from '@/features/settings/components/SettingsMenuRow';
+import { SettingsMenuSection } from '@/features/settings/components/SettingsMenuSection';
+import { SettingsProfileCard } from '@/features/settings/components/SettingsProfileCard';
+import { useMyProfileQuery } from '@/features/settings/hooks/useMyProfileQuery';
+import { formatAppVersion } from '@/features/settings/settingsDisplay';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import {
+  ListUlIcon,
+  ProfileIcon,
+  ReceiptIcon,
+  RoundHeartBrokenIcon,
+  WonIcon,
+} from '@/shared/ui/icons';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { Text } from '@/shared/ui/Text';
+import { Toast } from '@/shared/ui/Toast';
 
-import { useLogoutMutation } from '@/features/auth/hooks/useLogoutMutation';
+const WITHDRAWAL_NOT_READY_MESSAGE = '준비 중이에요';
 
 export function SettingsScreen() {
+  const profileQuery = useMyProfileQuery();
   const logoutMutation = useLogoutMutation();
+  const [isLogoutDialogVisible, setIsLogoutDialogVisible] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const appVersion = formatAppVersion(Constants.expoConfig?.version);
 
   function handlePressTripList() {
     router.push('/my/trips');
@@ -23,15 +44,27 @@ export function SettingsScreen() {
   }
 
   function handlePressLogout() {
-    Alert.alert('로그아웃할까요?', undefined, [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '로그아웃',
-        onPress: () => {
-          logoutMutation.mutate();
-        },
-      },
-    ]);
+    setIsLogoutDialogVisible(true);
+  }
+
+  function handleCancelLogout() {
+    setIsLogoutDialogVisible(false);
+  }
+
+  function handleConfirmLogout() {
+    if (logoutMutation.isPending) return;
+    logoutMutation.mutate(undefined, {
+      onSettled: () => setIsLogoutDialogVisible(false),
+    });
+  }
+
+  // TODO: 탈퇴 API(USER-06·07)가 준비되면 탈퇴 흐름으로 바꾼다.
+  function handlePressWithdrawal() {
+    setToastMessage(WITHDRAWAL_NOT_READY_MESSAGE);
+  }
+
+  function handleDismissToast() {
+    setToastMessage(null);
   }
 
   return (
@@ -40,68 +73,66 @@ export function SettingsScreen() {
       className="bg-surface-default flex-1"
     >
       <ScreenHeader title="마이" />
-      <Text
-        accessibilityRole="header"
-        className="text-primary text-heading-2 px-24 pb-8 pt-16 font-bold"
-      >
-        설정
-      </Text>
-      <View className="bg-sky-10 items-center justify-center py-48">
-        <Text className="text-center font-normal">사용자 프로필 View</Text>
-      </View>
-      <Text
-        accessibilityRole="header"
-        className="text-primary text-heading-2 px-20 pb-8 pt-16 font-bold"
-      >
-        내 공간
-      </Text>
-      <SettingsLinkRow
-        label="여행 목록 수정 · 나가기"
-        onPress={handlePressTripList}
+      <ScrollView contentContainerClassName="pb-40 pt-20">
+        <SettingsProfileCard profile={profileQuery.data} />
+        <View className="bg-gray-2 mt-16 h-6" />
+        <View className="gap-24 px-24 pt-36">
+          <SettingsMenuSection title="내 공간">
+            <SettingsMenuRow
+              label="여행 목록 관리"
+              icon={ListUlIcon}
+              onPress={handlePressTripList}
+            />
+            <SettingsMenuRow
+              label="내 정산내역"
+              icon={ReceiptIcon}
+              onPress={handlePressSettlements}
+            />
+            <SettingsMenuRow
+              label="내 환율 관리"
+              icon={WonIcon}
+              onPress={handlePressExchangeRate}
+            />
+          </SettingsMenuSection>
+          <SettingsMenuSection title="계정 관리">
+            <SettingsMenuRow
+              label="로그아웃"
+              icon={ProfileIcon}
+              onPress={handlePressLogout}
+              isDisabled={logoutMutation.isPending}
+            />
+            <SettingsMenuRow
+              label="회원탈퇴"
+              icon={RoundHeartBrokenIcon}
+              onPress={handlePressWithdrawal}
+            />
+          </SettingsMenuSection>
+        </View>
+        {appVersion ? (
+          <Text className="text-gray-4 text-caption-1 mt-24 px-24 font-semibold">
+            {appVersion}
+          </Text>
+        ) : null}
+      </ScrollView>
+
+      <ConfirmDialog
+        visible={isLogoutDialogVisible}
+        title="Billit에서 로그아웃할까요?"
+        description="언제든 다시 로그인해 사용할 수 있어요."
+        cancelLabel="취소"
+        confirmLabel="로그아웃"
+        onCancel={handleCancelLogout}
+        onConfirm={handleConfirmLogout}
+        isConfirming={logoutMutation.isPending}
       />
-      <SettingsLinkRow label="내 정산 내역" onPress={handlePressSettlements} />
-      <SettingsLinkRow
-        label="내 환율 관리하기"
-        onPress={handlePressExchangeRate}
-      />
-      <SettingsLinkRow
-        label="로그아웃"
-        onPress={handlePressLogout}
-        isDisabled={logoutMutation.isPending}
-      />
+
+      {toastMessage ? (
+        <Toast
+          variant="compact"
+          message={toastMessage}
+          onDismiss={handleDismissToast}
+        />
+      ) : null}
     </SafeAreaView>
-  );
-}
-
-type SettingsLinkRowProps = {
-  label: string;
-  onPress: () => void;
-  isDisabled?: boolean;
-};
-
-function SettingsLinkRow({
-  label,
-  onPress,
-  isDisabled = false,
-}: SettingsLinkRowProps) {
-  function handlePress() {
-    onPress();
-  }
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: isDisabled }}
-      // 요청 중에는 눌러도 onPress가 호출되지 않는다
-      disabled={isDisabled}
-      onPress={handlePress}
-      className="border-default h-58 flex-row items-center justify-between border-b px-24"
-    >
-      <Text className="text-primary text-body-1 font-normal">{label}</Text>
-      <View accessible={false}>
-        <Text className="text-icon-inactive text-title-3 font-normal">›</Text>
-      </View>
-    </Pressable>
   );
 }

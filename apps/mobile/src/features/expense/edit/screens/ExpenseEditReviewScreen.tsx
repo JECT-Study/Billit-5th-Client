@@ -7,7 +7,7 @@ import {
   calculateEqualShares,
   decimalString,
   parseDecimal,
-} from '@/features/expense/creation/expenseCalculation';
+} from '@/features/expense/shared/expenseCalculation';
 import {
   formatExpenseAmount,
   formatKrwAmount,
@@ -33,7 +33,7 @@ type ExpenseEditReviewScreenProps = {
   onClose: () => void;
 };
 
-// TODO(EXP-FORM): 품목별 입력 머지 후 등록 폼과 공통화
+// TODO(EXP-FORM): expense/shared 컴포넌트로 등록 폼과 공통화
 export function ExpenseEditReviewScreen({
   request,
   participants,
@@ -45,16 +45,14 @@ export function ExpenseEditReviewScreen({
   onClose,
 }: ExpenseEditReviewScreenProps) {
   const [isCloseDialogVisible, setIsCloseDialogVisible] = useState(false);
-  const original = parseDecimal(request.originalAmount) ?? 0n;
-  const discount = parseDecimal(request.discountAmount) ?? 0n;
+  const paidAmount = parseDecimal(request.amount) ?? 0n;
   const shares = calculateEqualShares(
-    original,
-    discount,
+    paidAmount,
     parseDecimal(request.exchangeRate) ?? 0n,
     request.currency,
-    request.tripMemberIds,
+    request.tripMemberIds ?? [],
   );
-  const total = decimalString(original - discount);
+  const total = decimalString(paidAmount);
 
   useFocusEffect(
     useCallback(() => {

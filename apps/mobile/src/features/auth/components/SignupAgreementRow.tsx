@@ -1,5 +1,6 @@
 import { Pressable, View } from 'react-native';
 
+import AsteriskSvg from '@/assets/images/signup/asterisk.svg';
 import { Checkbox } from '@/shared/ui/Checkbox';
 import { CaretRightMdIcon } from '@/shared/ui/icons';
 import { Text } from '@/shared/ui/Text';
@@ -44,7 +45,7 @@ export function SignupAgreementRow({
         <View className="shrink flex-row items-start" style={{ gap: 1 }}>
           <Text
             numberOfLines={1}
-            className="text-body-1 text-gray-7 shrink font-semibold"
+            className="text-label-1 text-gray-7 shrink font-medium"
           >
             {isRequired ? label : `${label} (선택)`}
           </Text>
@@ -68,14 +69,6 @@ export function SignupAgreementRow({
   );
 }
 
-// TODO(에셋): Figma의 mdi:asterisk(9×9, 노드 2580:68848) SVG를 assets/icons에 받아 아이콘으로 바꾼다.
 function RequiredMark() {
-  return (
-    <Text
-      accessible={false}
-      className="text-status-required text-caption-1 font-semibold"
-    >
-      *
-    </Text>
-  );
+  return <AsteriskSvg width={9} height={9} />;
 }

@@ -59,7 +59,7 @@ export function TripCountrySelect({
             return (
               <View
                 key={country.code}
-                className="rounded-8 h-[48px] flex-grow basis-[48%] flex-row items-center border px-12"
+                className="rounded-8 h-[46px] flex-grow basis-[48%] flex-row items-center border px-12"
                 style={{
                   borderColor: isCustomFocused
                     ? COLORS['sky-30']
@@ -94,7 +94,7 @@ export function TripCountrySelect({
               accessibilityLabel={country.label}
               accessibilityState={{ selected: isSelected }}
               onPress={handlePress}
-              className={`rounded-8 h-[48px] flex-grow basis-[48%] items-center justify-center border ${isSelected ? 'bg-surface-selected border-selected' : 'border-gray-2'}`}
+              className={`rounded-8 h-[46px] flex-grow basis-[48%] items-center justify-center border ${isSelected ? 'bg-surface-selected border-selected' : 'border-gray-4'}`}
             >
               <Text
                 className={`text-body-2 font-medium ${isSelected ? 'text-brand' : 'text-secondary'}`}

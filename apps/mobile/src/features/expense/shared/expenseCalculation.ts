@@ -12,7 +12,11 @@ export function decimalString(value: bigint): string {
   return `${value / 100n}.${String(value % 100n).padStart(2, '0')}`;
 }
 
-function allocate(total: bigint, weights: bigint[], ids: string[]): bigint[] {
+export function allocate(
+  total: bigint,
+  weights: bigint[],
+  ids: string[],
+): bigint[] {
   const weightSum = weights.reduce((sum, value) => sum + value, 0n);
   if (weightSum === 0n) return weights.map(() => 0n);
   const shares = weights.map((weight) => (total * weight) / weightSum);
@@ -39,18 +43,17 @@ function allocate(total: bigint, weights: bigint[], ids: string[]): bigint[] {
 }
 
 export function calculateEqualShares(
-  original: bigint,
-  discount: bigint,
+  paidAmount: bigint,
   rate: bigint,
   currency: Currency,
   ids: string[],
 ) {
   const factor = currency === 'KRW' || currency === 'JPY' ? 100n : 1n;
-  const total = (original - discount) / factor;
-  const amountKrw = ((original - discount) * rate + 5000n) / 10000n;
+  const total = paidAmount / factor;
+  const amountKrw = (paidAmount * rate + 5000n) / 10000n;
   const shares = allocate(
     total,
-    ids.map(() => (original === 0n ? 0n : 1n)),
+    ids.map(() => (paidAmount === 0n ? 0n : 1n)),
     ids,
   );
   const krwShares = allocate(amountKrw, shares, ids);
@@ -58,5 +61,41 @@ export function calculateEqualShares(
     id,
     amount: decimalString(shares[index] * factor),
     amountKrw: krwShares[index].toString(),
+  }));
+}
+
+export function calculateItemShares(
+  paidAmount: bigint,
+  rate: bigint,
+  currency: Currency,
+  items: { amount: string; discountAmount: string; tripMemberIds: string[] }[],
+) {
+  const ids = [...new Set(items.flatMap((item) => item.tripMemberIds))].sort(
+    (a, b) => (BigInt(a) < BigInt(b) ? -1 : BigInt(a) > BigInt(b) ? 1 : 0),
+  );
+  const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? a : gcd(b, a % b));
+  const multiplier = items.reduce((lcm, item) => {
+    const n = BigInt(item.tripMemberIds.length);
+    return (lcm / gcd(lcm, n)) * n;
+  }, 1n);
+  const weights = ids.map((id) =>
+    items.reduce(
+      (sum, item) =>
+        item.tripMemberIds.includes(id)
+          ? sum +
+            ((parseDecimal(item.amount)! - parseDecimal(item.discountAmount)!) *
+              multiplier) /
+              BigInt(item.tripMemberIds.length)
+          : sum,
+      0n,
+    ),
+  );
+  const factor = currency === 'KRW' || currency === 'JPY' ? 100n : 1n;
+  const amounts = allocate(paidAmount / factor, weights, ids);
+  const krw = allocate((paidAmount * rate + 5000n) / 10000n, amounts, ids);
+  return ids.map((id, index) => ({
+    id,
+    amount: decimalString(amounts[index] * factor),
+    amountKrw: krw[index].toString(),
   }));
 }

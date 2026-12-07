@@ -55,7 +55,7 @@ export function Toast({
         className={
           variant === 'compact'
             ? 'h-36 flex-row items-center gap-6 rounded-full bg-black px-12 py-6'
-            : 'bg-gray-1 rounded-12 min-h-[46px] flex-row items-center gap-6 p-10'
+            : 'bg-gray-2 rounded-12 min-h-[46px] flex-row items-center gap-6 p-10'
         }
         style={backgroundColor ? { backgroundColor } : undefined}
       >

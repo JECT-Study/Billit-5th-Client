@@ -157,11 +157,15 @@ function TripDetailContent({
     // TODO: 정산 대상 선택 화면이 생기면 이동
   }
 
-  function handlePressAddExpense() {
+  function handlePressManualExpense() {
     router.push({
       pathname: '/trips/[tripId]/expenses/new',
       params: { tripId: trip.tripId },
     });
+  }
+
+  function handlePressReceiptExpense() {
+    // TODO: 영수증 인식(#90)이 머지되면 바로 스캔 방식 선택으로 이동
   }
 
   const settingsButton = canEditTrip(trip) ? (
@@ -212,7 +216,8 @@ function TripDetailContent({
         <TripDetailBottomBar
           isSettlementVisible={canStartSettlement(trip)}
           onPressSettlement={handlePressSettlement}
-          onPressAddExpense={handlePressAddExpense}
+          onPressManualExpense={handlePressManualExpense}
+          onPressReceiptExpense={handlePressReceiptExpense}
         />
       ) : null}
       {expenseToastMessage && onDismissExpenseToast ? (

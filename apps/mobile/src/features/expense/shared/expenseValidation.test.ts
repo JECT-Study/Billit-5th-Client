@@ -38,7 +38,17 @@ it('통화 단위, 할인 금액과 참여자 자격을 검증한다', () => {
   };
   expect(validateExpense(input).isValid).toBe(true);
   expect(validateExpense({ ...input, amount: '100.50' }).isValid).toBe(false);
-  expect(validateExpense({ ...input, discount: '101' }).isValid).toBe(false);
+  expect(validateExpense({ ...input, discount: '101' }).isValid).toBe(true);
+  expect(
+    validateExpense({ ...input, amount: '9999999999', discount: '1' }).isValid,
+  ).toBe(false);
+  expect(
+    validateExpense({ ...input, amount: '9999999999', discount: '1' })
+      .isOriginalAmountExceeded,
+  ).toBe(true);
+  expect(
+    validateExpense({ ...input, amount: '9999999999', discount: '0' }).isValid,
+  ).toBe(true);
   expect(validateExpense({ ...input, participantIds: ['2'] }).isValid).toBe(
     false,
   );
@@ -51,6 +61,14 @@ it('통화 단위, 할인 금액과 참여자 자격을 검증한다', () => {
   expect(validateExpense({ ...input, isRateFetching: true }).isValid).toBe(
     false,
   );
+  expect(
+    validateExpense({
+      ...input,
+      currency: 'USD',
+      amount: '99999999.99',
+      exchangeRate: '100.01',
+    }).isKrwAmountExceeded,
+  ).toBe(true);
 });
 
 it('지출명, 금액, 통화, 환율, 결제자, 정산 대상자 중 하나라도 빠지면 필수값 누락으로 판단한다', () => {

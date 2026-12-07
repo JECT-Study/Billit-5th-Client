@@ -467,10 +467,65 @@ function handleTripDetailRequest(
   return handleDeleteTrip(config, trip);
 }
 
+const tripLeavePreviews = new Map([
+  [
+    'trip-ongoing-2',
+    { unsettledExpenseCount: 3, inProgressSettlementCount: 1 },
+  ],
+]);
+
+function handleTripLeaveRequest(
+  config: InternalAxiosRequestConfig,
+  tripId: string,
+  action: string,
+) {
+  const trip = findMockTrip(tripId);
+
+  if (!trip) {
+    throw toApiError(
+      config,
+      404,
+      'COMMON_NOT_FOUND',
+      '여행을 찾을 수 없습니다.',
+    );
+  }
+  if (trip.myRole === 'ADMIN') {
+    throw toApiError(
+      config,
+      403,
+      'COMMON_FORBIDDEN',
+      '여행 관리자는 여행에서 나갈 수 없습니다.',
+    );
+  }
+  if (action === 'leave-preview') {
+    return toResponse(config, {
+      data: tripLeavePreviews.get(tripId) ?? {
+        unsettledExpenseCount: 0,
+        inProgressSettlementCount: 0,
+      },
+    });
+  }
+
+  mockTrips.splice(mockTrips.indexOf(trip), 1);
+  mockTripDetails.delete(trip.tripId);
+  return toResponse(config, undefined, 204);
+}
+
 const tripPath = '/api/v1/trips';
 const tripDetailPathPattern = /^\/api\/v1\/trips\/([^/]+)$/;
+const tripLeavePathPattern =
+  /^\/api\/v1\/trips\/([^/]+)\/(leave-preview|leave)$/;
 
 const tripMockAdapter: AxiosAdapter = async (config) => {
+  const leaveMatch = config.url?.match(tripLeavePathPattern);
+  if (leaveMatch?.[1] && leaveMatch[2]) {
+    return handleTripLeaveRequest(
+      config,
+      decodeURIComponent(leaveMatch[1]),
+      leaveMatch[2],
+    );
+  }
+
   const detailMatch = config.url?.match(tripDetailPathPattern);
   if (detailMatch?.[1]) {
     return handleTripDetailRequest(config, decodeURIComponent(detailMatch[1]));
@@ -485,6 +540,10 @@ function isTripRequest(config: InternalAxiosRequestConfig) {
   const method = config.method?.toLowerCase() ?? '';
 
   if (url === tripPath) return method === 'get' || method === 'post';
+  const leaveMatch = url.match(tripLeavePathPattern);
+  if (leaveMatch) {
+    return leaveMatch[2] === 'leave' ? method === 'post' : method === 'get';
+  }
   return (
     tripDetailPathPattern.test(url) &&
     ['get', 'patch', 'delete'].includes(method)

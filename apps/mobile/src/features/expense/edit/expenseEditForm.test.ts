@@ -33,9 +33,9 @@ it('자동 환율 외화 지출을 폼 초기값으로 바꾸며 환율 출처�
   });
 });
 
-it('직접 입력 환율 지출은 출처가 없고 할인 금액을 채운다', () => {
+it('직접 입력 환율 지출은 출처가 없고 할인 후 금액과 할인 금액을 채운다', () => {
   const values = toExpenseEditFormValues(MOCK_MANUAL_EXPENSE);
-  expect(values.amount).toBe('30');
+  expect(values.amount).toBe('28');
   expect(values.discount).toBe('2');
   expect(values.payment).toBe('현금');
   expect(values.exchangeRateSource).toBe('MANUAL');
@@ -45,7 +45,7 @@ it('직접 입력 환율 지출은 출처가 없고 할인 금액을 채운다',
 it('소수 금액은 소수점 아래를 유지한다', () => {
   const values = toExpenseEditFormValues({
     ...MOCK_MANUAL_EXPENSE,
-    originalAmount: '30.50',
+    amount: '30.50',
     discountAmount: '0.05',
   });
   expect(values.amount).toBe('30.50');

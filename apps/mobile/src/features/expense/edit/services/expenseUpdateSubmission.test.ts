@@ -29,7 +29,7 @@ const request: ExpenseRequest = {
   paidDate: MOCK_AUTO_EXPENSE.paidDate,
   paymentMethod: MOCK_AUTO_EXPENSE.paymentMethod,
   payerTripMemberId: MOCK_AUTO_EXPENSE.payerTripMemberId,
-  originalAmount: MOCK_AUTO_EXPENSE.originalAmount,
+  amount: MOCK_AUTO_EXPENSE.amount,
   discountAmount: MOCK_AUTO_EXPENSE.discountAmount,
   exchangeRate: MOCK_AUTO_EXPENSE.exchangeRate,
   exchangeRateSource: 'AUTO',

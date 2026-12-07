@@ -9,6 +9,14 @@ module.exports = {
       fontFamily: {
         sans: ['var(--font-suit)', 'sans-serif'],
       },
+      colors: {
+        billit: {
+          black: '#1a1a1a',
+          'gray-008': '#292c2d',
+          'sky-40': '#73ceff',
+          'sky-60': '#4c9bc5',
+        },
+      },
     },
   },
   plugins: [],

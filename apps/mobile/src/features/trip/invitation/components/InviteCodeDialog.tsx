@@ -21,7 +21,7 @@ import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 import { COLORS, FONT_SIZE, TEXT_COLORS } from '@/theme/theme.generated';
 
-const NOT_FOUND_MESSAGE = '검색 결과가 없어요.';
+const NOT_FOUND_MESSAGE = '검색 결과가 존재하지 않아요.';
 const SEARCH_FAILED_MESSAGE = '검색하지 못했어요. 다시 시도해주세요.';
 const ALREADY_JOINED_MESSAGE = '이미 참여중인 여행방입니다.';
 
@@ -132,7 +132,7 @@ export function InviteCodeDialog({ onClose }: InviteCodeDialogProps) {
   return (
     <Dialog
       visible
-      title="검색 결과"
+      title={isNotFound ? '초대 코드' : '검색 결과'}
       onClose={handleClose}
       overlay={
         isAlreadyJoinedToastShown ? (
@@ -160,12 +160,10 @@ export function InviteCodeDialog({ onClose }: InviteCodeDialogProps) {
             isJoinable={status !== 'UNAVAILABLE'}
           />
         ) : searchMessage ? (
-          // 결과 카드 대신 빈 결과 영역의 가운데에 조금 크게 보여준다.
-          <View className="flex-1 items-center justify-center">
-            <Text className="text-muted text-label-1 text-center font-medium">
-              {searchMessage}
-            </Text>
-          </View>
+          // Figma: 검색 결과 없음 (3380:84573). 입력창 아래 70
+          <Text className="text-primary text-body-2 pt-[52px] text-center font-semibold">
+            {searchMessage}
+          </Text>
         ) : null}
       </View>
       <Button
@@ -173,6 +171,7 @@ export function InviteCodeDialog({ onClose }: InviteCodeDialogProps) {
         variant={isAlreadyJoined ? 'secondary' : 'black'}
         onPress={handleJoin}
         isDisabled={isJoinDisabled}
+        className="mb-12"
       />
     </Dialog>
   );

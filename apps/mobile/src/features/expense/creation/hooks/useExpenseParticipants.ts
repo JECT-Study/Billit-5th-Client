@@ -42,6 +42,14 @@ export function useExpenseParticipants(trip: TripDetail | undefined) {
         : [...current, id],
     );
   }
+  // 모두 선택된 상태면 모두 해제하고, 아니면 모두 선택한다.
+  function handleToggleAllParticipants() {
+    setPendingParticipants((current) =>
+      participants.every((p) => current.includes(p.tripMemberId))
+        ? []
+        : participants.map((p) => p.tripMemberId),
+    );
+  }
   function handleOpenPayer() {
     setPendingPayerId(effectivePayerId);
     setIsPayerSheetOpen(true);
@@ -66,6 +74,7 @@ export function useExpenseParticipants(trip: TripDetail | undefined) {
     handleOpenParticipants,
     handleConfirmParticipants,
     handleToggleParticipant,
+    handleToggleAllParticipants,
     handleCloseParticipants: () => setIsParticipantSheetOpen(false),
     handleOpenPayer,
     handleConfirmPayer,

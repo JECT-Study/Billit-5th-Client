@@ -1,4 +1,4 @@
-import { formatMoneyInput } from '@/features/expense/creation/moneyInput';
+import { formatMoneyInput } from '@/features/expense/shared/moneyInput';
 import type { Currency } from '@/shared/currency';
 import { CURRENCY_SYMBOLS } from '@/shared/currency';
 

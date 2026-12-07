@@ -29,15 +29,18 @@ export function CopyCodeButton({ code }: CopyCodeButtonProps) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col">
       <button
         type="button"
         onClick={handleClick}
-        className="bg-brand text-brand-foreground rounded-lg px-4 py-3 font-semibold"
+        className="bg-billit-sky-60 rounded-[14px] px-[10px] py-4 text-[16px] font-semibold leading-[1.5] tracking-[0.0912px] text-white shadow-[inset_0_0_40px_0_rgba(255,255,255,0.6)]"
       >
-        {status === 'copied' ? '복사됨' : '코드 복사'}
+        {status === 'copied' ? '복사됨' : '코드 복사하기'}
       </button>
-      <p aria-live="polite" className="text-sm text-neutral-500">
+      <p
+        aria-live="polite"
+        className="mt-2 text-sm text-neutral-500 empty:mt-0"
+      >
         {status === 'failed' &&
           '복사하지 못했어요. 코드를 길게 눌러 직접 복사해 주세요.'}
       </p>

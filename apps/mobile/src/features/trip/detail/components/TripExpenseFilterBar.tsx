@@ -92,6 +92,7 @@ export function TripExpenseFilterBar({
           <View className="absolute inset-x-0 top-[52px]">
             <DropdownMenu
               options={dateOptions}
+              layout="fill"
               selectedValue={getSelectedExpenseDateValue(filter)}
               onSelect={handleSelectDateOption}
               maxHeight={DATE_MENU_MAX_HEIGHT}

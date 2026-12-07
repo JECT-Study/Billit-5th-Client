@@ -15,11 +15,7 @@ describe('지출 금액 계산', () => {
   });
 
   it('자투리는 ID가 작은 참여자에게, 원화는 실제 부담액 비율로 배정한다', () => {
-    const result = calculateEqualShares(1000n, 0n, 138055n, 'USD', [
-      '3',
-      '1',
-      '2',
-    ]);
+    const result = calculateEqualShares(1000n, 138055n, 'USD', ['3', '1', '2']);
     expect(result).toEqual([
       { id: '3', amount: '3.33', amountKrw: '4597' },
       { id: '1', amount: '3.34', amountKrw: '4611' },
@@ -27,16 +23,24 @@ describe('지출 금액 계산', () => {
     ]);
   });
 
-  it('JPY는 1엔 단위로 배정하고 할인이 전액이면 모두 0이다', () => {
+  it('JPY는 1엔 단위로 배정하고 실제 결제액이 0이면 모두 0이다', () => {
     expect(
-      calculateEqualShares(10000n, 0n, 900n, 'JPY', ['2', '1']).map(
+      calculateEqualShares(10000n, 900n, 'JPY', ['2', '1']).map(
         (item) => item.amount,
       ),
     ).toEqual(['50.00', '50.00']);
     expect(
-      calculateEqualShares(100n, 100n, 100n, 'KRW', ['1', '2']).map(
+      calculateEqualShares(0n, 100n, 'KRW', ['1', '2']).map(
         (item) => item.amountKrw,
       ),
     ).toEqual(['0', '0']);
+  });
+
+  it('할인이 반영된 실제 결제액을 다시 차감하지 않고 나눈다', () => {
+    expect(
+      calculateEqualShares(9000000n, 100n, 'KRW', ['1', '2', '3']).map(
+        (item) => item.amount,
+      ),
+    ).toEqual(['30000.00', '30000.00', '30000.00']);
   });
 });

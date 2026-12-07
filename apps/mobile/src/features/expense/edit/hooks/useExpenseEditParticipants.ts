@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
 import type { Participant, TripDetail } from '@/features/trip/tripDetailSchema';
 
-// TODO(EXP-FORM): 품목별 입력 머지 후 등록 폼과 공통화
+// TODO(EXP-FORM): expense/shared 컴포넌트로 등록 폼과 공통화
 // 등록 훅(useExpenseParticipants)은 빈 선택으로 시작해서, 저장된 정산 대상자와 결제자로 시작하는 수정용 훅을 따로 둔다.
 export function useExpenseEditParticipants(
   trip: TripDetail,

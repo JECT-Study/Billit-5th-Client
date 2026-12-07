@@ -1,5 +1,5 @@
 import { formatKrwAmount } from '@/features/expense/creation/expenseDisplay';
-import { formatMoneyInput } from '@/features/expense/creation/moneyInput';
+import { formatMoneyInput } from '@/features/expense/shared/moneyInput';
 import type { ExpenseDetail } from '@/features/expense/expenseSchema';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 import { CURRENCY_SYMBOLS, type Currency } from '@/shared/currency';

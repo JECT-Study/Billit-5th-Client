@@ -15,18 +15,18 @@ import {
 import {
   ExpenseInput,
   ExpenseSelectionRow,
-} from '@/features/expense/creation/components/ExpenseFormFields';
+} from '@/features/expense/shared/components/ExpenseFormFields';
 import { ExpenseParticipantSheet } from '@/features/expense/creation/components/ExpenseParticipantSheet';
 import {
   EXPENSE_NAME_MAX_LENGTH,
   hasMissingExpenseFields,
   validateExpense,
-} from '@/features/expense/creation/expenseValidation';
+} from '@/features/expense/shared/expenseValidation';
 import { useReferenceExchangeRate } from '@/features/expense/creation/hooks/useReferenceExchangeRate';
 import {
   formatMoneyInput,
   unformatMoneyInput,
-} from '@/features/expense/creation/moneyInput';
+} from '@/features/expense/shared/moneyInput';
 import { formatExchangeRateBasis } from '@/features/expense/detail/expenseDetailDisplay';
 import { getExpenseDetailNotice } from '@/features/expense/detail/expenseDetail';
 import { useExpenseQuery } from '@/features/expense/detail/hooks/useExpenseQuery';
@@ -224,7 +224,7 @@ type ExpenseEditContentProps = {
   onExit: (message: string) => void;
 };
 
-// TODO(EXP-FORM): 품목별 입력 머지 후 등록 폼과 공통화
+// TODO(EXP-FORM): expense/shared 컴포넌트로 등록 폼과 공통화
 function ExpenseEditContent({
   tripId,
   expenseId,
@@ -293,22 +293,24 @@ function ExpenseEditContent({
     paidDate,
     isReferenceEnabled,
   );
-  const {
-    exchangeRate,
-    shouldFetchReference,
-    isManualRateChanged,
-    isRateAuto,
-    rateOrigin,
-  } = getEditExchangeRate({
-    initial,
-    currency,
-    paidDate,
-    manualRate: effectiveManualRate,
-    referenceRate: isReferenceEnabled ? referenceRate.data : undefined,
-  });
+  const { exchangeRate, shouldFetchReference, isRateAuto, rateOrigin } =
+    getEditExchangeRate({
+      initial,
+      currency,
+      paidDate,
+      manualRate: effectiveManualRate,
+      referenceRate: isReferenceEnabled ? referenceRate.data : undefined,
+    });
   const isReferenceFetching = shouldFetchReference && referenceRate.isFetching;
 
-  const { original, discounted, rate, isValid } = validateExpense({
+  const {
+    paidAmount,
+    discountAmount,
+    rate,
+    isValid,
+    isOriginalAmountExceeded,
+    isKrwAmountExceeded,
+  } = validateExpense({
     tripId,
     tripStatus: trip.status,
     currency,
@@ -321,6 +323,24 @@ function ExpenseEditContent({
     payerId,
     isRateFetching: isReferenceFetching,
   });
+  const amountFormatMessage =
+    currency === 'KRW' || currency === 'JPY'
+      ? '0 이상의 숫자로 입력해주세요. (정수 최대 10자리)'
+      : '0 이상의 숫자로 입력해주세요. (정수 최대 10자리, 소수점 최대 2자리)';
+  const amountError =
+    amount && paidAmount === null ? amountFormatMessage : undefined;
+  const discountError =
+    discount && discountAmount === null
+      ? amountFormatMessage
+      : isOriginalAmountExceeded
+        ? '총 금액과 할인 금액의 합계는 정수 최대 10자리로 입력해주세요.'
+        : undefined;
+  const rateError =
+    exchangeRate && (rate === null || rate <= 0n)
+      ? '0보다 큰 숫자로 입력해주세요. (정수 최대 10자리, 소수점 최대 2자리)'
+      : isKrwAmountExceeded
+        ? '원화 환산 금액은 정수 최대 10자리로 입력해주세요.'
+        : undefined;
 
   function showToast(message: string) {
     setToastMessage(message);
@@ -372,22 +392,23 @@ function ExpenseEditContent({
     ) {
       showToast(MISSING_FIELDS_MESSAGE);
     }
-    if (!isValid || original === null || discounted === null || rate === null)
+    if (
+      !isValid ||
+      paidAmount === null ||
+      discountAmount === null ||
+      rate === null
+    )
       return;
-    // TODO(EXP-MANUAL-RATE): 수정 후 내 환율 등록(manualRateRequest)은 실패 처리 방식을 정한 뒤 연결한다.
-    const { request } = makeExpenseUpdateRequest({
+    const request = makeExpenseUpdateRequest({
       name,
       currency,
       paidDate,
       payment,
       payerId,
-      isPayerCurrentMember:
-        selectedPayer?.memberId != null &&
-        selectedPayer.memberId === currentMemberId,
-      original,
-      discounted,
+      paidAmount,
+      discountAmount,
       rate,
-      isManualRateChanged,
+      splitType: 'EQUAL',
       participantIds: selectedParticipants,
       rateOrigin,
     });
@@ -465,6 +486,7 @@ function ExpenseEditContent({
               value={amount}
               onChangeText={handleChangeAmount}
               numeric
+              errorMessage={amountError}
               prefix={CURRENCY_SYMBOLS[currency]}
               suffix={
                 <Pressable
@@ -645,27 +667,14 @@ function ExpenseEditContent({
             value={discount}
             onChangeText={handleChangeDiscount}
             numeric
+            errorMessage={discountError}
             prefix={CURRENCY_SYMBOLS[currency]}
           />
         </View>
         <View className="min-h-[80px] flex-1 gap-4 pt-8">
-          {amount && original === null ? (
+          {rateError ? (
             <Text className="text-caption-1 text-red-alert-dark">
-              {currency === 'KRW' || currency === 'JPY'
-                ? '금액은 1 단위로 입력해주세요.'
-                : '금액은 소수점 둘째 자리까지 입력해주세요.'}
-            </Text>
-          ) : null}
-          {discount &&
-          (discounted === null ||
-            (original !== null && discounted > original)) ? (
-            <Text className="text-caption-1 text-red-alert-dark">
-              할인 금액은 총 금액 이하로 입력해주세요.
-            </Text>
-          ) : null}
-          {exchangeRate && (rate === null || rate <= 0n) ? (
-            <Text className="text-caption-1 text-red-alert-dark">
-              환율은 0보다 큰 금액으로 소수점 둘째 자리까지 입력해주세요.
+              {rateError}
             </Text>
           ) : null}
         </View>

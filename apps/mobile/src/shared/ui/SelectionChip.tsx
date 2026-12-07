@@ -35,40 +35,40 @@ const TONE_STYLES: Record<
   { containerClassName: string; labelClassName: string }
 > = {
   dark: {
-    containerClassName: 'h-28 px-10 bg-gray-8',
-    labelClassName: 'text-gray-1',
+    containerClassName: 'h-32 px-8 bg-gray-8',
+    labelClassName: 'text-caption-1 text-gray-1',
   },
   disabled: {
-    containerClassName: 'h-28 px-10 bg-gray-2',
-    labelClassName: 'text-gray-5',
+    containerClassName: 'h-32 px-10 bg-gray-2',
+    labelClassName: 'text-caption-1 text-gray-5',
   },
   checked: {
     containerClassName: 'h-28 pl-10 pr-4 bg-sky-40',
-    labelClassName: '-mr-2 text-black',
+    labelClassName: 'text-caption-2 -mr-2 text-black',
   },
   stroke: {
     containerClassName: 'h-28 px-10 border border-sky-60 bg-white',
-    labelClassName: 'text-sky-60',
+    labelClassName: 'text-caption-2 text-sky-60',
   },
   white: {
     containerClassName: 'h-26 px-10 bg-white',
-    labelClassName: 'text-gray-6',
+    labelClassName: 'text-caption-2 text-gray-6',
   },
   solid: {
     containerClassName: 'h-[22px] px-10 bg-sky-50',
-    labelClassName: 'text-white',
+    labelClassName: 'text-caption-2 text-white',
   },
   light: {
     containerClassName: 'h-[22px] px-10 bg-sky-10',
-    labelClassName: 'text-sky-50',
+    labelClassName: 'text-caption-2 text-sky-50',
   },
   subtle: {
     containerClassName: 'h-[22px] px-10 bg-gray-1',
-    labelClassName: 'text-gray-6',
+    labelClassName: 'text-caption-2 text-gray-6',
   },
   muted: {
     containerClassName: 'h-[22px] px-10 bg-gray-3',
-    labelClassName: 'text-gray-6',
+    labelClassName: 'text-caption-2 text-gray-6',
   },
 };
 
@@ -79,9 +79,7 @@ export function SelectionChip({ label, tone }: SelectionChipProps) {
     <View
       className={`rounded-6 flex-row items-center justify-center ${toneStyle.containerClassName}`}
     >
-      <Text
-        className={`text-caption-2 font-semibold ${toneStyle.labelClassName}`}
-      >
+      <Text className={`font-semibold ${toneStyle.labelClassName}`}>
         {label}
       </Text>
       {tone === 'checked' ? (

@@ -2,8 +2,9 @@ import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios';
 
 import {
   calculateEqualShares,
+  decimalString,
   parseDecimal,
-} from '@/features/expense/creation/expenseCalculation';
+} from '@/features/expense/shared/expenseCalculation';
 import type { ExpenseRequest } from '@/features/expense/services/expenseApi';
 import type {
   EditLock,
@@ -305,27 +306,25 @@ function handleUpdateExpense(
   }
 
   const request = parseRequestBody<ExpenseRequest>(config.data);
-  const original = parseDecimal(request.originalAmount) ?? 0n;
+  const amount = parseDecimal(request.amount) ?? 0n;
   const discount = parseDecimal(request.discountAmount) ?? 0n;
   const rate = parseDecimal(request.exchangeRate) ?? 0n;
   const shares = calculateEqualShares(
-    original,
-    discount,
+    amount,
     rate,
     request.currency,
-    request.tripMemberIds,
+    request.tripMemberIds ?? [],
   );
-  const amountKrw = ((original - discount) * rate + 5000n) / 10000n;
-  const amount = original - discount;
+  const amountKrw = (amount * rate + 5000n) / 10000n;
 
   Object.assign(expense, {
     name: request.name,
     paidDate: request.paidDate,
     currency: request.currency,
-    amount: `${amount / 100n}.${String(amount % 100n).padStart(2, '0')}`,
+    amount: request.amount,
     payerTripMemberId: request.payerTripMemberId,
     paymentMethod: request.paymentMethod,
-    originalAmount: request.originalAmount,
+    originalAmount: decimalString(amount + discount),
     discountAmount: request.discountAmount,
     exchangeRate: request.exchangeRate,
     exchangeRateSource: request.exchangeRateSource,

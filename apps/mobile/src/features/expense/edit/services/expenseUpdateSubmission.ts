@@ -27,7 +27,7 @@ export function isExpenseUpdateApplied(
     expense.paidDate === request.paidDate &&
     expense.paymentMethod === request.paymentMethod &&
     expense.payerTripMemberId === request.payerTripMemberId &&
-    expense.originalAmount === request.originalAmount &&
+    expense.amount === request.amount &&
     expense.discountAmount === request.discountAmount &&
     expense.exchangeRate === request.exchangeRate &&
     expense.exchangeRateSource === request.exchangeRateSource &&
@@ -35,7 +35,7 @@ export function isExpenseUpdateApplied(
     expense.exchangeRateBaseDate === (request.exchangeRateBaseDate ?? null) &&
     hasSameIds(
       expense.shares.map((share) => share.tripMemberId),
-      request.tripMemberIds,
+      request.tripMemberIds ?? [],
     )
   );
 }

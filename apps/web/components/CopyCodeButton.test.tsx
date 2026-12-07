@@ -12,7 +12,7 @@ function mockClipboard(writeText?: jest.Mock) {
 }
 
 function clickCopyButton() {
-  fireEvent.click(screen.getByRole('button', { name: '코드 복사' }));
+  fireEvent.click(screen.getByRole('button', { name: '코드 복사하기' }));
 }
 
 afterEach(() => {
@@ -45,7 +45,7 @@ describe('CopyCodeButton', () => {
     act(() => {
       jest.advanceTimersByTime(2000);
     });
-    screen.getByRole('button', { name: '코드 복사' });
+    screen.getByRole('button', { name: '코드 복사하기' });
   });
 
   it('복사가 거부되면 직접 복사하라는 안내를 보여 준다', async () => {
@@ -56,7 +56,7 @@ describe('CopyCodeButton', () => {
 
     await screen.findByText(/복사하지 못했어요/);
     // 실패하면 버튼 문구는 그대로다
-    screen.getByRole('button', { name: '코드 복사' });
+    screen.getByRole('button', { name: '코드 복사하기' });
   });
 
   it('clipboard API가 없으면(HTTP 주소) 안내를 보여 준다', async () => {
