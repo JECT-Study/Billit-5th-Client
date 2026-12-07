@@ -12,7 +12,6 @@ type Props = {
   exchangeRate: string;
   referenceRate: ReferenceExchangeRate | null;
   isFetching: boolean;
-  fetchingMessage?: string;
   isError: boolean;
   onChangeExchangeRate: (value: string) => void;
   onFocusExchangeRate?: () => void;
@@ -20,7 +19,6 @@ type Props = {
   onPressMyRate?: () => void;
   rateError?: string;
   basisLabel?: string;
-  notice?: string;
 };
 
 export function ExpenseExchangeRateField({
@@ -29,7 +27,6 @@ export function ExpenseExchangeRateField({
   exchangeRate,
   referenceRate,
   isFetching,
-  fetchingMessage = '결제일 기준 환율을 불러오고 있어요.',
   isError,
   onChangeExchangeRate: handleChangeExchangeRate,
   onFocusExchangeRate: handleFocusExchangeRate,
@@ -37,7 +34,6 @@ export function ExpenseExchangeRateField({
   onPressMyRate: handlePressMyRate,
   rateError,
   basisLabel,
-  notice,
 }: Props) {
   return (
     <View className="gap-10">
@@ -104,10 +100,9 @@ export function ExpenseExchangeRateField({
         </Text>
       ) : null}
       {isFetching ? (
-        <Text className="text-caption-1 text-secondary">{fetchingMessage}</Text>
-      ) : null}
-      {notice ? (
-        <Text className="text-caption-1 text-secondary">{notice}</Text>
+        <Text className="text-caption-1 text-secondary">
+          결제일 기준 환율을 불러오고 있어요.
+        </Text>
       ) : null}
       {currency && currency !== 'KRW' && tripId ? (
         <Pressable

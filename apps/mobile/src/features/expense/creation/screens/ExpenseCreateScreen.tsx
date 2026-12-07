@@ -137,12 +137,13 @@ export function ExpenseCreateScreen({
   const isPayerMe =
     selectedPayer?.memberId != null &&
     selectedPayer.memberId === currentMemberId;
-  const { selectPersonalRate, ...rateField } = useExpenseExchangeRate(tripId, {
-    currency,
-    paidDate,
-    isPayerMe,
-    exchangeMethod: toPaymentMethod(payment),
-  });
+  const { selectPersonalRate, isRateFetching, ...rateField } =
+    useExpenseExchangeRate(tripId, {
+      currency,
+      paidDate,
+      isPayerMe,
+      exchangeMethod: toPaymentMethod(payment),
+    });
   const { exchangeRate, referenceRate } = rateField;
 
   function handleOpenRateSelect() {
@@ -201,7 +202,7 @@ export function ExpenseCreateScreen({
     participants,
     participantIds: effectiveParticipants,
     payerId: effectivePayerId,
-    isRateFetching: rateField.isFetching,
+    isRateFetching,
   });
   const { paidAmount, discountAmount, rate } = validation;
   const itemResult =

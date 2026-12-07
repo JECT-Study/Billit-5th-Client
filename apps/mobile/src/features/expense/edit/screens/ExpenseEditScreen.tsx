@@ -453,10 +453,6 @@ function ExpenseEditContent({
     exchangeRateProvider: rateOrigin?.provider ?? null,
     exchangeRateBaseDate: rateOrigin?.baseDate ?? null,
   });
-  const rateNotice =
-    isRateAuto && rateOrigin && rateOrigin.baseDate !== paidDate
-      ? '결제일 이전의 고시 환율을 적용했어요.'
-      : undefined;
 
   function showToast(message: string) {
     setToastMessage(message);
@@ -731,7 +727,6 @@ function ExpenseEditContent({
                 onBlurExchangeRate={handleRateBlur}
                 rateError={rateError}
                 basisLabel={rateBasisLabel}
-                notice={rateNotice}
               />
             </View>
             <View className="min-h-30 flex-1" />

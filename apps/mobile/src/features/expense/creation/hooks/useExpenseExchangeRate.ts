@@ -58,12 +58,10 @@ export function useExpenseExchangeRate(
     referenceRate,
     basisLabel: isRateFromUser ? '사용자 등록 기준' : undefined,
     isError: isEnabled && query.isError && !defaultRate.data,
-    isFetching:
+    isFetching: isEnabled && query.isFetching && !defaultRate.data,
+    isRateFetching:
       (isEnabled && query.isFetching && !defaultRate.data) ||
       defaultRate.isFetching,
-    fetchingMessage: defaultRate.isFetching
-      ? '내 환율을 불러오고 있어요.'
-      : undefined,
     onChangeExchangeRate,
     selectPersonalRate,
   };
