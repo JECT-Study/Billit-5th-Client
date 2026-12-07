@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
+import { randomUUID } from 'expo-crypto';
 import { useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -37,6 +39,15 @@ import {
   hasMissingExpenseFields,
   validateExpense,
 } from '@/features/expense/shared/expenseValidation';
+import { ReceiptScanDialog } from '@/features/expense/receipt/components/ReceiptScanDialog';
+import { ReceiptPermissionDialog } from '@/features/expense/receipt/components/ReceiptPermissionDialog';
+import {
+  useReceiptRecognition,
+  type RecognizedExpense,
+} from '@/features/expense/receipt/hooks/useReceiptRecognition';
+import { useReceiptScan } from '@/features/expense/receipt/hooks/useReceiptScan';
+import { toReceiptItems } from '@/features/expense/receipt/receiptFormValues';
+import type { ReceiptSplitType } from '@/features/expense/receipt/services/receiptRecognitionApi';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import { Button } from '@/shared/ui/Button';
 import { DropdownMenu } from '@/shared/ui/DropdownMenu';
@@ -49,9 +60,15 @@ import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 import { COLORS } from '@/theme/theme.generated';
 
-type ExpenseCreateScreenProps = { tripId: string | undefined };
+type ExpenseCreateScreenProps = {
+  tripId: string | undefined;
+  initialReceiptUri?: string;
+};
 
-export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
+export function ExpenseCreateScreen({
+  tripId,
+  initialReceiptUri,
+}: ExpenseCreateScreenProps) {
   const insets = useSafeAreaInsets();
   const { data: trip } = useTripQuery(tripId);
   const {
@@ -103,9 +120,9 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
   const [amount, handleChangeAmount] = useState('');
   const [discount, handleChangeDiscount] = useState('');
   const [payment, setPayment] = useState('현금');
-  const [splitType, setSplitType] = useState<'EQUAL' | 'BY_ITEM'>('EQUAL');
+  const [splitType, setSplitType] = useState<ReceiptSplitType>('EQUAL');
   const itemForm = useExpenseItems(participants);
-  const { items, itemParticipants } = itemForm;
+  const { items, itemParticipants, handleReplaceItems } = itemForm;
 
   const { review, openReview, handleReviewBack, closeRejectedReview } =
     useExpenseReview();
@@ -268,6 +285,42 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
       openReview({ ...common, splitType, itemResult });
     }
   }
+
+  function showToast(message: string) {
+    setToastMessage(message);
+    setToastSequence((current) => current + 1);
+  }
+
+  function applyReceipt({ values, splitType, items }: RecognizedExpense) {
+    setSplitType(splitType);
+    handleChangeName(values.name ?? '');
+    setPaidDate(values.paidDate ?? toDateString(new Date()));
+    setSelectedCurrency(values.currency ?? null);
+    handleChangeAmount(values.amount ?? '');
+    handleChangeDiscount(values.discount ?? '');
+    handleReplaceItems(toReceiptItems(items, randomUUID));
+    showToast('영수증 내용을 불러왔어요. 확인 후 수정해주세요.');
+  }
+
+  const { recognize, isPending: isRecognizingReceipt } = useReceiptRecognition(
+    tripId,
+    initialReceiptUri,
+    applyReceipt,
+    showToast,
+  );
+  const scan = useReceiptScan(
+    (image) => recognize({ image, mode: splitType }),
+    showToast,
+  );
+  const isReadingReceipt = scan.isPicking || isRecognizingReceipt;
+
+  function handleOpenScanDialog() {
+    if (isReadingReceipt) return;
+    Keyboard.dismiss();
+    setIsCurrencyMenuOpen(false);
+    scan.handleOpen();
+  }
+
   function handleDismissToast() {
     setToastSequence(0);
   }
@@ -326,11 +379,21 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1"
       >
-        {/* TODO: 카메라 및 OCR */}
         <NavigationHeader
           title="지출 추가하기"
           onPressBack={handlePressBack}
-          right={<CameraFillIcon />}
+          right={
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="영수증으로 입력하기"
+              accessibilityState={{ disabled: isReadingReceipt }}
+              disabled={isReadingReceipt}
+              hitSlop={8}
+              onPress={handleOpenScanDialog}
+            >
+              <CameraFillIcon />
+            </Pressable>
+          }
         />
         <ScrollView
           ref={scrollRef}
@@ -471,6 +534,20 @@ export function ExpenseCreateScreen({ tripId }: ExpenseCreateScreenProps) {
           onSelect={handleSelectDate}
           onClose={handleCloseDatePicker}
         />
+      ) : null}
+      <ReceiptScanDialog {...scan.scanDialog} />
+      <ReceiptPermissionDialog {...scan.permissionDialog} />
+      {isRecognizingReceipt ? (
+        <View
+          accessibilityViewIsModal
+          accessibilityLiveRegion="polite"
+          className="absolute inset-0 items-center justify-center gap-12 bg-black/60"
+        >
+          <ActivityIndicator color={COLORS.white} />
+          <Text className="text-body-2 font-medium text-white">
+            영수증을 읽고 있어요
+          </Text>
+        </View>
       ) : null}
       <ExpenseParticipantSheet
         visible={isParticipantSheetOpen}

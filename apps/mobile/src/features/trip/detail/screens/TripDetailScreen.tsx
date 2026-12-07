@@ -34,6 +34,9 @@ import {
   canStartSettlement,
 } from '@/features/trip/tripPermission';
 import type { TripSettingsExit } from '@/features/trip/settings/tripSettings';
+import { ReceiptScanDialog } from '@/features/expense/receipt/components/ReceiptScanDialog';
+import { ReceiptPermissionDialog } from '@/features/expense/receipt/components/ReceiptPermissionDialog';
+import { useReceiptScan } from '@/features/expense/receipt/hooks/useReceiptScan';
 import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
 import { SettingFillIcon } from '@/shared/ui/icons';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
@@ -130,6 +133,7 @@ function TripDetailContent({
   onDismissExpenseToast,
 }: TripDetailContentProps) {
   const insets = useSafeAreaInsets();
+  const [scanError, setScanError] = useState<string | null>(null);
   const hasBottomBar = canAddExpense(trip);
   const [scrollEndCount, setScrollEndCount] = useState(0);
   const isCloseToEndRef = useRef(false);
@@ -164,9 +168,12 @@ function TripDetailContent({
     });
   }
 
-  function handlePressReceiptExpense() {
-    // TODO: 영수증 인식(#90)이 머지되면 바로 스캔 방식 선택으로 이동
-  }
+  const scan = useReceiptScan((image) => {
+    router.push({
+      pathname: '/trips/[tripId]/expenses/new',
+      params: { tripId: trip.tripId, receiptUri: image.uri },
+    });
+  }, setScanError);
 
   const settingsButton = canEditTrip(trip) ? (
     <Pressable
@@ -217,8 +224,13 @@ function TripDetailContent({
           isSettlementVisible={canStartSettlement(trip)}
           onPressSettlement={handlePressSettlement}
           onPressManualExpense={handlePressManualExpense}
-          onPressReceiptExpense={handlePressReceiptExpense}
+          onPressReceiptExpense={scan.handleOpen}
         />
+      ) : null}
+      <ReceiptScanDialog {...scan.scanDialog} />
+      <ReceiptPermissionDialog {...scan.permissionDialog} />
+      {scanError ? (
+        <Toast message={scanError} onDismiss={() => setScanError(null)} />
       ) : null}
       {expenseToastMessage && onDismissExpenseToast ? (
         <Toast

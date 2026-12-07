@@ -48,6 +48,9 @@ export function useExpenseItems(participants: Participant[]) {
   function handleAddItem() {
     setItems((current) => [...current, emptyItem()]);
   }
+  function handleReplaceItems(newItems: ExpenseItemInput[]) {
+    setItems(newItems.length > 0 ? newItems : [emptyItem()]);
+  }
   function handleDistributeRemainder(amount: bigint) {
     if (amount <= 0n) return;
     setItems((current) => [
@@ -99,6 +102,7 @@ export function useExpenseItems(participants: Participant[]) {
     pendingItemParticipants,
     handleUpdateItem,
     handleAddItem,
+    handleReplaceItems,
     handleDistributeRemainder,
     handleRemoveItem,
     handleOpenItemParticipants,
