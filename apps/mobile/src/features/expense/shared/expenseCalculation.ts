@@ -42,6 +42,18 @@ export function allocate(
   return shares;
 }
 
+const NUMERIC_ID = /^\d+$/;
+
+// 서버 ID는 숫자 문자열이라 숫자 크기로 정렬한다. 목 ID처럼 숫자가 아니면 BigInt가 실패하므로 문자열로 비교한다.
+function compareIds(a: string, b: string) {
+  if (NUMERIC_ID.test(a) && NUMERIC_ID.test(b)) {
+    const x = BigInt(a);
+    const y = BigInt(b);
+    return x < y ? -1 : x > y ? 1 : 0;
+  }
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function calculateEqualShares(
   paidAmount: bigint,
   rate: bigint,
@@ -71,7 +83,7 @@ export function calculateItemShares(
   items: { amount: string; discountAmount: string; tripMemberIds: string[] }[],
 ) {
   const ids = [...new Set(items.flatMap((item) => item.tripMemberIds))].sort(
-    (a, b) => (BigInt(a) < BigInt(b) ? -1 : BigInt(a) > BigInt(b) ? 1 : 0),
+    compareIds,
   );
   const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? a : gcd(b, a % b));
   const multiplier = items.reduce((lcm, item) => {
