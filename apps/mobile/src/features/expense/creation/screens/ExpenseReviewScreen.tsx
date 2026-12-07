@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, View } from 'react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -8,6 +8,7 @@ import {
   parseDecimal,
 } from '@/features/expense/shared/expenseCalculation';
 import type { ExpenseRequest } from '@/features/expense/services/expenseApi';
+import { useBlockLeavingWhileBusy } from '@/features/expense/edit/hooks/useBlockLeavingWhileBusy';
 import { useCreateExpenseMutation } from '@/features/expense/creation/hooks/useCreateExpenseMutation';
 import {
   formatExpenseAmount,
@@ -48,9 +49,16 @@ export function ExpenseReviewScreen({
     useCreateExpenseMutation(tripId, request, idempotencyKey);
   const [isCancelDialogVisible, setIsCancelDialogVisible] = useState(false);
   const didNavigate = useRef(false);
+  const allowLeave = useRef(false);
+  const shouldBlockNavigation = useCallback(() => !allowLeave.current, []);
+  useBlockLeavingWhileBusy(
+    isBusy || isUncertain || isSaved,
+    shouldBlockNavigation,
+  );
   useEffect(() => {
     if (!isSaved || isBusy || didNavigate.current) return;
     didNavigate.current = true;
+    allowLeave.current = true;
     onSaved();
   }, [isSaved, isBusy, onSaved]);
   const shares =
@@ -71,7 +79,10 @@ export function ExpenseReviewScreen({
 
   async function handleSave() {
     const result = await save();
-    if (result?.rejected) onRejected(result.message);
+    if (result?.rejected) {
+      allowLeave.current = true;
+      onRejected(result.message);
+    }
   }
 
   function handleBack() {
