@@ -1,5 +1,5 @@
-import { Redirect } from 'expo-router';
+import { QuickEntryScreen } from '@/features/quick-entry/QuickEntryScreen';
 
 export default function QuickEntryRoute() {
-  return <Redirect href="/trips" />;
+  return <QuickEntryScreen />;
 }

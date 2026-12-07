@@ -1,4 +1,4 @@
-import { useNavigation } from 'expo-router';
+import { useNavigation, useNavigationContainerRef } from 'expo-router';
 import {
   usePreventRemove,
   type NavigationProp,
@@ -14,9 +14,10 @@ export function useBlockLeavingWhileBusy(
   isSaving: () => boolean,
 ) {
   const navigation = useNavigation<Navigation>();
-  // 저장 직후 이동은 isBusy가 아직 true로 렌더링된 상태라 막히므로, 저장이 끝났으면 그대로 진행한다.
+  const rootNavigation = useNavigationContainerRef();
+  // 상위 스택으로 이동할 때 하위 화면의 source가 붙지 않도록 루트에서 재실행한다.
   usePreventRemove(isBusy, ({ data }) => {
-    if (!isSaving()) navigation.dispatch(data.action);
+    if (!isSaving()) rootNavigation.current?.dispatch(data.action);
   });
   useEffect(() => {
     const navigations: Navigation[] = [];

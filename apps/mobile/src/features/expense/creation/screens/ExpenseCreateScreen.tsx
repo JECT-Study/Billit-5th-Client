@@ -1,8 +1,16 @@
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
-import { useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   ActivityIndicator,
+  InteractionManager,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -59,15 +67,33 @@ import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 import { COLORS } from '@/theme/theme.generated';
 
+type ExpenseCreateViews = { form: ReactNode; review: ReactNode };
+const ExpenseCreateViewsContext = createContext<ExpenseCreateViews | null>(
+  null,
+);
+
+export function ExpenseCreateFormStepScreen() {
+  return useContext(ExpenseCreateViewsContext)?.form ?? null;
+}
+
+export function ExpenseCreateReviewStepScreen() {
+  return useContext(ExpenseCreateViewsContext)?.review ?? null;
+}
+
 type ExpenseCreateScreenProps = {
   tripId: string | undefined;
   initialReceiptUri?: string;
+  initialReceiptResult?: string;
+  children: ReactNode;
 };
 
 export function ExpenseCreateScreen({
   tripId,
   initialReceiptUri,
+  initialReceiptResult,
+  children,
 }: ExpenseCreateScreenProps) {
+  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { data: trip } = useTripQuery(tripId);
   const {
@@ -123,8 +149,7 @@ export function ExpenseCreateScreen({
   const itemForm = useExpenseItems(participants);
   const { items, itemParticipants, handleReplaceItems } = itemForm;
 
-  const { review, openReview, handleReviewBack, closeRejectedReview } =
-    useExpenseReview();
+  const { review, openReview } = useExpenseReview();
   const [selectedCurrency, setSelectedCurrency] = useState<Currency | null>(
     null,
   );
@@ -222,6 +247,7 @@ export function ExpenseCreateScreen({
     }
     if (
       !isValid ||
+      !tripId ||
       (splitType === 'BY_ITEM' && !itemResult?.valid) ||
       !currency ||
       !effectivePayerId ||
@@ -250,6 +276,10 @@ export function ExpenseCreateScreen({
     } else if (itemResult) {
       openReview({ ...common, splitType, itemResult });
     }
+    router.push({
+      pathname: '/trips/[tripId]/expenses/new/review',
+      params: { tripId },
+    });
   }
 
   function showToast(message: string) {
@@ -267,6 +297,23 @@ export function ExpenseCreateScreen({
     handleReplaceItems(toReceiptItems(items, randomUUID));
     showToast('영수증 내용을 불러왔어요. 확인 후 수정해주세요.');
   }
+
+  const initialResultApplied = useRef(false);
+  useEffect(() => {
+    if (!initialReceiptResult || initialResultApplied.current) return;
+    const task = InteractionManager.runAfterInteractions(() => {
+      if (initialResultApplied.current) return;
+      initialResultApplied.current = true;
+      try {
+        applyReceipt(JSON.parse(initialReceiptResult) as RecognizedExpense);
+      } catch {
+        showToast('영수증 인식 결과를 불러오지 못했어요.');
+      }
+    });
+    return () => task.cancel();
+    // 최초 진입 시 한 번만 적용한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialReceiptResult]);
 
   const { recognize, isPending: isRecognizingReceipt } = useReceiptRecognition(
     tripId,
@@ -293,10 +340,10 @@ export function ExpenseCreateScreen({
   function handleReviewRejected(message: string) {
     setToastMessage(message);
     setToastSequence((current) => current + 1);
-    closeRejectedReview();
+    router.back();
   }
   function handleDone() {
-    if (router.canGoBack()) router.back();
+    if (navigation.canGoBack()) navigation.goBack();
     else if (tripId)
       router.replace({ pathname: '/trips/[tripId]', params: { tripId } });
     else router.replace('/trips');
@@ -310,22 +357,22 @@ export function ExpenseCreateScreen({
     if (router.canDismiss()) router.dismissTo(destination);
     else router.replace(destination);
   }
-  if (review && tripId)
-    return (
+  const reviewScreen =
+    review && tripId ? (
       <ExpenseReviewScreen
         tripId={tripId}
         request={review.request}
         idempotencyKey={review.idempotencyKey}
         participants={participants}
         currentMemberId={currentMemberId}
-        onBack={handleReviewBack}
+        onBack={() => router.back()}
         onDone={handleDone}
         onSaved={handleSaveComplete}
         onRejected={handleReviewRejected}
       />
-    );
+    ) : null;
 
-  return (
+  const formScreen = (
     <SafeAreaView
       edges={['top', 'left', 'right']}
       className="bg-surface-default flex-1"
@@ -557,5 +604,13 @@ export function ExpenseCreateScreen({
         />
       ) : null}
     </SafeAreaView>
+  );
+
+  return (
+    <ExpenseCreateViewsContext.Provider
+      value={{ form: formScreen, review: reviewScreen }}
+    >
+      {children}
+    </ExpenseCreateViewsContext.Provider>
   );
 }
