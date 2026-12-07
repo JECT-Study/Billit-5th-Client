@@ -11,6 +11,8 @@ export type ExpenseItemInput = {
   isRemainderItem?: boolean;
 };
 
+export const EXPENSE_ITEM_NAME_MAX_LENGTH = 50;
+
 export function validateExpenseItem(
   item: ExpenseItemInput,
   currency: Currency | undefined,
@@ -19,8 +21,8 @@ export function validateExpenseItem(
   const amount = parseDecimal(item.amount, decimals);
   const discount = parseDecimal(item.discount || '0', decimals);
   const isNameValid =
-    /^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ]{1,12}$/.test(item.name) &&
-    item.name.trim().length >= 1;
+    item.name.trim().length >= 1 &&
+    item.name.length <= EXPENSE_ITEM_NAME_MAX_LENGTH;
   const isDiscountValid =
     discount !== null && amount !== null && discount <= amount;
   return {
