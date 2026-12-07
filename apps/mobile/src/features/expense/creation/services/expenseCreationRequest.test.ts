@@ -15,13 +15,13 @@ const input = {
   participantIds: ['1', '2'],
 };
 
-it('직접 입력한 환율을 지출 요청에 담는다', () => {
+it('직접 입력한 환율을 지출 요청에 담고, 1/N 지출의 할인은 0으로 보낸다', () => {
   const result = makeExpenseCreationRequest(input);
   expect(result).toMatchObject({
     name: '식사',
     paymentMethod: 'CASH',
     amount: '25000.00',
-    discountAmount: '100.00',
+    discountAmount: '0.00',
     exchangeRate: '1462.65',
     exchangeRateSource: 'MANUAL',
     tripMemberIds: ['1', '2'],

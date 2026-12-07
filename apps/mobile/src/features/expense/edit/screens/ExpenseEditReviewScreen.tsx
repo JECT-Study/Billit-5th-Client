@@ -102,7 +102,7 @@ export function ExpenseEditReviewScreen({
         showsVerticalScrollIndicator={false}
       >
         <GradientText
-          text="수정된 정산 미리보기"
+          text="지출 수정 미리보기"
           size="heading-1"
           family="suit-semibold"
           className="text-heading-1 font-semibold"

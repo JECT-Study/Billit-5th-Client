@@ -99,10 +99,12 @@ describe('formatExpenseMemberName', () => {
     expect(formatExpenseMemberName(participants, '201', '2')).toBe('김예은');
   });
 
-  it('나간 회원과 탈퇴 회원도 이름을 보여준다', () => {
-    expect(formatExpenseMemberName(participants, '202', '1')).toBe('나간 친구');
+  it('나간 회원과 탈퇴 회원은 닉네임 대신 상태 문구로 보여준다', () => {
+    expect(formatExpenseMemberName(participants, '202', '1')).toBe(
+      '나간 사용자',
+    );
     expect(formatExpenseMemberName(participants, '203', null)).toBe(
-      '탈퇴한 사용자 1',
+      '탈퇴한 사용자',
     );
   });
 

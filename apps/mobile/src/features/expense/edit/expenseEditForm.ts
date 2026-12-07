@@ -52,7 +52,11 @@ export function toExpenseEditFormValues(
     splitType: detail.splitType,
     name: detail.name,
     amount: toMoneyInputValue(detail.amount),
-    discount: toOptionalMoneyInputValue(detail.discountAmount),
+    // 1/N 지출은 예전에 저장한 할인이 있어도 다시 보낼 수 없어 비운다.
+    discount:
+      detail.splitType === 'EQUAL'
+        ? ''
+        : toOptionalMoneyInputValue(detail.discountAmount),
     currency: detail.currency,
     paidDate: detail.paidDate,
     payment: PAYMENT_METHOD_LABELS[detail.paymentMethod],

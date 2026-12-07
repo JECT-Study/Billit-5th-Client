@@ -1,5 +1,6 @@
-import { router } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { router, useNavigation } from 'expo-router';
+import { usePreventRemove } from 'expo-router/react-navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import {
   SafeAreaView,
@@ -229,6 +230,7 @@ function ExpenseEditContent({
   const {
     currentMemberId,
     participants,
+    payerOptions,
     selectedParticipants,
     pendingParticipants,
     effectivePayerId: payerId,
@@ -263,6 +265,22 @@ function ExpenseEditContent({
     lockToken,
     lockSession,
   });
+  const navigation = useNavigation();
+  const isSavingRef = useRef(false);
+  // 저장 중에는 화면을 닫지 못하게 한다.
+  // 저장 직후 이동은 isBusy가 아직 true로 렌더링된 상태라 막히므로, 저장이 끝났으면 그대로 진행한다.
+  usePreventRemove(updateMutation.isBusy, ({ data }) => {
+    if (!isSavingRef.current) navigation.dispatch(data.action);
+  });
+  // 닫기만 막으면 스와이프로 화면이 밀렸다 돌아오므로 제스처도 끈다.
+  // 이 화면만 끄면 바깥 스택이 스와이프를 받아 탭 화면이 밀려 나오므로 바깥 스택도 함께 끈다.
+  const isSwipeEnabled = !updateMutation.isBusy;
+  useEffect(() => {
+    const parent = navigation.getParent();
+    navigation.setOptions({ gestureEnabled: isSwipeEnabled });
+    parent?.setOptions({ gestureEnabled: isSwipeEnabled });
+    return () => parent?.setOptions({ gestureEnabled: true });
+  }, [navigation, isSwipeEnabled]);
   const dateFieldRef = useRef<View>(null);
   const [dateAnchor, setDateAnchor] = useState<PopoverAnchor | null>(null);
   const [paidDate, setPaidDate] = useState(initial.paidDate);
@@ -304,17 +322,20 @@ function ExpenseEditContent({
     });
   const isReferenceFetching = shouldFetchReference && referenceRate.isFetching;
 
+  // 1/N 지출에는 할인을 넣을 수 없다.
+  const formDiscount = isByItem ? discount : '';
   const validation = validateExpense({
     tripId,
     tripStatus: trip.status,
     currency,
     name,
     amount,
-    discount,
+    discount: formDiscount,
     exchangeRate,
     participants,
     participantIds: effectiveParticipants,
     payerId,
+    originalPayerId: initial.payerId,
     isRateFetching: isReferenceFetching,
   });
   const { paidAmount, discountAmount, rate } = validation;
@@ -333,7 +354,7 @@ function ExpenseEditContent({
   } = getExpenseFormErrors({
     currency,
     amount,
-    discount,
+    discount: formDiscount,
     exchangeRate,
     validation,
     splitType: initial.splitType,
@@ -449,7 +470,13 @@ function ExpenseEditContent({
   }
   async function handleSave() {
     if (!reviewRequest) return;
-    const result = await updateMutation.save(reviewRequest);
+    isSavingRef.current = true;
+    let result;
+    try {
+      result = await updateMutation.save(reviewRequest);
+    } finally {
+      isSavingRef.current = false;
+    }
     if (result?.status === 'saved') dismissToExpenseDetail(tripId, expenseId);
     if (result?.status === 'rejected') onExit(result.message);
   }
@@ -532,17 +559,17 @@ function ExpenseEditContent({
               </View>
             ) : null}
           </View>
-          <ExpenseInput
-            label="전체 할인 (선택)"
-            placeholder="쿠폰 등 전체 할인금액을 입력해주세요"
-            value={discount}
-            onChangeText={handleChangeDiscount}
-            numeric
-            errorMessage={discountError}
-            prefix={CURRENCY_SYMBOLS[currency]}
-          />
           {isByItem ? (
             <>
+              <ExpenseInput
+                label="전체 할인 (선택)"
+                placeholder="쿠폰 등 전체 할인금액을 입력해주세요"
+                value={discount}
+                onChangeText={handleChangeDiscount}
+                numeric
+                errorMessage={discountError}
+                prefix={CURRENCY_SYMBOLS[currency]}
+              />
               <ExpenseItemSection
                 itemForm={itemForm}
                 validation={itemResult}
@@ -625,7 +652,7 @@ function ExpenseEditContent({
       <ExpenseParticipantSheet
         visible={isPayerSheetOpen}
         mode="payer"
-        participants={participants}
+        participants={payerOptions}
         selectedIds={pendingPayerId ? [pendingPayerId] : []}
         getName={participantName}
         onSelect={handleSelectPayer}
