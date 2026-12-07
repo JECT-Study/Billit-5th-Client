@@ -11,7 +11,7 @@ import { ReceiptFillIcon, ReceiptIcon } from '@/shared/ui/icons';
 import { Text } from '@/shared/ui/Text';
 import { COLORS } from '@/theme/theme.generated';
 
-const DISABLED_TAB_ROUTES = ['quick-entry'] as const;
+const DISABLED_TAB_ROUTES: readonly string[] = [];
 
 type TabGlyphProps = {
   color: string;

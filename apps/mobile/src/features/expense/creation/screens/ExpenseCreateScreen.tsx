@@ -3,6 +3,7 @@ import { randomUUID } from 'expo-crypto';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  InteractionManager,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -63,11 +64,13 @@ import { COLORS } from '@/theme/theme.generated';
 type ExpenseCreateScreenProps = {
   tripId: string | undefined;
   initialReceiptUri?: string;
+  initialReceiptResult?: string;
 };
 
 export function ExpenseCreateScreen({
   tripId,
   initialReceiptUri,
+  initialReceiptResult,
 }: ExpenseCreateScreenProps) {
   const insets = useSafeAreaInsets();
   const { data: trip } = useTripQuery(tripId);
@@ -301,6 +304,23 @@ export function ExpenseCreateScreen({
     handleReplaceItems(toReceiptItems(items, randomUUID));
     showToast('영수증 내용을 불러왔어요. 확인 후 수정해주세요.');
   }
+
+  const initialResultApplied = useRef(false);
+  useEffect(() => {
+    if (!initialReceiptResult || initialResultApplied.current) return;
+    const task = InteractionManager.runAfterInteractions(() => {
+      if (initialResultApplied.current) return;
+      initialResultApplied.current = true;
+      try {
+        applyReceipt(JSON.parse(initialReceiptResult) as RecognizedExpense);
+      } catch {
+        showToast('영수증 인식 결과를 불러오지 못했어요.');
+      }
+    });
+    return () => task.cancel();
+    // 최초 진입 시 한 번만 적용한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialReceiptResult]);
 
   const { recognize, isPending: isRecognizingReceipt } = useReceiptRecognition(
     tripId,
