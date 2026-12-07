@@ -48,7 +48,6 @@ import {
 import { useReceiptScan } from '@/features/expense/receipt/hooks/useReceiptScan';
 import { toReceiptItems } from '@/features/expense/receipt/receiptFormValues';
 import type { ReceiptSplitType } from '@/features/expense/receipt/services/receiptRecognitionApi';
-import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import { Button } from '@/shared/ui/Button';
 import { DropdownMenu } from '@/shared/ui/DropdownMenu';
@@ -131,8 +130,6 @@ export function ExpenseCreateScreen({
     null,
   );
   const [isCurrencyMenuOpen, setIsCurrencyMenuOpen] = useState(false);
-  const [pendingReceipt, setPendingReceipt] =
-    useState<RecognizedExpense | null>(null);
   const currency = selectedCurrency ?? trip?.baseCurrency;
   const rateField = useExpenseExchangeRate(currency, paidDate);
   const { exchangeRate, referenceRate } = rateField;
@@ -305,28 +302,10 @@ export function ExpenseCreateScreen({
     showToast('영수증 내용을 불러왔어요. 확인 후 수정해주세요.');
   }
 
-  function handleRecognized(result: RecognizedExpense) {
-    const hasInput =
-      name ||
-      amount ||
-      discount ||
-      selectedCurrency ||
-      paidDate !== toDateString(new Date()) ||
-      items.some(
-        (item) =>
-          item.name ||
-          item.amount ||
-          item.discount ||
-          item.participantIds.length,
-      );
-    if (hasInput) setPendingReceipt(result);
-    else applyReceipt(result);
-  }
-
   const { recognize, isPending: isRecognizingReceipt } = useReceiptRecognition(
     tripId,
     initialReceiptUri,
-    handleRecognized,
+    applyReceipt,
     showToast,
   );
   const scan = useReceiptScan(
@@ -340,11 +319,6 @@ export function ExpenseCreateScreen({
     Keyboard.dismiss();
     setIsCurrencyMenuOpen(false);
     scan.handleOpen();
-  }
-
-  function handleReplaceReceipt() {
-    if (pendingReceipt) applyReceipt(pendingReceipt);
-    setPendingReceipt(null);
   }
 
   function handleDismissToast() {
@@ -563,15 +537,6 @@ export function ExpenseCreateScreen({
       ) : null}
       <ReceiptScanDialog {...scan.scanDialog} />
       <ReceiptPermissionDialog {...scan.permissionDialog} />
-      <ConfirmDialog
-        visible={pendingReceipt !== null}
-        title="영수증 내용으로 바꿀까요?"
-        description="기존 지출명, 금액, 통화, 결제일과 품목을 교체해요. 인식하지 못한 항목은 비우거나 기본값으로 돌아가요."
-        cancelLabel="취소"
-        confirmLabel="교체하기"
-        onCancel={() => setPendingReceipt(null)}
-        onConfirm={handleReplaceReceipt}
-      />
       {isRecognizingReceipt ? (
         <View
           accessibilityViewIsModal
