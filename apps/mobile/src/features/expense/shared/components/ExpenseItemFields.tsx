@@ -6,6 +6,7 @@ import {
   unformatMoneyInput,
 } from '@/features/expense/shared/moneyInput';
 import {
+  EXPENSE_ITEM_NAME_MAX_LENGTH,
   validateExpenseItem,
   type ExpenseItemInput,
 } from '@/features/expense/shared/expenseItemValidation';
@@ -67,25 +68,42 @@ export function ExpenseItemFields({
                 >
                   <ExpenseItemRemoveIcon />
                 </Pressable>
-                <TextInput
-                  accessibilityLabel="품목명"
-                  placeholder="품목명"
-                  placeholderTextColor={COLORS['gray-5']}
-                  value={item.name}
-                  onFocus={() => setFocusedItemId(item.id)}
-                  onBlur={() =>
-                    setFocusedItemId((current) =>
-                      current === item.id ? null : current,
-                    )
-                  }
-                  onChangeText={(name) => onChange(item.id, { name })}
-                  style={{
-                    width: isNameExpanded ? 196 : 79,
-                    flexShrink: 1,
-                    textAlign: isNameExpanded ? 'left' : 'center',
-                  }}
-                  className="border-gray-3 text-strong h-30 border-b p-0 px-10"
-                />
+                <View
+                  style={{ width: isNameExpanded ? 196 : 79, flexShrink: 1 }}
+                >
+                  <TextInput
+                    accessibilityLabel="품목명"
+                    placeholder="품목명"
+                    placeholderTextColor={COLORS['gray-5']}
+                    value={item.name}
+                    maxLength={EXPENSE_ITEM_NAME_MAX_LENGTH}
+                    onFocus={() => setFocusedItemId(item.id)}
+                    onBlur={() =>
+                      setFocusedItemId((current) =>
+                        current === item.id ? null : current,
+                      )
+                    }
+                    onChangeText={(name) => onChange(item.id, { name })}
+                    style={{
+                      textAlign: isNameExpanded ? 'left' : 'center',
+                      color:
+                        focusedItemId !== item.id && item.name
+                          ? 'transparent'
+                          : COLORS['gray-8'],
+                    }}
+                    className="border-gray-3 text-strong h-30 border-b p-0 px-10"
+                  />
+                  {focusedItemId !== item.id && item.name ? (
+                    <Text
+                      pointerEvents="none"
+                      numberOfLines={1}
+                      ellipsizeMode="tail"
+                      className="text-strong h-30 absolute inset-x-10 top-0 leading-[30px]"
+                    >
+                      {item.name}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
               <TextInput
                 accessibilityLabel="품목 금액"
@@ -104,7 +122,8 @@ export function ExpenseItemFields({
                 accessibilityRole="alert"
                 className="text-caption-2 text-red-alert-dark"
               >
-                최소 1자 ~ 공백 포함 12자로 입력해주세요.
+                최소 1자 ~ 공백 포함 {EXPENSE_ITEM_NAME_MAX_LENGTH}자로
+                입력해주세요.
               </Text>
             ) : null}
             {isAmountError ? (

@@ -45,14 +45,22 @@ it.each(['お寿司', '抹茶ラテ', '麻婆豆腐', 'Crème brûlée', 'コー
   },
 );
 
-it('품목명이 공백 포함 12자를 넘으면 진행을 막는다', () => {
+it('품목명은 공백 포함 50자까지 허용하고 51자부터 진행을 막는다', () => {
   const item = {
     ...items[0],
-    name: 'あ'.repeat(13),
+    name: 'あ'.repeat(50),
     amount: '10',
     discount: '',
   };
-  expect(validateExpenseItems([item], 'KRW', 1000n, 0n).valid).toBe(false);
+  expect(validateExpenseItems([item], 'KRW', 1000n, 0n).valid).toBe(true);
+  expect(
+    validateExpenseItems(
+      [{ ...item, name: item.name + 'あ' }],
+      'KRW',
+      1000n,
+      0n,
+    ).valid,
+  ).toBe(false);
 });
 
 it('남은 금액을 품목으로 추가하면 화면 차액이 0이 되고 서버 요청 금액도 맞는다', () => {
