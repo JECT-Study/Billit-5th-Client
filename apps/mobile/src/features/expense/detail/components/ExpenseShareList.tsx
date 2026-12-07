@@ -5,6 +5,7 @@ import { formatExpenseAmount } from '@/features/expense/creation/expenseDisplay'
 import {
   formatExpenseKrwAmount,
   formatExpenseMemberName,
+  formatExpenseShareCaption,
 } from '@/features/expense/detail/expenseDetailDisplay';
 import type { ExpenseDetail } from '@/features/expense/expenseSchema';
 import type { Participant } from '@/features/trip/tripDetailSchema';
@@ -17,7 +18,10 @@ import { Text } from '@/shared/ui/Text';
 import { COLORS, SHADOW } from '@/theme/theme.generated';
 
 type ExpenseShareListProps = {
-  expense: Pick<ExpenseDetail, 'name' | 'currency' | 'shares'>;
+  expense: Pick<
+    ExpenseDetail,
+    'name' | 'currency' | 'splitType' | 'items' | 'shares'
+  >;
   participants: Participant[];
   currentMemberId: string | null;
 };
@@ -73,12 +77,11 @@ export function ExpenseShareList({
                       currentMemberId,
                     )}
                   </Text>
-                  {/* 임시 결정(디자이너 확인 전): 보조 문구는 지출명 */}
                   <Text
                     numberOfLines={1}
                     className="text-caption-1 text-placeholder font-semibold"
                   >
-                    {expense.name}
+                    {formatExpenseShareCaption(expense, share.tripMemberId)}
                   </Text>
                 </View>
               </View>

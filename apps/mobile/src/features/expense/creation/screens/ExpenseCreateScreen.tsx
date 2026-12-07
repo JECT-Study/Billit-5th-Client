@@ -18,14 +18,13 @@ import {
 import { useExpenseExchangeRate } from '@/features/expense/creation/hooks/useExpenseExchangeRate';
 import { useExpenseReview } from '@/features/expense/creation/hooks/useExpenseReview';
 import { ExpenseExchangeRateField } from '@/features/expense/shared/components/ExpenseExchangeRateField';
-import { useExpenseParticipants } from '@/features/expense/creation/hooks/useExpenseParticipants';
+import { useExpenseParticipants } from '@/features/expense/shared/hooks/useExpenseParticipants';
 import { ExpenseReviewScreen } from '@/features/expense/creation/screens/ExpenseReviewScreen';
-import { formatExpenseAmount } from '@/features/expense/creation/expenseDisplay';
 import { ExpenseItemSection } from '@/features/expense/shared/components/ExpenseItemSection';
 import { ExpensePaymentFields } from '@/features/expense/shared/components/ExpensePaymentFields';
 import { useExpenseItems } from '@/features/expense/shared/hooks/useExpenseItems';
+import { getExpenseFormErrors } from '@/features/expense/shared/expenseFormErrors';
 import { validateExpenseItems } from '@/features/expense/shared/expenseItemValidation';
-import { decimalString } from '@/features/expense/shared/expenseCalculation';
 import { ExpenseParticipantSheet } from '@/features/expense/creation/components/ExpenseParticipantSheet';
 import { ExpenseInput } from '@/features/expense/shared/components/ExpenseFormFields';
 import {
@@ -164,77 +163,44 @@ export function ExpenseCreateScreen({
 
   const effectiveParticipants =
     splitType === 'EQUAL' ? selectedParticipants : itemParticipants;
-  const {
-    paidAmount,
-    discountAmount,
-    rate,
-    isValid: isCommonValid,
-    isOriginalAmountExceeded,
-    isKrwAmountExceeded,
-  } = validateExpense({
+  // 1/N 지출에는 할인을 넣을 수 없다.
+  const formDiscount = splitType === 'BY_ITEM' ? discount : '';
+  const validation = validateExpense({
     tripId,
     tripStatus: trip?.status,
     currency,
     name,
     amount,
-    discount: splitType === 'BY_ITEM' ? discount : '',
+    discount: formDiscount,
     exchangeRate,
     participants,
     participantIds: effectiveParticipants,
     payerId: effectivePayerId,
     isRateFetching: rateField.isFetching,
   });
+  const { paidAmount, discountAmount, rate } = validation;
   const itemResult =
     currency && paidAmount !== null && discountAmount !== null
       ? validateExpenseItems(items, currency, paidAmount, discountAmount)
       : null;
   const isValid =
-    isCommonValid && (splitType === 'EQUAL' || Boolean(itemResult?.valid));
-  const amountFormatMessage =
-    currency === 'KRW' || currency === 'JPY'
-      ? '0 이상의 숫자로 입력해주세요. (정수 최대 10자리)'
-      : '0 이상의 숫자로 입력해주세요. (정수 최대 10자리, 소수점 최대 2자리)';
-  const amountError =
-    amount && paidAmount === null ? amountFormatMessage : undefined;
-  const hasItemAmount = items.some((item) => item.amount !== '');
-  // 부족은 화면 차액을, 초과는 전체 할인까지 반영한 서버 기준 차액을 안내한다
-  const difference =
-    itemResult?.amountStatus && currency
-      ? formatExpenseAmount(
-          decimalString(
-            itemResult.amountStatus === 'excess'
-              ? -itemResult.amountRemainder
-              : itemResult.displayRemainder > 0n
-                ? itemResult.displayRemainder
-                : 0n,
-          ),
-          currency,
-        )
-      : '';
-  const amountMismatchError =
-    splitType !== 'BY_ITEM' || !hasItemAmount || !itemResult
-      ? undefined
-      : itemResult.amountStatus === 'excess'
-        ? `품목별 금액의 총합이 총 금액보다 ${difference} 넘어요.`
-        : itemResult.amountStatus === 'inconsistent'
-          ? '품목 금액과 전체 할인을 확인해주세요. 총 결제금액과 일치하지 않아요.'
-          : itemResult.amountStatus === 'distributable'
-            ? `품목별 금액의 총합이 총 금액보다 ${difference} 적어요.`
-            : undefined;
-  const discountError =
-    discount && discountAmount === null
-      ? amountFormatMessage
-      : isOriginalAmountExceeded
-        ? '총 금액과 할인 금액의 합계는 정수 최대 10자리로 입력해주세요.'
-        : splitType === 'BY_ITEM' && itemResult?.isOriginalAmountExceeded
-          ? '총 금액과 전체 할인, 품목 할인 합계는 정수 최대 10자리로 입력해주세요.'
-          : undefined;
-  const rateError =
-    exchangeRate && (rate === null || rate <= 0n)
-      ? '0보다 큰 숫자로 입력해주세요. (정수 최대 10자리, 소수점 최대 2자리)'
-      : isKrwAmountExceeded
-        ? '원화 환산 금액은 정수 최대 10자리로 입력해주세요.'
-        : undefined;
+    validation.isValid && (splitType === 'EQUAL' || Boolean(itemResult?.valid));
+  const {
+    amountError,
+    discountError,
+    rateError,
+    amountMismatchError,
+    difference,
+  } = getExpenseFormErrors({
+    currency,
+    amount,
+    discount: formDiscount,
+    exchangeRate,
+    validation,
+    splitType,
+    items,
+    itemResult,
+  });
 
   function handleReview() {
     if (

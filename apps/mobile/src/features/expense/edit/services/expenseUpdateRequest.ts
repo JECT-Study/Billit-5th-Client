@@ -9,17 +9,18 @@ export type ExchangeRateOrigin = Pick<
   'provider' | 'baseDate'
 >;
 
-// TODO(EXP-FORM): 품목별 지출 수정을 지원할 때 BY_ITEM 입력도 받는다.
-type ExpenseUpdateInput = Omit<
-  Extract<ExpenseCreationInput, { splitType: 'EQUAL' }>,
-  'referenceRate'
-> & {
+// 유니온의 각 분배 방식마다 Omit을 적용해 splitType별 필드를 지킨다.
+type WithoutReferenceRate<T> = T extends unknown
+  ? Omit<T, 'referenceRate'>
+  : never;
+
+type ExpenseUpdateInput = WithoutReferenceRate<ExpenseCreationInput> & {
   rateOrigin: ExchangeRateOrigin | null;
 };
 
-export function makeExpenseUpdateRequest({
-  rateOrigin,
-  ...input
-}: ExpenseUpdateInput) {
-  return makeExpenseCreationRequest({ ...input, referenceRate: rateOrigin });
+export function makeExpenseUpdateRequest(input: ExpenseUpdateInput) {
+  return makeExpenseCreationRequest({
+    ...input,
+    referenceRate: input.rateOrigin,
+  });
 }

@@ -33,8 +33,14 @@ export function makeRemainderItem(
   };
 }
 
-export function useExpenseItems(participants: Participant[]) {
-  const [items, setItems] = useState<ExpenseItemInput[]>(() => [emptyItem()]);
+// initialItems는 처음 렌더링할 때만 읽는다.
+export function useExpenseItems(
+  participants: Participant[],
+  initialItems: ExpenseItemInput[] = [],
+) {
+  const [items, setItems] = useState<ExpenseItemInput[]>(() =>
+    initialItems.length > 0 ? initialItems : [emptyItem()],
+  );
   const [itemSheetId, setItemSheetId] = useState<string | null>(null);
   const [pendingItemParticipants, setPendingItemParticipants] = useState<
     string[]

@@ -23,11 +23,9 @@ export function canDeleteExpense(
 }
 
 export function canEditExpense(
-  expense: Pick<ExpenseDetail, 'createdByTripMemberId' | 'splitType'>,
+  expense: Pick<ExpenseDetail, 'createdByTripMemberId'>,
   trip: ExpenseTrip,
   currentMemberId: string | null,
 ) {
-  // TODO(EXP-BY-ITEM): 품목별 수정 폼이 생기면 품목별 지출도 수정할 수 있게 한다.
-  if (expense.splitType !== 'EQUAL') return false;
   return canDeleteExpense(expense, trip, currentMemberId);
 }

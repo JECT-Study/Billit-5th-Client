@@ -9,6 +9,7 @@ import {
 import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
 import { formatExpenseAmount } from '@/features/expense/creation/expenseDisplay';
 import { ExpenseDetailInfoCard } from '@/features/expense/detail/components/ExpenseDetailInfoCard';
+import { ExpenseItemList } from '@/features/expense/detail/components/ExpenseItemList';
 import { ExpenseShareList } from '@/features/expense/detail/components/ExpenseShareList';
 import {
   getExpenseDetailNotice,
@@ -267,6 +268,15 @@ function ExpenseDetailContent({
             )}
           />
         </View>
+        {expense.splitType === 'BY_ITEM' ? (
+          <View className="mt-16">
+            <ExpenseItemList
+              expense={expense}
+              participants={trip.participants}
+              currentMemberId={currentMemberId}
+            />
+          </View>
+        ) : null}
         <View className="mt-16">
           <ExpenseShareList
             expense={expense}

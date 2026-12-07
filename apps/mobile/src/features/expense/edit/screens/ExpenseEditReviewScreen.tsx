@@ -3,24 +3,16 @@ import { useCallback, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import {
-  calculateEqualShares,
-  decimalString,
-  parseDecimal,
-} from '@/features/expense/shared/expenseCalculation';
-import {
-  formatExpenseAmount,
-  formatKrwAmount,
-} from '@/features/expense/creation/expenseDisplay';
-import { formatExpenseMemberName } from '@/features/expense/detail/expenseDetailDisplay';
+import { formatExpenseAmount } from '@/features/expense/creation/expenseDisplay';
+import { ExpenseReviewShareList } from '@/features/expense/shared/components/ExpenseReviewShareList';
 import type { ExpenseRequest } from '@/features/expense/services/expenseApi';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { GradientText } from '@/shared/ui/GradientText';
-import { CaretLeftMdIcon, CloseMdIcon, UserFillIcon } from '@/shared/ui/icons';
+import { CaretLeftMdIcon, CloseMdIcon } from '@/shared/ui/icons';
 import { Text } from '@/shared/ui/Text';
-import { COLORS, SHADOW } from '@/theme/theme.generated';
+import { COLORS } from '@/theme/theme.generated';
 
 type ExpenseEditReviewScreenProps = {
   request: ExpenseRequest;
@@ -33,7 +25,6 @@ type ExpenseEditReviewScreenProps = {
   onClose: () => void;
 };
 
-// TODO(EXP-FORM): expense/shared 컴포넌트로 등록 폼과 공통화
 export function ExpenseEditReviewScreen({
   request,
   participants,
@@ -45,14 +36,6 @@ export function ExpenseEditReviewScreen({
   onClose,
 }: ExpenseEditReviewScreenProps) {
   const [isCloseDialogVisible, setIsCloseDialogVisible] = useState(false);
-  const paidAmount = parseDecimal(request.amount) ?? 0n;
-  const shares = calculateEqualShares(
-    paidAmount,
-    parseDecimal(request.exchangeRate) ?? 0n,
-    request.currency,
-    request.tripMemberIds ?? [],
-  );
-  const total = decimalString(paidAmount);
 
   useFocusEffect(
     useCallback(() => {
@@ -128,42 +111,15 @@ export function ExpenseEditReviewScreen({
           accessibilityRole="header"
         />
         <Text className="text-headline-1 text-strong mt-16 font-semibold">
-          {request.name}, {formatExpenseAmount(total, request.currency)}
+          {request.name},{' '}
+          {formatExpenseAmount(request.amount, request.currency)}
         </Text>
         <View className="mt-40">
-          {shares.map((share) => (
-            <View
-              key={share.id}
-              className="border-gray-2 flex-row items-center justify-between border-b px-4 py-8"
-            >
-              <View className="flex-1 flex-row items-center gap-6 py-2 pr-10">
-                <View
-                  className="bg-gray-3 h-32 w-32 items-center justify-center rounded-full"
-                  style={{ boxShadow: SHADOW['inner-glow'] }}
-                >
-                  <UserFillIcon size={16} color={COLORS.white} />
-                </View>
-                <Text
-                  numberOfLines={1}
-                  className="text-label-1 text-gray-7 flex-1 font-semibold"
-                >
-                  {formatExpenseMemberName(
-                    participants,
-                    share.id,
-                    currentMemberId,
-                  )}
-                </Text>
-              </View>
-              <View className="items-end gap-2">
-                <Text className="text-body-1 text-strong font-semibold">
-                  {formatExpenseAmount(share.amount, request.currency)}
-                </Text>
-                <Text className="text-caption-1 text-strong font-semibold">
-                  {formatKrwAmount(share.amountKrw)}
-                </Text>
-              </View>
-            </View>
-          ))}
+          <ExpenseReviewShareList
+            request={request}
+            participants={participants}
+            currentMemberId={currentMemberId}
+          />
         </View>
         {error ? (
           <Text

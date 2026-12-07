@@ -1,20 +1,36 @@
 import { useState } from 'react';
 
 import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
+import { formatParticipantNickname } from '@/features/trip/detail/tripDetailDisplay';
 import type { Participant, TripDetail } from '@/features/trip/tripDetailSchema';
 
-export function useExpenseParticipants(trip: TripDetail | undefined) {
+type InitialParticipants = {
+  participantIds: string[];
+  payerId: string;
+};
+
+// initial은 처음 렌더링할 때만 읽는다.
+export function useExpenseParticipants(
+  trip: TripDetail | undefined,
+  initial?: InitialParticipants,
+) {
   const currentMemberId = useCurrentMemberId(trip);
   const [selectedParticipants, setSelectedParticipants] = useState<string[]>(
-    [],
+    () => initial?.participantIds ?? [],
   );
   const [pendingParticipants, setPendingParticipants] = useState<string[]>([]);
   const [isParticipantSheetOpen, setIsParticipantSheetOpen] = useState(false);
   const [isPayerSheetOpen, setIsPayerSheetOpen] = useState(false);
-  const [payerId, setPayerId] = useState<string | null>(null);
+  const [payerId, setPayerId] = useState<string | null>(
+    () => initial?.payerId ?? null,
+  );
   const [pendingPayerId, setPendingPayerId] = useState<string | null>(null);
+  // 수정 전 부담자는 나갔거나 탈퇴했어도 서버가 다시 받아주므로(EXP-07) 목록에 남겨 유지하거나 해제할 수 있게 한다.
   const participants = (trip?.participants ?? []).filter(
-    (p) => p.participantStatus === 'MEMBER' || p.participantStatus === 'GUEST',
+    (p) =>
+      p.participantStatus === 'MEMBER' ||
+      p.participantStatus === 'GUEST' ||
+      Boolean(initial?.participantIds.includes(p.tripMemberId)),
   );
   const currentParticipant = participants.find(
     (p) =>
@@ -23,7 +39,14 @@ export function useExpenseParticipants(trip: TripDetail | undefined) {
       p.memberId === currentMemberId,
   );
   const effectivePayerId = payerId ?? currentParticipant?.tripMemberId ?? null;
-  const selectedPayer = participants.find(
+  // 원래 결제자는 나갔거나 탈퇴했어도 그대로 두거나 되돌릴 수 있게 결제자 후보에 남긴다.
+  const payerOptions = (trip?.participants ?? []).filter(
+    (p) =>
+      p.participantStatus === 'MEMBER' ||
+      p.participantStatus === 'GUEST' ||
+      p.tripMemberId === initial?.payerId,
+  );
+  const selectedPayer = payerOptions.find(
     (p) => p.tripMemberId === effectivePayerId,
   );
 
@@ -55,15 +78,16 @@ export function useExpenseParticipants(trip: TripDetail | undefined) {
     setIsPayerSheetOpen(true);
   }
   function handleConfirmPayer() {
-    setPayerId(pendingPayerId);
+    if (pendingPayerId) setPayerId(pendingPayerId);
     setIsPayerSheetOpen(false);
   }
   function participantName(participant: Participant) {
-    return `${participant.tripNickname}${participant.memberId && participant.memberId === currentMemberId ? ' (나)' : ''}`;
+    return `${formatParticipantNickname(participant)}${participant.memberId && participant.memberId === currentMemberId ? ' (나)' : ''}`;
   }
   return {
     currentMemberId,
     participants,
+    payerOptions,
     selectedParticipants,
     pendingParticipants,
     effectivePayerId,

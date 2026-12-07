@@ -6,6 +6,7 @@ import type { ExpenseDetail } from '@/features/expense/expenseSchema';
 import {
   getExpense,
   updateExpense,
+  type ExpenseItemRequest,
   type ExpenseRequest,
 } from '@/features/expense/services/expenseApi';
 import { parseApiError } from '@/lib/apiError';
@@ -14,6 +15,34 @@ function hasSameIds(a: string[], b: string[]) {
   if (a.length !== b.length) return false;
   const ids = new Set(a);
   return b.every((id) => ids.has(id));
+}
+
+// 서버는 요청한 순서대로 sortOrder를 매기므로 같은 위치끼리 비교한다.
+function hasSameItems(
+  items: ExpenseDetail['items'],
+  requestItems: ExpenseItemRequest[],
+) {
+  return (
+    items.length === requestItems.length &&
+    items.every((item, index) => {
+      const requestItem = requestItems[index];
+      return (
+        item.name === requestItem.name &&
+        item.amount === requestItem.amount &&
+        item.discountAmount === requestItem.discountAmount &&
+        hasSameIds(item.tripMemberIds, requestItem.tripMemberIds)
+      );
+    })
+  );
+}
+
+function hasSameSplit(expense: ExpenseDetail, request: ExpenseRequest) {
+  if (request.splitType === 'BY_ITEM')
+    return hasSameItems(expense.items, request.items);
+  return hasSameIds(
+    expense.shares.map((share) => share.tripMemberId),
+    request.tripMemberIds,
+  );
 }
 
 export function isExpenseUpdateApplied(
@@ -33,10 +62,7 @@ export function isExpenseUpdateApplied(
     expense.exchangeRateSource === request.exchangeRateSource &&
     expense.exchangeRateProvider === (request.exchangeRateProvider ?? null) &&
     expense.exchangeRateBaseDate === (request.exchangeRateBaseDate ?? null) &&
-    hasSameIds(
-      expense.shares.map((share) => share.tripMemberId),
-      request.tripMemberIds ?? [],
-    )
+    hasSameSplit(expense, request)
   );
 }
 

@@ -27,6 +27,16 @@ export const shareSchema = z.object({
   amountKrw: decimalAmountSchema,
 });
 
+export const expenseItemSchema = z.object({
+  expenseItemId: z.string(),
+  name: z.string().nullable(),
+  // 품목 할인 전 금액
+  amount: decimalAmountSchema,
+  discountAmount: decimalAmountSchema,
+  sortOrder: z.number().int().nonnegative(),
+  tripMemberIds: z.array(z.string()),
+});
+
 export const expenseDetailSchema = expenseSummarySchema.extend({
   tripId: z.string(),
   splitType: z.enum(['EQUAL', 'BY_ITEM']),
@@ -39,8 +49,7 @@ export const expenseDetailSchema = expenseSummarySchema.extend({
   exchangeRateProvider: z.string().nullable(),
   exchangeRateBaseDate: z.iso.date().nullable(),
   amountKrw: decimalAmountSchema,
-  // TODO(EXP-BY-ITEM): 품목별 지출 상세는 품목별 입력 작업에서 모양을 정한다.
-  items: z.array(z.unknown()),
+  items: z.array(expenseItemSchema),
   shares: z.array(shareSchema),
 });
 
@@ -67,6 +76,7 @@ export const lockExpirySchema = z.object({
 
 export type ExpenseSummary = z.infer<typeof expenseSummarySchema>;
 export type ExpenseShare = z.infer<typeof shareSchema>;
+export type ExpenseItem = z.infer<typeof expenseItemSchema>;
 export type ExpenseDetail = z.infer<typeof expenseDetailSchema>;
 export type ExpensePage = z.infer<typeof expensePageSchema>;
 export type ExpenseListResponse = z.infer<typeof expenseListResponseSchema>;

@@ -5,7 +5,7 @@ import {
   formatExchangeRateBasis,
   formatExpenseKrwAmount,
 } from '@/features/expense/detail/expenseDetailDisplay';
-import { PAYMENT_METHOD_LABELS } from '@/features/expense/edit/expenseEditForm';
+import { PAYMENT_METHOD_LABELS } from '@/features/expense/shared/paymentMethod';
 import type { ExpenseDetail } from '@/features/expense/expenseSchema';
 import { Text } from '@/shared/ui/Text';
 
