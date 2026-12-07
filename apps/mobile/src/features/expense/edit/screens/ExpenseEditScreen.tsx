@@ -49,6 +49,7 @@ import { useUpdateExpenseMutation } from '@/features/expense/edit/hooks/useUpdat
 import { ExpenseEditReviewScreen } from '@/features/expense/edit/screens/ExpenseEditReviewScreen';
 import type { EditLockSession } from '@/features/expense/edit/services/editLockSession';
 import { makeExpenseUpdateRequest } from '@/features/expense/edit/services/expenseUpdateRequest';
+import { isExpenseUpdateApplied } from '@/features/expense/edit/services/expenseUpdateSubmission';
 import type { ExpenseDetail } from '@/features/expense/expenseSchema';
 import type { ExpenseRequest } from '@/features/expense/services/expenseApi';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
@@ -108,8 +109,14 @@ function useFinishExpenseEdit(tripId: string) {
           (route.params as { tripId?: string } | undefined)?.tripId === tripId,
       );
     if (isTripDetailOpen)
-      navigation.dispatch(StackActions.popTo(TRIP_DETAIL_ROUTE, { tripId }));
-    else router.replace({ pathname: '/trips/[tripId]', params: { tripId } });
+      navigation.dispatch(
+        StackActions.popTo(TRIP_DETAIL_ROUTE, { tripId, expenseEdited: '1' }),
+      );
+    else
+      router.replace({
+        pathname: '/trips/[tripId]',
+        params: { tripId, expenseEdited: '1' },
+      });
   }, [navigation, tripId]);
 }
 
@@ -400,6 +407,9 @@ function ExpenseEditContent({
       : null;
   const isValid =
     validation.isValid && (!isByItem || Boolean(itemResult?.valid));
+  const updateRequest = makeUpdateRequest();
+  const isUnchanged =
+    updateRequest !== null && isExpenseUpdateApplied(expense, updateRequest);
   const {
     amountError,
     discountError,
@@ -479,6 +489,15 @@ function ExpenseEditContent({
     } else if (itemResult && !itemResult.valid) {
       showToast(ITEM_INVALID_MESSAGE);
     }
+    if (!updateRequest || isUnchanged) return;
+    setReviewRequest(updateRequest);
+    router.push({
+      pathname: '/trips/[tripId]/expenses/[expenseId]/edit/review',
+      params: { tripId, expenseId },
+    });
+  }
+
+  function makeUpdateRequest() {
     if (
       !isValid ||
       !payerId ||
@@ -486,7 +505,7 @@ function ExpenseEditContent({
       discountAmount === null ||
       rate === null
     )
-      return;
+      return null;
     const common = {
       name,
       currency,
@@ -498,24 +517,17 @@ function ExpenseEditContent({
       rate,
       rateOrigin,
     };
-    const request = isByItem
-      ? itemResult
-        ? makeExpenseUpdateRequest({
-            ...common,
-            splitType: 'BY_ITEM',
-            itemResult,
-          })
-        : null
-      : makeExpenseUpdateRequest({
-          ...common,
-          splitType: 'EQUAL',
-          participantIds: selectedParticipants,
-        });
-    if (!request) return;
-    setReviewRequest(request);
-    router.push({
-      pathname: '/trips/[tripId]/expenses/[expenseId]/edit/review',
-      params: { tripId, expenseId },
+    if (!isByItem)
+      return makeExpenseUpdateRequest({
+        ...common,
+        splitType: 'EQUAL',
+        participantIds: selectedParticipants,
+      });
+    if (!itemResult) return null;
+    return makeExpenseUpdateRequest({
+      ...common,
+      splitType: 'BY_ITEM',
+      itemResult,
     });
   }
 
@@ -671,6 +683,7 @@ function ExpenseEditContent({
         <Button
           label="수정하기"
           variant={isValid ? 'primary' : 'secondary'}
+          isDisabled={isUnchanged}
           onPress={handleNext}
         />
       </ScrollView>
