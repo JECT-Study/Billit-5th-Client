@@ -17,11 +17,6 @@ import { attachTokenRefresh } from '@/features/auth/services/tokenRefresh';
 attachTokenRefresh(apiClient);
 connectQueryFocusToAppState();
 
-// eslint-disable-next-line @typescript-eslint/naming-convention
-export const unstable_settings = {
-  initialRouteName: '(auth)',
-};
-
 const isMockApiEnabled =
   __DEV__ && process.env.EXPO_PUBLIC_USE_MOCK_API === 'true';
 
