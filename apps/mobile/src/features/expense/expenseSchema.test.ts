@@ -1,6 +1,7 @@
 import {
   editLockSchema,
   expenseDetailSchema,
+  expenseItemSchema,
   expenseListResponseSchema,
   expenseResponseSchema,
   expenseSummarySchema,
@@ -71,6 +72,35 @@ it('shareSchema는 참여자별 결제 통화 금액과 원화 금액을 확인�
   expect(
     shareSchema.safeParse({ tripMemberId: '201', amount: '14.00' }).success,
   ).toBe(false);
+});
+
+describe('expenseItemSchema', () => {
+  const item = {
+    expenseItemId: '701',
+    name: '맥주',
+    amount: '12.00',
+    discountAmount: '2.00',
+    sortOrder: 0,
+    tripMemberIds: ['201', '202'],
+  };
+
+  it('품목과 이름 없는 품목을 읽는다', () => {
+    expect(expenseItemSchema.parse(item)).toEqual(item);
+    expect(expenseItemSchema.safeParse({ ...item, name: null }).success).toBe(
+      true,
+    );
+  });
+
+  it('소수점 2자리가 아닌 금액, 음수 순서, 빠진 부담자를 거절한다', () => {
+    expect(expenseItemSchema.safeParse({ ...item, amount: '12' }).success).toBe(
+      false,
+    );
+    expect(
+      expenseItemSchema.safeParse({ ...item, sortOrder: -1 }).success,
+    ).toBe(false);
+    const { tripMemberIds: _, ...withoutMembers } = item;
+    expect(expenseItemSchema.safeParse(withoutMembers).success).toBe(false);
+  });
 });
 
 describe('expenseDetailSchema', () => {

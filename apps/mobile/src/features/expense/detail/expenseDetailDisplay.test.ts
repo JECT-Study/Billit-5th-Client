@@ -4,6 +4,9 @@ import {
   formatExchangeRateProvider,
   formatExpenseKrwAmount,
   formatExpenseMemberName,
+  formatExpenseItemName,
+  formatExpenseShareCaption,
+  getExpenseItemNetAmount,
 } from './expenseDetailDisplay';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 import {
@@ -107,5 +110,66 @@ describe('formatExpenseMemberName', () => {
     expect(formatExpenseMemberName(participants, '999', '1')).toBe(
       '알 수 없는 참여자',
     );
+  });
+});
+
+describe('formatExpenseShareCaption', () => {
+  const item = {
+    expenseItemId: '701',
+    name: '맥주',
+    amount: '12.00',
+    discountAmount: '0.00',
+    sortOrder: 0,
+    tripMemberIds: ['201', '202'],
+  };
+  const byItem = {
+    name: '저녁',
+    splitType: 'BY_ITEM' as const,
+    items: [
+      item,
+      { ...item, expenseItemId: '702', name: '감자튀김', sortOrder: 1 },
+      {
+        ...item,
+        expenseItemId: '703',
+        name: '콜라',
+        sortOrder: 2,
+        tripMemberIds: ['203'],
+      },
+    ],
+  };
+
+  it('전체 1/N 지출은 지출명을 보여준다', () => {
+    expect(
+      formatExpenseShareCaption({ ...MOCK_AUTO_EXPENSE, name: '택시' }, '201'),
+    ).toBe('택시');
+  });
+
+  it('품목별 지출은 그 참여자가 부담하는 품목명을 순서대로 보여준다', () => {
+    expect(formatExpenseShareCaption(byItem, '201')).toBe('맥주, 감자튀김');
+    expect(formatExpenseShareCaption(byItem, '203')).toBe('콜라');
+  });
+
+  it('이름 없는 품목은 빼고, 남는 품목명이 없으면 지출명을 보여준다', () => {
+    const unnamed = {
+      ...byItem,
+      items: [{ ...item, name: null }],
+    };
+    expect(formatExpenseShareCaption(unnamed, '201')).toBe('저녁');
+  });
+});
+
+describe('품목 표시', () => {
+  it('품목 금액은 품목 할인을 뺀 금액이다', () => {
+    expect(
+      getExpenseItemNetAmount({ amount: '12.50', discountAmount: '2.75' }),
+    ).toBe('9.75');
+    expect(
+      getExpenseItemNetAmount({ amount: '3000.00', discountAmount: '0.00' }),
+    ).toBe('3000.00');
+  });
+
+  it('이름 없는 품목은 대체 이름을 쓴다', () => {
+    expect(formatExpenseItemName({ name: '맥주' })).toBe('맥주');
+    expect(formatExpenseItemName({ name: null })).toBe('이름 없는 품목');
   });
 });
