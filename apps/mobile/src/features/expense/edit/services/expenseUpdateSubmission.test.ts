@@ -71,6 +71,76 @@ describe('isExpenseUpdateApplied', () => {
       ),
     ).toBe(false);
   });
+
+  describe('품목별 지출', () => {
+    const item = {
+      expenseItemId: '701',
+      name: '맥주',
+      amount: '20.00',
+      discountAmount: '2.00',
+      sortOrder: 0,
+      tripMemberIds: ['201', '202'],
+    };
+    const byItemExpense = {
+      ...MOCK_AUTO_EXPENSE,
+      splitType: 'BY_ITEM' as const,
+      items: [
+        item,
+        {
+          ...item,
+          expenseItemId: '702',
+          name: '기타',
+          amount: '10.00',
+          discountAmount: '0.00',
+          sortOrder: 1,
+          tripMemberIds: ['201'],
+        },
+      ],
+    };
+    const byItemRequest: Extract<ExpenseRequest, { splitType: 'BY_ITEM' }> = {
+      ...request,
+      splitType: 'BY_ITEM',
+      tripMemberIds: undefined,
+      items: [
+        {
+          name: '맥주',
+          amount: '20.00',
+          discountAmount: '2.00',
+          tripMemberIds: ['202', '201'],
+        },
+        {
+          name: '기타',
+          amount: '10.00',
+          discountAmount: '0.00',
+          tripMemberIds: ['201'],
+        },
+      ],
+    };
+
+    it('품목이 같은 순서로 저장됐으면 반영된 것으로 본다(부담자 순서는 상관없음)', () => {
+      expect(isExpenseUpdateApplied(byItemExpense, byItemRequest)).toBe(true);
+    });
+
+    it('품목 개수, 순서, 금액, 부담자가 다르면 반영되지 않은 것으로 본다', () => {
+      const [first, second] = byItemRequest.items;
+      for (const items of [
+        [first],
+        [second, first],
+        [{ ...first, discountAmount: '0.00' }, second],
+        [first, { ...second, tripMemberIds: ['202'] }],
+      ]) {
+        expect(
+          isExpenseUpdateApplied(byItemExpense, { ...byItemRequest, items }),
+        ).toBe(false);
+      }
+    });
+
+    it('분배 방식이 다르면 반영되지 않은 것으로 본다', () => {
+      expect(isExpenseUpdateApplied(MOCK_AUTO_EXPENSE, byItemRequest)).toBe(
+        false,
+      );
+    });
+  });
 });
 
 describe('submitExpenseUpdate', () => {

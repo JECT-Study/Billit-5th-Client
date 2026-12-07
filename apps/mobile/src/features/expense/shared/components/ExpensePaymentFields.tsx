@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { ExpenseSelectionRow } from '@/features/expense/shared/components/ExpenseFormFields';
 import { ExpenseParticipantChips } from '@/features/expense/shared/components/ExpenseParticipantChips';
+import { PAYMENT_METHOD_OPTIONS } from '@/features/expense/shared/paymentMethod';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 import { CalendarIcon, TriangleDownFillIcon } from '@/shared/ui/icons';
 import { Text } from '@/shared/ui/Text';
@@ -44,7 +45,7 @@ export function ExpensePaymentFields({
           지출수단
         </Text>
         <View className="flex-row gap-8">
-          {['현금', '카드', '트래블카드'].map((option) => (
+          {PAYMENT_METHOD_OPTIONS.map((option) => (
             <Pressable
               key={option}
               accessibilityRole="button"

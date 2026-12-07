@@ -17,6 +17,8 @@ type Props = {
   onFocusExchangeRate?: () => void;
   onBlurExchangeRate?: () => void;
   rateError?: string;
+  basisLabel?: string;
+  notice?: string;
 };
 
 export function ExpenseExchangeRateField({
@@ -30,6 +32,8 @@ export function ExpenseExchangeRateField({
   onFocusExchangeRate: handleFocusExchangeRate,
   onBlurExchangeRate: handleBlurExchangeRate,
   rateError,
+  basisLabel,
+  notice,
 }: Props) {
   return (
     <View className="gap-10">
@@ -38,6 +42,10 @@ export function ExpenseExchangeRateField({
         {isError ? (
           <Text className="text-caption-1 text-red-alert-dark shrink text-right font-semibold">
             환율 정보를 불러오지 못했어요. 직접 입력해주세요.
+          </Text>
+        ) : basisLabel ? (
+          <Text className="text-caption-2 text-muted shrink text-right">
+            {basisLabel}
           </Text>
         ) : currency === 'KRW' ? (
           <Text className="text-caption-2 text-muted">원화 기준</Text>
@@ -95,6 +103,9 @@ export function ExpenseExchangeRateField({
         <Text className="text-caption-1 text-secondary">
           결제일 기준 환율을 불러오고 있어요.
         </Text>
+      ) : null}
+      {notice ? (
+        <Text className="text-caption-1 text-secondary">{notice}</Text>
       ) : null}
       {currency && currency !== 'KRW' && tripId ? (
         // TODO: 내 환율 목록

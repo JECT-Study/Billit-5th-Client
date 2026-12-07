@@ -1,4 +1,5 @@
 import { makeExpenseUpdateRequest } from './expenseUpdateRequest';
+import { validateExpenseItems } from '@/features/expense/shared/expenseItemValidation';
 
 const foreignInput = {
   name: ' 편의점 음료수 ',
@@ -56,4 +57,52 @@ it('원화 지출이면 출처가 있어도 출처 필드 키를 넣지 않는�
   expect(request.exchangeRateSource).toBe('MANUAL');
   expect(request).not.toHaveProperty('exchangeRateProvider');
   expect(request).not.toHaveProperty('exchangeRateBaseDate');
+});
+
+it('품목별 지출이면 품목 입력으로 items를 만든다', () => {
+  const { participantIds: _, ...common } = foreignInput;
+  const items = [
+    {
+      id: '701',
+      name: '맥주',
+      amount: '20',
+      discount: '2',
+      participantIds: ['201', '202'],
+    },
+    {
+      id: '702',
+      name: '기타',
+      amount: '10',
+      discount: '',
+      participantIds: ['201'],
+    },
+  ];
+  const request = makeExpenseUpdateRequest({
+    ...common,
+    paidAmount: 2500n,
+    discountAmount: 300n,
+    splitType: 'BY_ITEM',
+    itemResult: validateExpenseItems(items, 'USD', 2500n, 300n),
+    rateOrigin: null,
+  });
+  expect(request).toMatchObject({
+    splitType: 'BY_ITEM',
+    amount: '25.00',
+    discountAmount: '3.00',
+    items: [
+      {
+        name: '맥주',
+        amount: '20.00',
+        discountAmount: '2.00',
+        tripMemberIds: ['201', '202'],
+      },
+      {
+        name: '기타',
+        amount: '10.00',
+        discountAmount: '0.00',
+        tripMemberIds: ['201'],
+      },
+    ],
+  });
+  expect(request).not.toHaveProperty('tripMemberIds');
 });
