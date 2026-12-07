@@ -501,16 +501,16 @@ function ExpenseEditContent({
     const request = isByItem
       ? itemResult
         ? makeExpenseUpdateRequest({
-          ...common,
-          splitType: 'BY_ITEM',
-          itemResult,
-        })
+            ...common,
+            splitType: 'BY_ITEM',
+            itemResult,
+          })
         : null
       : makeExpenseUpdateRequest({
-        ...common,
-        splitType: 'EQUAL',
-        participantIds: selectedParticipants,
-      });
+          ...common,
+          splitType: 'EQUAL',
+          participantIds: selectedParticipants,
+        });
     if (!request) return;
     setReviewRequest(request);
     router.push({
