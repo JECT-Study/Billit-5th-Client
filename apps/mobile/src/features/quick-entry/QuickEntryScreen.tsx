@@ -56,12 +56,17 @@ export function QuickEntryScreen() {
         },
       });
     },
-    () => showToast(RECEIPT_RECOGNITION_FAILURE_MESSAGE),
+    handleRecognitionError,
   );
   const scan = useReceiptScan(
     (image) => recognition.recognize({ image, mode: 'auto' }),
     showToast,
   );
+
+  function handleRecognitionError() {
+    scan.handleOpen();
+    showToast(RECEIPT_RECOGNITION_FAILURE_MESSAGE);
+  }
 
   const {
     hasNextPage,
@@ -184,7 +189,22 @@ export function QuickEntryScreen() {
           />
         )}
       </View>
-      <ReceiptScanDialog {...scan.scanDialog} />
+      <ReceiptScanDialog
+        {...scan.scanDialog}
+        onClose={() => {
+          scan.scanDialog.onClose();
+          setToastSequence(0);
+        }}
+        overlay={
+          scan.scanDialog.visible && toastSequence > 0 ? (
+            <Toast
+              key={toastSequence}
+              message={toast}
+              onDismiss={() => setToastSequence(0)}
+            />
+          ) : null
+        }
+      />
       <ReceiptPermissionDialog {...scan.permissionDialog} />
       {recognition.isPending ? (
         <View
@@ -198,7 +218,7 @@ export function QuickEntryScreen() {
           </Text>
         </View>
       ) : null}
-      {toastSequence > 0 ? (
+      {!scan.scanDialog.visible && toastSequence > 0 ? (
         <Toast
           key={toastSequence}
           message={toast}
