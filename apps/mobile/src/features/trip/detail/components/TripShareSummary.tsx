@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import CoinBagSvg from '@/assets/images/trip/share-summary-coin-bag.svg';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 import {
-  LEFT_PARTICIPANT_LABEL,
+  formatParticipantNickname,
   sortTripParticipants,
 } from '@/features/trip/detail/tripDetailDisplay';
 import { formatKrw } from '@/features/trip/list/tripListDisplay';
@@ -82,8 +82,6 @@ type TripShareSummaryRowProps = {
 };
 
 function TripShareSummaryRow({ participant }: TripShareSummaryRowProps) {
-  const isLeft = participant.participantStatus === 'LEFT';
-
   return (
     <View className="flex-row items-center justify-between py-6">
       <View className="mr-12 flex-1 flex-row items-center gap-8">
@@ -97,13 +95,8 @@ function TripShareSummaryRow({ participant }: TripShareSummaryRowProps) {
           numberOfLines={1}
           className="text-label-1 shrink font-semibold text-sky-100"
         >
-          {participant.tripNickname}
+          {formatParticipantNickname(participant)}
         </Text>
-        {isLeft ? (
-          <Text className="text-caption-2 text-gray-5 font-medium">
-            {LEFT_PARTICIPANT_LABEL}
-          </Text>
-        ) : null}
       </View>
       <Text className="text-label-1 font-semibold text-black">
         {formatKrw(participant.shareAmountKrw)}

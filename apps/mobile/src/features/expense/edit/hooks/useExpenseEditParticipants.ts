@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
+import { formatParticipantNickname } from '@/features/trip/detail/tripDetailDisplay';
 import type { Participant, TripDetail } from '@/features/trip/tripDetailSchema';
 
 // TODO(EXP-FORM): expense/shared 컴포넌트로 등록 폼과 공통화
@@ -27,7 +28,14 @@ export function useExpenseEditParticipants(
       p.participantStatus === 'GUEST' ||
       initialParticipantIds.includes(p.tripMemberId),
   );
-  const selectedPayer = participants.find((p) => p.tripMemberId === payerId);
+  // 원래 결제자는 나갔거나 탈퇴했어도 그대로 두거나 되돌릴 수 있게 결제자 후보에 남긴다.
+  const payerOptions = trip.participants.filter(
+    (p) =>
+      p.participantStatus === 'MEMBER' ||
+      p.participantStatus === 'GUEST' ||
+      p.tripMemberId === initialPayerId,
+  );
+  const selectedPayer = payerOptions.find((p) => p.tripMemberId === payerId);
 
   function handleOpenParticipants() {
     setPendingParticipants(selectedParticipants);
@@ -53,11 +61,12 @@ export function useExpenseEditParticipants(
     setIsPayerSheetOpen(false);
   }
   function participantName(participant: Participant) {
-    return `${participant.tripNickname}${participant.memberId && participant.memberId === currentMemberId ? ' (나)' : ''}`;
+    return `${formatParticipantNickname(participant)}${participant.memberId && participant.memberId === currentMemberId ? ' (나)' : ''}`;
   }
   return {
     currentMemberId,
     participants,
+    payerOptions,
     selectedParticipants,
     pendingParticipants,
     payerId,

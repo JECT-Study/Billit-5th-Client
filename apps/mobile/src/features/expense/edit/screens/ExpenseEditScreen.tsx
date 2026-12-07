@@ -240,6 +240,7 @@ function ExpenseEditContent({
   const {
     currentMemberId,
     participants,
+    payerOptions,
     selectedParticipants,
     pendingParticipants,
     payerId,
@@ -332,6 +333,7 @@ function ExpenseEditContent({
       participants,
       participantIds: selectedParticipants,
       payerId,
+      originalPayerId: initial.payerId,
       isRateFetching: isReferenceFetching,
     });
   const amountFormatMessage =
@@ -708,7 +710,7 @@ function ExpenseEditContent({
       <ExpenseParticipantSheet
         visible={isPayerSheetOpen}
         mode="payer"
-        participants={participants}
+        participants={payerOptions}
         selectedIds={pendingPayerId ? [pendingPayerId] : []}
         getName={participantName}
         onSelect={handleSelectPayer}

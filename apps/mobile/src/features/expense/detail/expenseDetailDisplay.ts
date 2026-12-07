@@ -3,6 +3,7 @@ import { formatMoneyInput } from '@/features/expense/shared/moneyInput';
 import type { ExpenseDetail } from '@/features/expense/expenseSchema';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 import { CURRENCY_SYMBOLS, type Currency } from '@/shared/currency';
+import { formatParticipantNickname } from '@/features/trip/detail/tripDetailDisplay';
 
 function trimZeroFraction(amount: string) {
   return amount.endsWith('.00') ? amount.slice(0, -3) : amount;
@@ -30,7 +31,7 @@ export function formatExpenseMemberName(
   if (!participant) return UNKNOWN_PARTICIPANT_NAME;
   const isMe =
     participant.memberId !== null && participant.memberId === currentMemberId;
-  return `${participant.tripNickname}${isMe ? ' (나)' : ''}`;
+  return `${formatParticipantNickname(participant)}${isMe ? ' (나)' : ''}`;
 }
 
 const EXCHANGE_RATE_PROVIDER_LABELS: Record<string, string> = {
