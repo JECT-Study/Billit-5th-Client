@@ -1,4 +1,8 @@
-export { ExpenseCreateScreen } from './creation/screens/ExpenseCreateScreen';
+export {
+  ExpenseCreateScreen,
+  ExpenseCreateFormStepScreen,
+  ExpenseCreateReviewStepScreen,
+} from './creation/screens/ExpenseCreateScreen';
 export { ExpenseDetailScreen } from './detail/screens/ExpenseDetailScreen';
 export {
   ExpenseEditFormStepScreen,

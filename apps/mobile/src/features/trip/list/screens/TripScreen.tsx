@@ -212,6 +212,44 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1">
       <GradientBackground />
       <TripHomeHeader onPressNotification={handlePressNotification} />
+      <View
+        className="bg-surface-default px-24 pb-8 pt-4"
+        style={{ elevation: 1, zIndex: 1 }}
+      >
+        {ongoingTrips.length > 0 ? (
+          <>
+            <TripCardStack
+              trips={ongoingTrips}
+              activeIndex={activeOngoingTripIndex}
+              onChangeIndex={handleChangeCardIndex}
+              onPressTrip={handlePressTrip}
+            />
+            <View className="mt-4 flex-row items-center justify-center gap-6">
+              {ongoingTrips.map((trip, index) => (
+                <View
+                  key={trip.tripId}
+                  className={`rounded-100 h-6 w-6 ${
+                    index === activeOngoingTripIndex ? 'bg-black' : 'bg-gray-4'
+                  }`}
+                />
+              ))}
+            </View>
+          </>
+        ) : (
+          // 진행중인 여행이 없을 때 상단 생성 CTA를 보여준다.
+          <View className="mt-32 gap-10">
+            <Text className="text-caption-1 text-gray-4 text-center font-semibold">
+              아직 진행 중인 여행이 없어요.
+            </Text>
+            <Button label="새 여행방 만들기" onPress={handlePressCreateTrip} />
+          </View>
+        )}
+
+        <View className={ongoingTrips.length > 0 ? 'mt-32' : 'mt-36'}>
+          <TripFilterTabs value={filter} onChange={handleChangeFilter} />
+        </View>
+      </View>
+
       <ScrollView
         className="bg-surface-default flex-1"
         contentContainerClassName="pb-[120px]"
@@ -229,52 +267,7 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
         removeClippedSubviews={false}
         scrollEventThrottle={100}
         showsVerticalScrollIndicator={false}
-        stickyHeaderIndices={[0]}
       >
-        <View
-          collapsable={false}
-          className="bg-surface-default px-24 pb-8 pt-4"
-          style={{ elevation: 1, zIndex: 1 }}
-        >
-          {ongoingTrips.length > 0 ? (
-            <>
-              <TripCardStack
-                trips={ongoingTrips}
-                activeIndex={activeOngoingTripIndex}
-                onChangeIndex={handleChangeCardIndex}
-                onPressTrip={handlePressTrip}
-              />
-              <View className="mt-4 flex-row items-center justify-center gap-6">
-                {ongoingTrips.map((trip, index) => (
-                  <View
-                    key={trip.tripId}
-                    className={`rounded-100 h-6 w-6 ${
-                      index === activeOngoingTripIndex
-                        ? 'bg-black'
-                        : 'bg-gray-4'
-                    }`}
-                  />
-                ))}
-              </View>
-            </>
-          ) : (
-            // 진행중인 여행이 없을 때 상단 생성 CTA를 보여준다.
-            <View className="mt-32 gap-10">
-              <Text className="text-caption-1 text-gray-4 text-center font-semibold">
-                아직 진행 중인 여행이 없어요.
-              </Text>
-              <Button
-                label="새 여행방 만들기"
-                onPress={handlePressCreateTrip}
-              />
-            </View>
-          )}
-
-          <View className={ongoingTrips.length > 0 ? 'mt-32' : 'mt-36'}>
-            <TripFilterTabs value={filter} onChange={handleChangeFilter} />
-          </View>
-        </View>
-
         <View className="gap-2 px-24 pt-8">
           {trips.map((trip) => (
             <TripListItem

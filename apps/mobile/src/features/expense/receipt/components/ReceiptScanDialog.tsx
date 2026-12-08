@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   InteractionManager,
   Modal,
@@ -22,6 +22,7 @@ type ReceiptScanDialogProps = {
   visible: boolean;
   onClose: () => void;
   onSelect: (source: ReceiptImageSource) => void;
+  overlay?: ReactNode;
 };
 
 // iOS는 팝업이 닫히는 중에 카메라를 열면 열리지 않으므로 닫힌 뒤(onDismiss)에 넘긴다
@@ -29,6 +30,7 @@ export function ReceiptScanDialog({
   visible,
   onClose,
   onSelect,
+  overlay,
 }: ReceiptScanDialogProps) {
   const [selected, setSelected] = useState<ReceiptImageSource | null>(null);
   const pendingSource = useRef<ReceiptImageSource | null>(null);
@@ -122,6 +124,7 @@ export function ReceiptScanDialog({
           })}
         </View>
       </View>
+      {overlay}
     </Modal>
   );
 }

@@ -278,7 +278,7 @@ export function TripCreateScreen() {
               hint={step === 0 ? '한글, 영문, 숫자 1~15자' : undefined}
               errorMessage={nameErrorMessage}
               hasError={step === 0 && isRequiredErrorShown}
-              autoFocus
+              autoFocus={step === 0}
             />
           ) : null}
         </ScrollView>
