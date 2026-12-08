@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Keyboard, Platform, View } from 'react-native';
 
 import { getTripDateRangeError } from '@/features/trip/shared/tripCreationSchema';
 import { DatePicker } from '@/shared/ui/DatePicker';
@@ -35,6 +35,7 @@ export function TripDateRangeField({
   const errorMessage = getTripDateRangeError(startDate, endDate);
 
   function openDatePicker(target: DateTarget) {
+    Keyboard.dismiss();
     const currentDate = target === 'startDate' ? startDate : endDate;
     if (Platform.OS === 'ios' && !currentDate) {
       const today = getTodayDateString();
