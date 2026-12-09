@@ -34,9 +34,11 @@ export function useExpenseExchangeRate(
   const query = useReferenceExchangeRate(currency, paidDate, isEnabled);
   const defaultRate = useDefaultExchangeRateQuery(tripId, params);
   const entered = getEffectiveManualRate(manualRate, context);
+  // 내 환율을 확인하지 못했으면 고시 환율로 대신하지 않고 직접 입력하게 한다.
+  const isReferenceUsable =
+    isEnabled && !defaultRate.data && !defaultRate.isError;
   const referenceRate =
-    isEnabled &&
-    !defaultRate.data &&
+    isReferenceUsable &&
     !hasChangedReferenceExchangeRate(entered, query.data?.rate)
       ? (query.data ?? null)
       : null;
@@ -62,11 +64,10 @@ export function useExpenseExchangeRate(
       referenceRate && referenceRate.baseDate !== paidDate
         ? PREVIOUS_REFERENCE_RATE_NOTICE
         : undefined,
-    isError: isEnabled && query.isError && !defaultRate.data,
-    isFetching: isEnabled && query.isFetching && !defaultRate.data,
+    isError: (isReferenceUsable && query.isError) || defaultRate.isError,
+    isFetching: isReferenceUsable && query.isFetching,
     isRateFetching:
-      (isEnabled && query.isFetching && !defaultRate.data) ||
-      defaultRate.isFetching,
+      (isReferenceUsable && query.isFetching) || defaultRate.isFetching,
     onChangeExchangeRate,
     selectPersonalRate,
   };

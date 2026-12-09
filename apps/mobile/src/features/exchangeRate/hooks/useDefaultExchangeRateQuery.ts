@@ -79,5 +79,9 @@ export function useDefaultExchangeRateQuery(
         })
       : null;
 
-  return { data, isFetching: personalCurrency !== null && query.isFetching };
+  return {
+    data,
+    isFetching: personalCurrency !== null && query.isFetching,
+    isError: personalCurrency !== null && query.isError,
+  };
 }

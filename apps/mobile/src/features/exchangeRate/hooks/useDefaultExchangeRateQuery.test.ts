@@ -171,3 +171,29 @@ it('결제일만 바뀌면 처음 적용한 기본 환율을 유지한다', () =
   );
   expect(result.data?.rate).toBe('9.05');
 });
+
+it('내 환율 조회에 실패하면 기본 환율 없이 실패 상태를 알린다', () => {
+  jest.mocked(useQuery).mockReturnValue({
+    data: undefined,
+    isFetching: false,
+    isError: true,
+  } as never);
+  const result = useDefaultExchangeRateQuery('trip-1', mockPinned(baseParams));
+
+  expect(result.data).toBeNull();
+  expect(result.isError).toBe(true);
+});
+
+it('내 환율을 쓸 수 없는 지출이면 조회 실패로 보지 않는다', () => {
+  jest.mocked(useQuery).mockReturnValue({
+    data: undefined,
+    isFetching: false,
+    isError: true,
+  } as never);
+  const result = useDefaultExchangeRateQuery(
+    'trip-1',
+    mockPinned({ ...baseParams, exchangeMethod: 'CARD' }),
+  );
+
+  expect(result.isError).toBe(false);
+});
