@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/react-native';
 
-import { initSentry } from '@/lib/sentry';
+import { initSentry, scrubBreadcrumb } from '@/lib/sentry';
 import { getTelemetryEnvironment } from '@/lib/telemetry';
 
 jest.mock('@sentry/react-native', () => ({ init: jest.fn() }));
@@ -31,6 +31,7 @@ describe('initSentry', () => {
         sendDefaultPii: false,
         attachScreenshot: false,
         attachViewHierarchy: false,
+        beforeBreadcrumb: scrubBreadcrumb,
       }),
     );
   });
@@ -57,5 +58,45 @@ describe('initSentry', () => {
     initSentry();
 
     expect(Sentry.init).not.toHaveBeenCalled();
+  });
+});
+
+describe('scrubBreadcrumb', () => {
+  it('HTTP 요청 기록의 URL에서 쿼리와 해시를 지운다', () => {
+    const breadcrumb = {
+      category: 'xhr',
+      data: {
+        method: 'GET',
+        url: 'https://api.billit.kr/trips/invitations?code=ABC123#top',
+        status_code: 200,
+      },
+    };
+
+    expect(scrubBreadcrumb(breadcrumb)).toEqual({
+      category: 'xhr',
+      data: {
+        method: 'GET',
+        url: 'https://api.billit.kr/trips/invitations',
+        status_code: 200,
+      },
+    });
+  });
+
+  it('fetch 요청 기록도 같은 방식으로 지운다', () => {
+    const scrubbed = scrubBreadcrumb({
+      category: 'fetch',
+      data: { url: '/exchange-rates?currency=USD&paidDate=2026-12-10' },
+    });
+
+    expect(scrubbed.data?.url).toBe('/exchange-rates');
+  });
+
+  it('HTTP 요청이 아닌 기록은 그대로 둔다', () => {
+    const breadcrumb = {
+      category: 'navigation',
+      data: { url: '/trips?tab=past' },
+    };
+
+    expect(scrubBreadcrumb(breadcrumb)).toBe(breadcrumb);
   });
 });
