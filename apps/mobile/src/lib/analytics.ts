@@ -1,0 +1,102 @@
+import {
+  getAnalytics,
+  logEvent,
+  logScreenView,
+  setAnalyticsCollectionEnabled,
+} from '@react-native-firebase/analytics';
+import { useSegments } from 'expo-router';
+import { useEffect } from 'react';
+
+import { getTelemetryEnvironment } from '@/lib/telemetry';
+
+type LoginMethod = 'google' | 'kakao' | 'apple';
+export type ExpenseEntryMethod = 'manual' | 'receipt' | 'quick';
+export type ExpenseSplitMethod = 'equal' | 'itemized';
+export type ExpenseErrorType = 'network' | 'validation' | 'server' | 'unknown';
+type PaymentMethod = 'cash' | 'card' | 'travel_card';
+type SettlementType = string;
+type ShareMethod = string;
+
+export type AnalyticsEvents = {
+  sign_up: { method?: LoginMethod };
+  create_trip: { participant_count: number };
+  join_trip: { join_method: 'invite_code' };
+  confirm_trip: { participant_count: number };
+  start_expense: { entry_method: ExpenseEntryMethod };
+  complete_expense: {
+    entry_method: ExpenseEntryMethod;
+    split_method: ExpenseSplitMethod;
+    elapsed_sec: number;
+  };
+  fail_expense: {
+    entry_method: ExpenseEntryMethod;
+    error_type: ExpenseErrorType;
+  };
+  complete_ocr: { elapsed_sec: number };
+  change_exchange_rate: { payment_method: PaymentMethod };
+  start_settlement: { settlement_type: SettlementType };
+  view_settlement_preview: { expense_count: number };
+  confirm_settlement: { settlement_type: SettlementType; elapsed_sec: number };
+  view_settlement_result: { settlement_type: SettlementType };
+  share_settlement_result: { share_method: ShareMethod };
+  confirm_receipt_payment: { settlement_type: SettlementType };
+  complete_settlement: { settlement_type: SettlementType; elapsed_sec: number };
+};
+
+type TrackEventArgs<Name extends keyof AnalyticsEvents> =
+  AnalyticsEvents[Name] extends undefined
+    ? [name: Name]
+    : [name: Name, params: AnalyticsEvents[Name]];
+
+function isAnalyticsEnabled() {
+  return getTelemetryEnvironment() !== null;
+}
+
+export function initAnalytics() {
+  if (!isAnalyticsEnabled()) return;
+
+  setAnalyticsCollectionEnabled(getAnalytics(), true).catch(
+    (error: unknown) => {
+      console.warn('분석 수집을 켜지 못했습니다.', error);
+    },
+  );
+}
+
+export function trackEvent<Name extends keyof AnalyticsEvents>(
+  ...[name, params]: TrackEventArgs<Name>
+) {
+  if (!isAnalyticsEnabled()) return;
+
+  logEvent(getAnalytics(), name as string, params);
+}
+
+export function toElapsedSec(startedAt: number) {
+  return Math.round((Date.now() - startedAt) / 1000);
+}
+
+export function toScreenName(segments: readonly string[]) {
+  const path = segments
+    .filter((segment) => !(segment.startsWith('(') && segment.endsWith(')')))
+    .join('/');
+
+  return `/${path}`;
+}
+
+export function trackScreenView(screenName: string) {
+  if (!isAnalyticsEnabled()) return;
+
+  logScreenView(getAnalytics(), {
+    screen_name: screenName,
+    screen_class: screenName,
+  }).catch((error: unknown) => {
+    console.warn('화면 기록을 보내지 못했습니다.', error);
+  });
+}
+
+export function useScreenTracking() {
+  const screenName = toScreenName(useSegments());
+
+  useEffect(() => {
+    trackScreenView(screenName);
+  }, [screenName]);
+}

@@ -7,6 +7,7 @@ import { useFonts } from 'expo-font';
 import { router, Stack, usePathname, useSegments } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
+import { initAnalytics, useScreenTracking } from '@/lib/analytics';
 import { apiClient } from '@/lib/api';
 import { usePreviewUpdate } from '@/lib/previewUpdate';
 import { connectQueryFocusToAppState, queryClient } from '@/lib/queryClient';
@@ -16,6 +17,7 @@ import { onSessionExpired } from '@/features/auth/services/sessionEvents';
 import { attachTokenRefresh } from '@/features/auth/services/tokenRefresh';
 
 initSentry();
+initAnalytics();
 
 // 회원 API가 401이면 토큰을 갱신하고 다시 보낸다
 attachTokenRefresh(apiClient);
@@ -38,6 +40,7 @@ function RootLayout() {
   });
 
   usePreviewUpdate();
+  useScreenTracking();
 
   const pathname = usePathname();
   const segments = useSegments();

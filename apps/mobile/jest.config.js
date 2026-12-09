@@ -4,6 +4,8 @@ module.exports = {
   testMatch: ['**/*.test.ts', '**/*.test.tsx'],
   moduleNameMapper: {
     '\\.svg$': '<rootDir>/jest/svgMock.js',
+    '^@react-native-firebase/analytics$':
+      '<rootDir>/jest/firebaseAnalyticsMock.js',
     // jest-expo의 react-native 조건 대신 Node 테스트용 MSW 진입점을 사용한다.
     '^msw/node$': '<rootDir>/node_modules/msw/lib/node/index.js',
   },

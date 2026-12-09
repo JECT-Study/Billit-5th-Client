@@ -34,6 +34,10 @@ import { useExpenseItems } from '@/features/expense/shared/hooks/useExpenseItems
 import { getExpenseFormErrors } from '@/features/expense/shared/expenseFormErrors';
 import { validateExpenseItems } from '@/features/expense/shared/expenseItemValidation';
 import { ExpenseParticipantSheet } from '@/features/expense/creation/components/ExpenseParticipantSheet';
+import {
+  markReceiptApplied,
+  startExpenseTracking,
+} from '@/features/expense/creation/expenseTracking';
 import { ExpenseInput } from '@/features/expense/shared/components/ExpenseFormFields';
 import {
   CURRENCY_CODES,
@@ -288,6 +292,7 @@ export function ExpenseCreateScreen({
   }
 
   function applyReceipt({ values, splitType, items }: RecognizedExpense) {
+    markReceiptApplied();
     setSplitType(splitType);
     handleChangeName(values.name ?? '');
     setPaidDate(values.paidDate ?? toDateString(new Date()));
@@ -297,6 +302,13 @@ export function ExpenseCreateScreen({
     handleReplaceItems(toReceiptItems(items, randomUUID));
     showToast('영수증 내용을 불러왔어요. 확인 후 수정해주세요.');
   }
+
+  useEffect(() => {
+    startExpenseTracking(
+      initialReceiptResult ? 'quick' : initialReceiptUri ? 'receipt' : 'manual',
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const initialResultApplied = useRef(false);
   useEffect(() => {
