@@ -45,6 +45,18 @@ const photosPermission =
 const savePhotosPermission =
   '정산 결과 이미지를 사진 앨범에 저장하기 위해 접근합니다.';
 
+const APP_FUNCTIONALITY = 'NSPrivacyCollectedDataTypePurposeAppFunctionality';
+const ANALYTICS = 'NSPrivacyCollectedDataTypePurposeAnalytics';
+
+function collectedData(type: string, linked: boolean, purposes: string[]) {
+  return {
+    NSPrivacyCollectedDataType: type,
+    NSPrivacyCollectedDataTypeLinked: linked,
+    NSPrivacyCollectedDataTypeTracking: false,
+    NSPrivacyCollectedDataTypePurposes: purposes,
+  };
+}
+
 const config: ExpoConfig = {
   name: 'Billit',
   slug: 'billit',
@@ -62,6 +74,53 @@ const config: ExpoConfig = {
     appleTeamId: '47PCQDM827',
     usesAppleSignIn: true,
     googleServicesFile: `./firebase/${appEnv}/GoogleService-Info.plist`,
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyTrackingDomains: [],
+      NSPrivacyAccessedAPITypes: [
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults',
+          NSPrivacyAccessedAPITypeReasons: ['CA92.1', 'C56D.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType:
+            'NSPrivacyAccessedAPICategorySystemBootTime',
+          NSPrivacyAccessedAPITypeReasons: ['35F9.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp',
+          NSPrivacyAccessedAPITypeReasons: ['C617.1'],
+        },
+      ],
+      NSPrivacyCollectedDataTypes: [
+        collectedData('NSPrivacyCollectedDataTypeName', true, [
+          APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypeUserID', true, [
+          APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypePhotosorVideos', true, [
+          APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypeOtherUserContent', true, [
+          APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypeProductInteraction', false, [
+          ANALYTICS,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypeDeviceID', false, [ANALYTICS]),
+        collectedData('NSPrivacyCollectedDataTypeCrashData', false, [
+          APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypePerformanceData', false, [
+          APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypeOtherDiagnosticData', false, [
+          APP_FUNCTIONALITY,
+          ANALYTICS,
+        ]),
+      ],
+    },
   },
   android: {
     package: 'app.billit.mobile',
@@ -140,10 +199,7 @@ const config: ExpoConfig = {
       },
     ],
     '@react-native-firebase/app',
-    [
-      '@react-native-firebase/analytics',
-      { ios: { withoutAdIdSupport: true } },
-    ],
+    ['@react-native-firebase/analytics', { ios: { withoutAdIdSupport: true } }],
     [
       '@sentry/react-native/expo',
       {
