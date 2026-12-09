@@ -61,6 +61,7 @@ const config: ExpoConfig = {
     },
     appleTeamId: '47PCQDM827',
     usesAppleSignIn: true,
+    googleServicesFile: `./firebase/${appEnv}/GoogleService-Info.plist`,
   },
   android: {
     package: 'app.billit.mobile',
@@ -70,6 +71,7 @@ const config: ExpoConfig = {
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    googleServicesFile: `./firebase/${appEnv}/google-services.json`,
     // 사용하지 않는 권한은 라이브러리가 추가해도 최종 매니페스트에서 제거
     blockedPermissions: [
       'android.permission.RECORD_AUDIO',
@@ -77,6 +79,7 @@ const config: ExpoConfig = {
       'android.permission.READ_MEDIA_VIDEO',
       'android.permission.READ_MEDIA_AUDIO',
       'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+      'com.google.android.gms.permission.AD_ID',
     ],
   },
   platforms: ['ios', 'android', 'web'],
@@ -120,7 +123,7 @@ const config: ExpoConfig = {
     [
       'expo-build-properties',
       {
-        ios: { enableSceneSupport: true },
+        ios: { enableSceneSupport: true, useFrameworks: 'dynamic' },
         android: {
           extraMavenRepos: [
             'https://devrepo.kakao.com/nexus/content/groups/public/',
@@ -135,6 +138,11 @@ const config: ExpoConfig = {
         image: './assets/images/splash-icon.png',
         imageWidth: 120,
       },
+    ],
+    '@react-native-firebase/app',
+    [
+      '@react-native-firebase/analytics',
+      { ios: { withoutAdIdSupport: true } },
     ],
     [
       '@sentry/react-native/expo',

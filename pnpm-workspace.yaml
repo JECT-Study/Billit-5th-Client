@@ -8,7 +8,9 @@ overrides:
   '@react-native/metro-config': 0.86.3
 
 allowBuilds:
+  '@firebase/util': false
   '@sentry/cli': true
   msw: false
+  protobufjs: false
   sharp: true
   unrs-resolver: true
