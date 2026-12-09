@@ -31,8 +31,7 @@ describe('useCreateTripMutation', () => {
 
     const options = jest.mocked(useMutation).mock.calls[0]?.[0];
     const onSuccess = options?.onSuccess as
-      | ((trip: unknown, variables: unknown) => Promise<unknown>)
-      | undefined;
+      ((trip: unknown, variables: unknown) => Promise<unknown>) | undefined;
 
     expect(options).toMatchObject({ mutationFn: createTrip, retry: false });
 

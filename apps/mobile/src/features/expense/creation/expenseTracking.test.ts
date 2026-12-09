@@ -57,7 +57,10 @@ describe('expenseTracking', () => {
 
     expect(trackEvent).toHaveBeenLastCalledWith(
       'complete_expense',
-      expect.objectContaining({ entry_method: 'receipt', split_method: 'equal' }),
+      expect.objectContaining({
+        entry_method: 'receipt',
+        split_method: 'equal',
+      }),
     );
   });
 

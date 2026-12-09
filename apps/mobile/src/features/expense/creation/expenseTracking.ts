@@ -25,7 +25,9 @@ export function markReceiptApplied() {
   if (session?.entryMethod === 'manual') session.entryMethod = 'receipt';
 }
 
-export function completeExpenseTracking(splitType: ExpenseRequest['splitType']) {
+export function completeExpenseTracking(
+  splitType: ExpenseRequest['splitType'],
+) {
   if (!session) return;
 
   trackEvent('complete_expense', {
