@@ -1,6 +1,7 @@
 import '@/global.css';
 import '@/shared/ui/cssInterop';
 
+import * as Sentry from '@sentry/react-native';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { router, Stack, usePathname, useSegments } from 'expo-router';
@@ -9,9 +10,12 @@ import { useEffect, useRef, useState } from 'react';
 import { apiClient } from '@/lib/api';
 import { usePreviewUpdate } from '@/lib/previewUpdate';
 import { connectQueryFocusToAppState, queryClient } from '@/lib/queryClient';
+import { initSentry } from '@/lib/sentry';
 
 import { onSessionExpired } from '@/features/auth/services/sessionEvents';
 import { attachTokenRefresh } from '@/features/auth/services/tokenRefresh';
+
+initSentry();
 
 // 회원 API가 401이면 토큰을 갱신하고 다시 보낸다
 attachTokenRefresh(apiClient);
@@ -20,7 +24,7 @@ connectQueryFocusToAppState();
 const isMockApiEnabled =
   __DEV__ && process.env.EXPO_PUBLIC_USE_MOCK_API === 'true';
 
-export default function RootLayout() {
+function RootLayout() {
   const [isFontsLoaded, fontLoadError] = useFonts({
     'SUIT-Thin': require('../../../packages/fonts/SUIT-Thin.otf'),
     'SUIT-ExtraLight': require('../../../packages/fonts/SUIT-ExtraLight.otf'),
@@ -92,3 +96,5 @@ export default function RootLayout() {
     </QueryClientProvider>
   );
 }
+
+export default Sentry.wrap(RootLayout);

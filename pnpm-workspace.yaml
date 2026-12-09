@@ -8,6 +8,7 @@ overrides:
   '@react-native/metro-config': 0.86.3
 
 allowBuilds:
+  '@sentry/cli': true
   msw: false
   sharp: true
   unrs-resolver: true

@@ -2,6 +2,7 @@
 #  - 검사(ci.yml)를 먼저 돌리고, 통과해야 업데이트를 올림(cd.yml과 같은 방식)
 #  - 저장소 변수 EAS_UPDATE_ENABLED가 true일 때만 동작함(개발 서버 도메인이 나오기 전에는 건너뜀)
 #  - runtimeVersion이 fingerprint라 네이티브 설정이 바뀐 커밋의 업데이트는 기존 빌드에 적용되지 않음. 이때는 다시 빌드해야 함
+#  - 업데이트 후 소스맵을 Sentry에 올림. 저장소 secret SENTRY_AUTH_TOKEN이 필요함
 name: eas-update
 
 on:
@@ -81,3 +82,9 @@ jobs:
           --environment preview
           --message "$UPDATE_MESSAGE"
           --non-interactive
+
+      - name: Upload source maps to Sentry
+        working-directory: apps/mobile
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: pnpm exec sentry-expo-upload-sourcemaps dist

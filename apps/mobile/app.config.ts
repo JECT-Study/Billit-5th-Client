@@ -136,6 +136,14 @@ const config: ExpoConfig = {
         imageWidth: 120,
       },
     ],
+    [
+      '@sentry/react-native/expo',
+      {
+        url: 'https://sentry.io/',
+        organization: 'billit-c4',
+        project: 'billit-mobile',
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,
