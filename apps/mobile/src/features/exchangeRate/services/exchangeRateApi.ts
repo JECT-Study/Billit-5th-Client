@@ -1,22 +1,23 @@
 import { apiClient } from '@/lib/api';
 import {
+  exchangeRateListQuerySchema,
+  exchangeRateListResponseSchema,
+  personalRateSchema,
   referenceExchangeRateSchema,
-  manualExchangeRateSchema,
+  type ExchangeRateCurrency,
+  type ExchangeRateInput,
+  type ExchangeRateListQuery,
+  type ExchangeRateListResponse,
+  type PersonalRate,
   type ReferenceExchangeRate,
-  type ManualExchangeRate,
 } from '@/features/exchangeRate/exchangeRateSchema';
-import type { Currency } from '@/shared/currency';
 
-export type ForeignCurrency = Exclude<Currency, 'KRW'>;
-export type ManualExchangeRateRequest = {
-  currency: ForeignCurrency;
-  rate: string;
-  exchangeMethod: 'CASH' | 'TRAVEL_CARD';
-  exchangeDate: string;
-};
+function getExchangeRatesPath(tripId: string) {
+  return `/api/v1/trips/${encodeURIComponent(tripId)}/exchange-rates`;
+}
 
 export async function getReferenceExchangeRate(
-  currency: ForeignCurrency,
+  currency: ExchangeRateCurrency,
   paidDate: string,
 ): Promise<ReferenceExchangeRate> {
   const response = await apiClient.get<{ data: unknown }>(
@@ -29,13 +30,51 @@ export async function getReferenceExchangeRate(
   return rate;
 }
 
-export async function registerManualExchangeRate(
+export async function getExchangeRates(
   tripId: string,
-  request: ManualExchangeRateRequest,
-): Promise<ManualExchangeRate> {
+  query: ExchangeRateListQuery = {},
+): Promise<ExchangeRateListResponse> {
+  const params = exchangeRateListQuerySchema.parse(query);
+  const response = await apiClient.get<unknown>(getExchangeRatesPath(tripId), {
+    params,
+  });
+  return exchangeRateListResponseSchema.parse(response.data);
+}
+
+const ALL_PAGES_SIZE = 100;
+
+export async function getAllExchangeRates(
+  tripId: string,
+  currency: ExchangeRateCurrency,
+): Promise<PersonalRate[]> {
+  const records: PersonalRate[] = [];
+  for (let page = 0; ; page += 1) {
+    const response = await getExchangeRates(tripId, {
+      currency,
+      page,
+      size: ALL_PAGES_SIZE,
+    });
+    records.push(...response.data);
+    if (!response.page.hasNext || response.data.length === 0) return records;
+  }
+}
+
+export async function createExchangeRate(
+  tripId: string,
+  input: ExchangeRateInput,
+): Promise<PersonalRate> {
   const response = await apiClient.post<{ data: unknown }>(
-    `/api/v1/trips/${encodeURIComponent(tripId)}/exchange-rates`,
-    request,
+    getExchangeRatesPath(tripId),
+    input,
   );
-  return manualExchangeRateSchema.parse(response.data.data);
+  return personalRateSchema.parse(response.data.data);
+}
+
+export async function deleteExchangeRate(
+  tripId: string,
+  exchangeRateId: string,
+): Promise<void> {
+  await apiClient.delete(
+    `${getExchangeRatesPath(tripId)}/${encodeURIComponent(exchangeRateId)}`,
+  );
 }

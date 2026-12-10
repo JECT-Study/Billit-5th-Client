@@ -27,7 +27,12 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 
-import { ExpenseExchangeRateField } from '@/features/expense/shared/components/ExpenseExchangeRateField';
+import { ExchangeRateSelectScreen } from '@/features/exchangeRate';
+import type { PersonalRate } from '@/features/exchangeRate/exchangeRateSchema';
+import {
+  ExpenseExchangeRateField,
+  PREVIOUS_REFERENCE_RATE_NOTICE,
+} from '@/features/expense/shared/components/ExpenseExchangeRateField';
 import { ExpenseInput } from '@/features/expense/shared/components/ExpenseFormFields';
 import { ExpenseItemSection } from '@/features/expense/shared/components/ExpenseItemSection';
 import { ExpensePaymentFields } from '@/features/expense/shared/components/ExpensePaymentFields';
@@ -87,6 +92,7 @@ const ITEM_INVALID_MESSAGE = '품목 정보와 금액을 확인해주세요.';
 type ExpenseEditViews = {
   form: ReactNode;
   review: ReactNode;
+  rateSelect: ReactNode;
   isBusy: boolean;
   isSaving: () => boolean;
 };
@@ -96,6 +102,10 @@ const ExpenseEditViewsContext = createContext<ExpenseEditViews | null>(null);
 
 export function ExpenseEditFormStepScreen() {
   return useContext(ExpenseEditViewsContext)?.form ?? null;
+}
+
+export function ExpenseEditRateSelectStepScreen() {
+  return useContext(ExpenseEditViewsContext)?.rateSelect ?? null;
 }
 
 export function ExpenseEditReviewStepScreen() {
@@ -452,7 +462,7 @@ function ExpenseEditContent({
   });
   const rateNotice =
     isRateAuto && rateOrigin && rateOrigin.baseDate !== paidDate
-      ? '결제일 이전의 고시 환율을 적용했어요.'
+      ? PREVIOUS_REFERENCE_RATE_NOTICE
       : undefined;
 
   function showToast(message: string) {
@@ -464,6 +474,19 @@ function ExpenseEditContent({
   }
   function handleChangeExchangeRate(value: string) {
     setManualRate({ context: rateContext, value: unformatMoneyInput(value) });
+  }
+  function handleOpenRateSelect() {
+    router.push({
+      pathname: '/trips/[tripId]/expenses/[expenseId]/edit/rate-select',
+      params: { tripId, expenseId },
+    });
+  }
+  function handleCloseRateSelect() {
+    router.back();
+  }
+  function handleSelectPersonalRate(record: PersonalRate) {
+    setManualRate({ context: rateContext, value: record.rate });
+    router.back();
   }
   function handleRateFocus() {
     isRateFocused.current = true;
@@ -589,6 +612,16 @@ function ExpenseEditContent({
     />
   ) : null;
 
+  const rateSelect =
+    currency !== 'KRW' ? (
+      <ExchangeRateSelectScreen
+        tripId={tripId}
+        currency={currency}
+        onBack={handleCloseRateSelect}
+        onSelect={handleSelectPersonalRate}
+      />
+    ) : null;
+
   const form = (
     <SafeAreaView
       edges={['top', 'left', 'right']}
@@ -705,6 +738,7 @@ function ExpenseEditContent({
               isFetching={isReferenceFetching}
               isError={shouldFetchReference && referenceRate.isError}
               onChangeExchangeRate={handleChangeExchangeRate}
+              onPressMyRate={handleOpenRateSelect}
               onFocusExchangeRate={handleRateFocus}
               onBlurExchangeRate={handleRateBlur}
               rateError={rateError}
@@ -777,6 +811,7 @@ function ExpenseEditContent({
       value={{
         form,
         review,
+        rateSelect,
         isBusy: updateMutation.isBusy,
         isSaving,
       }}

@@ -3,14 +3,10 @@ import {
   createExpense,
   type ExpenseRequest,
 } from '@/features/expense/services/expenseApi';
-import { registerManualExchangeRate } from '@/features/exchangeRate/services/exchangeRateApi';
 import { parseApiError } from '@/lib/apiError';
 
 jest.mock('@/features/expense/services/expenseApi', () => ({
   createExpense: jest.fn(),
-}));
-jest.mock('@/features/exchangeRate/services/exchangeRateApi', () => ({
-  registerManualExchangeRate: jest.fn(),
 }));
 jest.mock('@/lib/apiError', () => ({ parseApiError: jest.fn() }));
 const request: ExpenseRequest = {
@@ -45,14 +41,12 @@ it('두 번 응답이 없으면 지출 저장을 중단하고 같은 키로 다�
     onSaved,
   );
   await expect(submission.submit()).rejects.toThrow('network');
-  expect(registerManualExchangeRate).not.toHaveBeenCalled();
   await submission.submit();
   expect(createExpense).toHaveBeenCalledTimes(3);
   expect(createExpense).toHaveBeenNthCalledWith(1, '123', request, 'same-key');
   expect(createExpense).toHaveBeenNthCalledWith(2, '123', request, 'same-key');
   expect(createExpense).toHaveBeenNthCalledWith(3, '123', request, 'same-key');
   expect(onSaved).toHaveBeenCalledTimes(1);
-  expect(registerManualExchangeRate).not.toHaveBeenCalled();
 });
 
 it('응답이 없으면 같은 키로 자동 재시도한다', async () => {
@@ -72,7 +66,6 @@ it('응답이 없으면 같은 키로 자동 재시도한다', async () => {
   expect(createExpense).toHaveBeenNthCalledWith(1, '123', request, 'same-key');
   expect(createExpense).toHaveBeenNthCalledWith(2, '123', request, 'same-key');
   expect(onSaved).toHaveBeenCalledTimes(1);
-  expect(registerManualExchangeRate).not.toHaveBeenCalled();
 });
 
 it('4xx 응답은 재시도하지 않고 오류를 전달한다', async () => {
@@ -92,7 +85,6 @@ it('4xx 응답은 재시도하지 않고 오류를 전달한다', async () => {
   );
   await expect(submission.submit()).rejects.toBe(rejected);
   expect(createExpense).toHaveBeenCalledTimes(1);
-  expect(registerManualExchangeRate).not.toHaveBeenCalled();
 });
 
 it('자동 재시도에서 4xx를 받으면 오류를 전달한다', async () => {
@@ -120,7 +112,6 @@ it('자동 재시도에서 4xx를 받으면 오류를 전달한다', async () =>
   );
   await expect(submission.submit()).rejects.toBe(rejected);
   expect(createExpense).toHaveBeenCalledTimes(2);
-  expect(registerManualExchangeRate).not.toHaveBeenCalled();
 });
 
 it.each(['CASH', 'TRAVEL_CARD'] as const)(
@@ -138,6 +129,5 @@ it.each(['CASH', 'TRAVEL_CARD'] as const)(
     await submission.submit();
     expect(createExpense).toHaveBeenCalledTimes(1);
     expect(onSaved).toHaveBeenCalledTimes(1);
-    expect(registerManualExchangeRate).not.toHaveBeenCalled();
   },
 );

@@ -26,15 +26,16 @@ export type ExpenseCreationInput = {
     }
 );
 
+export function toPaymentMethod(payment: string): PaymentMethod {
+  if (payment === '카드') return 'CARD';
+  if (payment === '현금') return 'CASH';
+  return 'TRAVEL_CARD';
+}
+
 export function makeExpenseCreationRequest(
   input: ExpenseCreationInput,
 ): ExpenseRequest {
-  const paymentMethod: PaymentMethod =
-    input.payment === '카드'
-      ? 'CARD'
-      : input.payment === '현금'
-        ? 'CASH'
-        : 'TRAVEL_CARD';
+  const paymentMethod = toPaymentMethod(input.payment);
   const rate = decimalString(input.rate);
   const common = {
     name: input.name.trim(),

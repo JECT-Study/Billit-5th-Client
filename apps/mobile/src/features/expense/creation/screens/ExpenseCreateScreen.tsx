@@ -26,6 +26,9 @@ import {
 import { useExpenseExchangeRate } from '@/features/expense/creation/hooks/useExpenseExchangeRate';
 import { useExpenseReview } from '@/features/expense/creation/hooks/useExpenseReview';
 import { ExpenseExchangeRateField } from '@/features/expense/shared/components/ExpenseExchangeRateField';
+import { toPaymentMethod } from '@/features/expense/creation/services/expenseCreationRequest';
+import { ExchangeRateSelectScreen } from '@/features/exchangeRate';
+import type { PersonalRate } from '@/features/exchangeRate/exchangeRateSchema';
 import { useExpenseParticipants } from '@/features/expense/shared/hooks/useExpenseParticipants';
 import { ExpenseReviewScreen } from '@/features/expense/creation/screens/ExpenseReviewScreen';
 import { ExpenseItemSection } from '@/features/expense/shared/components/ExpenseItemSection';
@@ -71,7 +74,11 @@ import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 import { COLORS } from '@/theme/theme.generated';
 
-type ExpenseCreateViews = { form: ReactNode; review: ReactNode };
+type ExpenseCreateViews = {
+  form: ReactNode;
+  review: ReactNode;
+  rateSelect: ReactNode;
+};
 const ExpenseCreateViewsContext = createContext<ExpenseCreateViews | null>(
   null,
 );
@@ -82,6 +89,10 @@ export function ExpenseCreateFormStepScreen() {
 
 export function ExpenseCreateReviewStepScreen() {
   return useContext(ExpenseCreateViewsContext)?.review ?? null;
+}
+
+export function ExpenseCreateRateSelectStepScreen() {
+  return useContext(ExpenseCreateViewsContext)?.rateSelect ?? null;
 }
 
 type ExpenseCreateScreenProps = {
@@ -159,8 +170,34 @@ export function ExpenseCreateScreen({
   );
   const [isCurrencyMenuOpen, setIsCurrencyMenuOpen] = useState(false);
   const currency = selectedCurrency ?? trip?.baseCurrency;
-  const rateField = useExpenseExchangeRate(currency, paidDate);
+  const isPayerMe =
+    selectedPayer?.memberId != null &&
+    selectedPayer.memberId === currentMemberId;
+  const { selectPersonalRate, isRateFetching, ...rateField } =
+    useExpenseExchangeRate(tripId, {
+      currency,
+      paidDate,
+      isPayerMe,
+      exchangeMethod: toPaymentMethod(payment),
+    });
   const { exchangeRate, referenceRate } = rateField;
+
+  function handleOpenRateSelect() {
+    if (!tripId) return;
+    router.push({
+      pathname: '/trips/[tripId]/expenses/new/rate-select',
+      params: { tripId },
+    });
+  }
+
+  function handleCloseRateSelect() {
+    router.back();
+  }
+
+  function handleSelectPersonalRate(record: PersonalRate) {
+    selectPersonalRate(record);
+    router.back();
+  }
 
   function handleSelectCurrency(value: string) {
     if (CURRENCY_CODES.some((code) => code === value)) {
@@ -205,7 +242,7 @@ export function ExpenseCreateScreen({
     participants,
     participantIds: effectiveParticipants,
     payerId: effectivePayerId,
-    isRateFetching: rateField.isFetching,
+    isRateFetching,
   });
   const { paidAmount, discountAmount, rate } = validation;
   const itemResult =
@@ -384,6 +421,16 @@ export function ExpenseCreateScreen({
       />
     ) : null;
 
+  const rateSelectScreen =
+    tripId && currency && currency !== 'KRW' ? (
+      <ExchangeRateSelectScreen
+        tripId={tripId}
+        currency={currency}
+        onBack={handleCloseRateSelect}
+        onSelect={handleSelectPersonalRate}
+      />
+    ) : null;
+
   const formScreen = (
     <SafeAreaView
       edges={['top', 'left', 'right']}
@@ -543,6 +590,7 @@ export function ExpenseCreateScreen({
               tripId={tripId}
               onFocusExchangeRate={handleRateFocus}
               onBlurExchangeRate={handleRateBlur}
+              onPressMyRate={handleOpenRateSelect}
             />
           </View>
           <View className="min-h-30 flex-1" />
@@ -620,7 +668,11 @@ export function ExpenseCreateScreen({
 
   return (
     <ExpenseCreateViewsContext.Provider
-      value={{ form: formScreen, review: reviewScreen }}
+      value={{
+        form: formScreen,
+        review: reviewScreen,
+        rateSelect: rateSelectScreen,
+      }}
     >
       {children}
     </ExpenseCreateViewsContext.Provider>

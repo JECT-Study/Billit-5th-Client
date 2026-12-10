@@ -9,6 +9,7 @@ import {
   failExpenseTracking,
 } from '@/features/expense/creation/expenseTracking';
 import { createExpenseSubmission } from '@/features/expense/creation/services/expenseSubmission';
+import { exchangeRateKeys } from '@/features/exchangeRate/exchangeRateKeys';
 import { tripKeys } from '@/features/trip/tripKeys';
 import { parseApiError } from '@/lib/apiError';
 
@@ -29,6 +30,9 @@ export function useCreateExpenseMutation(
       setIsSaved(true);
       completeExpenseTracking(request.splitType);
       void queryClient.invalidateQueries({ queryKey: tripKeys.all });
+      void queryClient.invalidateQueries({
+        queryKey: exchangeRateKeys.all(tripId),
+      });
     }),
   );
 

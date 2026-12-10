@@ -1,5 +1,8 @@
 import { validateExpenseItems } from '@/features/expense/shared/expenseItemValidation';
-import { makeExpenseCreationRequest } from './expenseCreationRequest';
+import {
+  makeExpenseCreationRequest,
+  toPaymentMethod,
+} from './expenseCreationRequest';
 
 const input = {
   name: ' 식사 ',
@@ -39,6 +42,12 @@ it('다른 사람이 결제한 지출에도 직접 입력한 환율을 적용한
   });
   expect(result.payerTripMemberId).toBe('2');
   expect(result.exchangeRate).toBe('1462.65');
+});
+
+it('화면의 지출수단 문구를 결제 수단 코드로 바꾼다', () => {
+  expect(toPaymentMethod('현금')).toBe('CASH');
+  expect(toPaymentMethod('카드')).toBe('CARD');
+  expect(toPaymentMethod('트래블카드')).toBe('TRAVEL_CARD');
 });
 
 it('자동 환율은 조회한 제공 기관과 기준일을 지출 요청에 그대로 담는다', () => {

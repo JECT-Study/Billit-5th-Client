@@ -16,10 +16,14 @@ type Props = {
   onChangeExchangeRate: (value: string) => void;
   onFocusExchangeRate?: () => void;
   onBlurExchangeRate?: () => void;
+  onPressMyRate?: () => void;
   rateError?: string;
   basisLabel?: string;
   notice?: string;
 };
+
+export const PREVIOUS_REFERENCE_RATE_NOTICE =
+  '결제일 이전의 고시 환율을 적용했어요.';
 
 export function ExpenseExchangeRateField({
   currency,
@@ -31,6 +35,7 @@ export function ExpenseExchangeRateField({
   onChangeExchangeRate: handleChangeExchangeRate,
   onFocusExchangeRate: handleFocusExchangeRate,
   onBlurExchangeRate: handleBlurExchangeRate,
+  onPressMyRate: handlePressMyRate,
   rateError,
   basisLabel,
   notice,
@@ -108,11 +113,11 @@ export function ExpenseExchangeRateField({
         <Text className="text-caption-1 text-secondary">{notice}</Text>
       ) : null}
       {currency && currency !== 'KRW' && tripId ? (
-        // TODO: 내 환율 목록
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ disabled: true }}
-          disabled
+          accessibilityState={{ disabled: !handlePressMyRate }}
+          disabled={!handlePressMyRate}
+          onPress={handlePressMyRate}
           className="rounded-12 border-sky-30 h-[34px] items-center justify-center border"
         >
           <Text className="text-label-1 text-sky-80 font-medium">
