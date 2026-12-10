@@ -13,12 +13,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { InviteCodeDialog } from '@/features/trip/invitation/components/InviteCodeDialog';
+import { TripCardSkeleton } from '@/features/trip/list/components/TripCardSkeleton';
 import { TripCardStack } from '@/features/trip/list/components/TripCardStack';
 import { TripKebabMenu } from '@/features/trip/list/components/TripKebabMenu';
 import { TripEmptyState } from '@/features/trip/list/components/TripEmptyState';
 import { TripFilterTabs } from '@/features/trip/list/components/TripFilterTabs';
 import { TripHomeHeader } from '@/features/trip/list/components/TripHomeHeader';
 import { TripListItem } from '@/features/trip/list/components/TripListItem';
+import { TripListItemSkeleton } from '@/features/trip/list/components/TripListItemSkeleton';
 import { useInviteCodeDialogOnSignup } from '@/features/trip/invitation/hooks/useInviteCodeDialogOnSignup';
 import { useTripListQuery } from '@/features/trip/list/hooks/useTripListQuery';
 import { getTodayIsoDate } from '@/features/trip/list/tripListDisplay';
@@ -34,6 +36,7 @@ import { Text } from '@/shared/ui/Text';
 import { COLORS } from '@/theme/theme.generated';
 
 let nextListSession = 0;
+const LIST_SKELETON_KEYS = ['first', 'second', 'third', 'fourth'] as const;
 
 type Props = { onOpenParticipantSheet: (tripId: string) => void };
 
@@ -97,7 +100,9 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
     Math.max(ongoingTrips.length - 1, 0),
   );
   const isEmpty = !tripListQuery.isPending && trips.length === 0;
-  const isInitialLoading = filter === undefined && tripListQuery.isPending;
+  // 보여줄 데이터가 아직 없을 때만 스켈레톤을 보인다. 새로고침은 기존 목록 위에 스피너만 돈다.
+  const isOngoingPending = ongoingTripListQuery.isPending;
+  const isListPending = tripListQuery.isPending;
 
   function handlePressNotification() {
     // TODO: 알림 화면이 생기면 이동
@@ -169,17 +174,6 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
     }
   }
 
-  if (isInitialLoading) {
-    return (
-      <SafeAreaView edges={['top', 'left', 'right']} className="flex-1">
-        <GradientBackground />
-        <TripHomeHeader onPressNotification={handlePressNotification} />
-        <View className="bg-surface-default flex-1" />
-        {inviteCodeDialog}
-      </SafeAreaView>
-    );
-  }
-
   // 전체 여행 목록이 비었을 때는 기존 첫 여행방 안내
   if (isEmpty && filter === undefined) {
     return (
@@ -216,7 +210,9 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
         className="bg-surface-default px-24 pb-8 pt-4"
         style={{ elevation: 1, zIndex: 1 }}
       >
-        {ongoingTrips.length > 0 ? (
+        {isOngoingPending ? (
+          <TripCardSkeleton />
+        ) : ongoingTrips.length > 0 ? (
           <>
             <TripCardStack
               trips={ongoingTrips}
@@ -245,7 +241,13 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
           </View>
         )}
 
-        <View className={ongoingTrips.length > 0 ? 'mt-[33px]' : 'mt-[38px]'}>
+        <View
+          className={
+            isOngoingPending || ongoingTrips.length > 0
+              ? 'mt-[33px]'
+              : 'mt-[38px]'
+          }
+        >
           <TripFilterTabs value={filter} onChange={handleChangeFilter} />
         </View>
       </View>
@@ -269,14 +271,19 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
         showsVerticalScrollIndicator={false}
       >
         <View className="gap-2 px-24">
-          {trips.map((trip) => (
-            <TripListItem
-              key={trip.tripId}
-              trip={trip}
-              today={today}
-              onPress={handlePressTrip}
-            />
-          ))}
+          {isListPending
+            ? LIST_SKELETON_KEYS.map((key) => (
+                <TripListItemSkeleton key={key} />
+              ))
+            : trips.map((trip) => (
+                <TripListItem
+                  key={trip.tripId}
+                  trip={trip}
+                  today={today}
+                  onPress={handlePressTrip}
+                />
+              ))}
+          {tripListQuery.isFetchingNextPage ? <TripListItemSkeleton /> : null}
         </View>
       </ScrollView>
 
