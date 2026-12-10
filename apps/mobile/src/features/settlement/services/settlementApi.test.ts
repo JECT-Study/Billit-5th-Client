@@ -5,6 +5,8 @@ import {
   cancelPreparation,
   confirmSettlement,
   extendPreparation,
+  getPreparation,
+  getSettlementDetail,
   previewSettlement,
   startPreparation,
 } from './settlementApi';
@@ -29,6 +31,42 @@ const preparation = {
   lockToken: '7c1e5b3a-2d4f-4a6b-9c8e-0f1a2b3c4d5e',
   expiresAt: '2026-11-05T03:10:00Z',
 };
+
+it('저장한 잠금 토큰으로 준비를 복원한다', async () => {
+  const view = {
+    settlementId: '900',
+    status: 'DRAFT',
+    expenseIds: ['101'],
+    settlementMethod: 'KRW_UNIFIED',
+    expiresAt: preparation.expiresAt,
+    createdAt: null,
+  };
+  server.use(
+    http.get(`${base}/900/preparation`, ({ request }) => {
+      expect(request.headers.get('X-Lock-Token')).toBe(preparation.lockToken);
+      return HttpResponse.json({ data: view });
+    }),
+  );
+  await expect(getPreparation('123', preparation)).resolves.toEqual(view);
+});
+
+it('확정 응답을 놓친 뒤 발행된 정산을 조회한다', async () => {
+  const detail = {
+    settlementId: '900',
+    tripId: '123',
+    status: 'IN_PROGRESS',
+    settlementMethod: 'KRW_UNIFIED',
+    expenseCount: 1,
+    createdAt: '2026-11-05T03:04:00Z',
+    totals: [{ currency: 'KRW', amount: '12000.00' }],
+    tripMemberIds: ['11', '12'],
+    transfers: [],
+  };
+  server.use(
+    http.get(`${base}/900`, () => HttpResponse.json({ data: detail })),
+  );
+  await expect(getSettlementDetail('123', '900')).resolves.toEqual(detail);
+});
 
 it.each([
   { selectionMode: 'EXPLICIT' as const, expenseIds: ['101'] },

@@ -8,6 +8,14 @@ export const preparationSchema = z.object({
   lockToken: z.uuid(),
   expiresAt: z.iso.datetime({ offset: true }),
 });
+export const preparationViewSchema = z.object({
+  settlementId: z.string(),
+  status: z.literal('DRAFT'),
+  expenseIds: z.array(z.string()),
+  settlementMethod: z.enum(['KRW_UNIFIED', 'BY_CURRENCY']).nullable(),
+  expiresAt: z.iso.datetime({ offset: true }),
+  createdAt: z.null(),
+});
 export const preparationLockExpirySchema = z.object({
   expiresAt: z.iso.datetime({ offset: true }),
 });
@@ -84,5 +92,6 @@ export const settlementDetailSchema = z.object({
   ),
 });
 export type Preparation = z.infer<typeof preparationSchema>;
+export type PreparationView = z.infer<typeof preparationViewSchema>;
 export type SettlementPreview = z.infer<typeof previewSchema>;
 export type SettlementDetail = z.infer<typeof settlementDetailSchema>;

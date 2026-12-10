@@ -1,6 +1,7 @@
 import { apiClient } from '@/lib/api';
 import {
   preparationSchema,
+  preparationViewSchema,
   preparationLockExpirySchema,
   previewSchema,
   settlementDetailSchema,
@@ -30,6 +31,16 @@ export async function startPreparation(
 ) {
   const response = await apiClient.post<{ data: unknown }>(base(tripId), input);
   return preparationSchema.parse(response.data.data);
+}
+export async function getPreparation(
+  tripId: string,
+  preparation: Preparation,
+) {
+  const response = await apiClient.get<{ data: unknown }>(
+    `${base(tripId, preparation.settlementId)}/preparation`,
+    { headers: headers(preparation.lockToken) },
+  );
+  return preparationViewSchema.parse(response.data.data);
 }
 export async function previewSettlement(
   tripId: string,
@@ -72,6 +83,12 @@ export async function confirmSettlement(
     `${base(tripId, preparation.settlementId)}/confirm`,
     { settlementMethod: method },
     { headers: headers(preparation.lockToken) },
+  );
+  return settlementDetailSchema.parse(response.data.data);
+}
+export async function getSettlementDetail(tripId: string, settlementId: string) {
+  const response = await apiClient.get<{ data: unknown }>(
+    base(tripId, settlementId),
   );
   return settlementDetailSchema.parse(response.data.data);
 }

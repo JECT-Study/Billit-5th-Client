@@ -159,7 +159,10 @@ function TripDetailContent({
   }
 
   function handlePressSettlement() {
-    // TODO: 정산 대상 선택 화면이 생기면 이동
+    router.push({
+      pathname: '/trips/[tripId]/settlements/new',
+      params: { tripId: trip.tripId },
+    });
   }
 
   function handlePressManualExpense() {
