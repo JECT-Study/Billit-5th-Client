@@ -7,6 +7,7 @@ export const expenseKeys = {
   all: [...tripKeys.all, 'expenses'] as const,
   trip: (tripId: string) => [...expenseKeys.all, tripId] as const,
   lists: (tripId: string) => [...expenseKeys.trip(tripId), 'list'] as const,
+  dates: (tripId: string) => [...expenseKeys.trip(tripId), 'dates'] as const,
   list: (tripId: string, dateQuery: ExpenseDateQuery) =>
     [
       ...expenseKeys.lists(tripId),

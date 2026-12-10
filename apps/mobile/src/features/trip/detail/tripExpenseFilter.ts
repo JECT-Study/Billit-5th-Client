@@ -79,15 +79,16 @@ export type ExpenseDateOption = {
 };
 
 export function getExpenseDateOptions(
-  startDate: string,
-  endDate: string,
+  dates: readonly string[],
 ): ExpenseDateOption[] {
   return [
     { value: ALL_EXPENSE_DATE_VALUE, label: ALL_EXPENSE_DATE_LABEL },
-    ...getTripDates(startDate, endDate).map((date) => ({
-      value: date,
-      label: formatTripDate(date),
-    })),
+    ...Array.from(new Set(dates))
+      .sort()
+      .map((date) => ({
+        value: date,
+        label: formatTripDate(date),
+      })),
   ];
 }
 

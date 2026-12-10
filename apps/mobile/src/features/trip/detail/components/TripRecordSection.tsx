@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { ExpenseList, useExpensesQuery } from '@/features/expense';
+import { useExpenseDatesQuery } from '@/features/expense/list/hooks/useExpenseDatesQuery';
 import { TripExpenseFilterBar } from '@/features/trip/detail/components/TripExpenseFilterBar';
 import {
   TripRecordTabs,
@@ -49,8 +50,10 @@ export function TripRecordSection({
     trip.tripId,
     toExpenseDateQuery(expenseFilter),
   );
+  const expenseDatesQuery = useExpenseDatesQuery(trip.tripId);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = expensesQuery;
   useRefetchOnScreenFocus(expensesQuery.refetch);
+  useRefetchOnScreenFocus(expenseDatesQuery.refetch);
   const loadNextPageRef = useRef(() => {});
 
   useEffect(() => {
@@ -161,6 +164,8 @@ export function TripRecordSection({
             filter={expenseFilter}
             startDate={trip.startDate}
             endDate={trip.endDate}
+            expenseDates={expenseDatesQuery.data ?? []}
+            areExpenseDatesLoading={!expenseDatesQuery.data}
             onSelectAll={handleSelectAllDates}
             onSelectDate={handleSelectDate}
             onSelectRange={handleSelectRange}
@@ -173,6 +178,16 @@ export function TripRecordSection({
           />
         )}
       </View>
+      {tab === 'EXPENSE' &&
+      expenseDatesQuery.isError &&
+      !expenseDatesQuery.data ? (
+        <Button
+          label="날짜 불러오기 다시 시도"
+          variant="inline"
+          onPress={() => void expenseDatesQuery.refetch()}
+          className="mt-12"
+        />
+      ) : null}
       {tab === 'EXPENSE' ? renderExpenses() : renderEmpty()}
     </View>
   );

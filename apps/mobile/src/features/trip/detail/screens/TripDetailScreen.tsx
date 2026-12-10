@@ -21,6 +21,7 @@ import {
 import { TripDetailHeading } from '@/features/trip/detail/components/TripDetailHeading';
 import { TripRecordSection } from '@/features/trip/detail/components/TripRecordSection';
 import { TripShareSummary } from '@/features/trip/detail/components/TripShareSummary';
+import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import {
   getTripDetailNotice,
@@ -133,6 +134,7 @@ function TripDetailContent({
   onDismissExpenseToast,
 }: TripDetailContentProps) {
   const insets = useSafeAreaInsets();
+  const currentMemberId = useCurrentMemberId(trip);
   const [scanError, setScanError] = useState<string | null>(null);
   const hasBottomBar = canAddExpense(trip);
   const [scrollEndCount, setScrollEndCount] = useState(0);
@@ -212,7 +214,10 @@ function TripDetailContent({
       >
         <TripDetailHeading trip={trip} />
         <View className="mt-18">
-          <TripShareSummary participants={trip.participants} />
+          <TripShareSummary
+            participants={trip.participants}
+            currentMemberId={currentMemberId}
+          />
         </View>
         <View className="mt-16 flex-1">
           <TripRecordSection trip={trip} scrollEndCount={scrollEndCount} />

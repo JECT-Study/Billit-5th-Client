@@ -21,6 +21,8 @@ type TripExpenseFilterBarProps = {
   filter: TripExpenseFilter;
   startDate: string;
   endDate: string;
+  expenseDates: readonly string[];
+  areExpenseDatesLoading?: boolean;
   onSelectAll: () => void;
   onSelectDate: (date: string) => void;
   onSelectRange: (fromDate: string, toDate: string) => void;
@@ -31,7 +33,8 @@ type TripExpenseFilterBarProps = {
 export function TripExpenseFilterBar({
   filter,
   startDate,
-  endDate,
+  expenseDates,
+  areExpenseDatesLoading = false,
   onSelectAll,
   onSelectDate,
   onSelectRange,
@@ -41,8 +44,8 @@ export function TripExpenseFilterBar({
   const [isDateMenuOpen, setIsDateMenuOpen] = useState(false);
   const [rangeAnchor, setRangeAnchor] = useState<PopoverAnchor | null>(null);
   const dateOptions = useMemo(
-    () => getExpenseDateOptions(startDate, endDate),
-    [startDate, endDate],
+    () => getExpenseDateOptions(expenseDates),
+    [expenseDates],
   );
   const isRangeSelected = filter.type === 'RANGE';
 
@@ -86,6 +89,7 @@ export function TripExpenseFilterBar({
           label={formatExpenseDateLabel(filter)}
           accessibilityLabel="지출 날짜 선택"
           onPress={handlePressDateField}
+          isDisabled={areExpenseDatesLoading}
           isFlexible={false}
         />
         {isDateMenuOpen ? (
