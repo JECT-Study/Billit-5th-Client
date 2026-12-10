@@ -206,7 +206,7 @@ function TripDetailContent({
           paddingBottom:
             insets.bottom + (hasBottomBar ? TRIP_DETAIL_BOTTOM_BAR_HEIGHT : 24),
         }}
-        contentContainerClassName="px-24 pt-14"
+        contentContainerClassName="px-24 pt-18"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         onScroll={handleScroll}
@@ -219,7 +219,7 @@ function TripDetailContent({
             currentMemberId={currentMemberId}
           />
         </View>
-        <View className="mt-16 flex-1">
+        <View className="mt-20 flex-1">
           <TripRecordSection trip={trip} scrollEndCount={scrollEndCount} />
         </View>
       </ScrollView>

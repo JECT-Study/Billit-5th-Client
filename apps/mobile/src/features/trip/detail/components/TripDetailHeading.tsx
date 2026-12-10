@@ -14,11 +14,11 @@ export function TripDetailHeading({ trip }: TripDetailHeadingProps) {
       <Text
         accessibilityRole="header"
         numberOfLines={1}
-        className="text-brand text-heading-1 font-semibold"
+        className="text-brand text-title-3 font-bold"
       >
         {trip.name}
       </Text>
-      <Text className="text-caption-1 mt-2 font-semibold text-black">
+      <Text className="text-caption-1 mt-4 font-semibold text-black">
         {formatTripDateRange(trip.startDate, trip.endDate)}
       </Text>
     </View>
