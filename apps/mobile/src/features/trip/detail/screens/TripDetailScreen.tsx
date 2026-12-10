@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   View,
@@ -18,6 +17,7 @@ import {
   TRIP_DETAIL_BOTTOM_BAR_HEIGHT,
   TripDetailBottomBar,
 } from '@/features/trip/detail/components/TripDetailBottomBar';
+import { TripDetailSkeleton } from '@/features/trip/detail/components/TripDetailSkeleton';
 import { TripDetailHeading } from '@/features/trip/detail/components/TripDetailHeading';
 import { TripRecordSection } from '@/features/trip/detail/components/TripRecordSection';
 import { TripShareSummary } from '@/features/trip/detail/components/TripShareSummary';
@@ -42,7 +42,6 @@ import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus'
 import { SettingFillIcon } from '@/shared/ui/icons';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Toast } from '@/shared/ui/Toast';
-import { COLORS } from '@/theme/theme.generated';
 
 const TITLE = '여행방';
 
@@ -114,9 +113,7 @@ function TripDetailPlaceholder({ notice }: TripDetailPlaceholderProps) {
       {notice ? (
         <Toast message={notice.message} onDismiss={handleDismissNotice} />
       ) : (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={COLORS['action-primary-background']} />
-        </View>
+        <TripDetailSkeleton />
       )}
     </SafeAreaView>
   );
