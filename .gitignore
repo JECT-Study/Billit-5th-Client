@@ -162,6 +162,8 @@ expo-env.d.ts
 .metro-health-check*
 google-services.json
 GoogleService-Info.plist
+!apps/mobile/firebase/*/google-services.json
+!apps/mobile/firebase/*/GoogleService-Info.plist
 
 # macOS
 .DS_Store

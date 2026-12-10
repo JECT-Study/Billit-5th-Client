@@ -16,6 +16,7 @@ import {
   type ReceiptImage,
   type ReceiptSplitType,
 } from '@/features/expense/receipt/services/receiptRecognitionApi';
+import { toElapsedSec, trackEvent } from '@/lib/analytics';
 import { parseApiError } from '@/lib/apiError';
 
 export const RECEIPT_RECOGNITION_FAILURE_MESSAGE = '영수증 인식에 실패했어요';
@@ -55,7 +56,8 @@ export function useReceiptRecognition(
         mode === 'auto' ? 'BY_ITEM' : mode,
       );
     },
-    onSuccess: (recognition, { mode }) => {
+    onMutate: () => ({ startedAt: Date.now() }),
+    onSuccess: (recognition, { mode }, { startedAt }) => {
       const splitType = getReceiptSplitType(recognition.items.length, mode);
       const values = toReceiptFormValues(
         recognition,
@@ -67,6 +69,7 @@ export function useReceiptRecognition(
         onError(RECEIPT_RECOGNITION_FAILURE_MESSAGE);
         return;
       }
+      trackEvent('complete_ocr', { elapsed_sec: toElapsedSec(startedAt) });
       onRecognized({ values, splitType, items });
     },
     onError: (error) => onError(getReceiptRecognitionErrorMessage(error)),

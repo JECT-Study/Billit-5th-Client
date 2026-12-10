@@ -45,6 +45,18 @@ const photosPermission =
 const savePhotosPermission =
   '정산 결과 이미지를 사진 앨범에 저장하기 위해 접근합니다.';
 
+const APP_FUNCTIONALITY = 'NSPrivacyCollectedDataTypePurposeAppFunctionality';
+const ANALYTICS = 'NSPrivacyCollectedDataTypePurposeAnalytics';
+
+function collectedData(type: string, linked: boolean, purposes: string[]) {
+  return {
+    NSPrivacyCollectedDataType: type,
+    NSPrivacyCollectedDataTypeLinked: linked,
+    NSPrivacyCollectedDataTypeTracking: false,
+    NSPrivacyCollectedDataTypePurposes: purposes,
+  };
+}
+
 const config: ExpoConfig = {
   name: 'Billit',
   slug: 'billit',
@@ -61,6 +73,54 @@ const config: ExpoConfig = {
     },
     appleTeamId: '47PCQDM827',
     usesAppleSignIn: true,
+    googleServicesFile: `./firebase/${appEnv}/GoogleService-Info.plist`,
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyTrackingDomains: [],
+      NSPrivacyAccessedAPITypes: [
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults',
+          NSPrivacyAccessedAPITypeReasons: ['CA92.1', 'C56D.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType:
+            'NSPrivacyAccessedAPICategorySystemBootTime',
+          NSPrivacyAccessedAPITypeReasons: ['35F9.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp',
+          NSPrivacyAccessedAPITypeReasons: ['C617.1'],
+        },
+      ],
+      NSPrivacyCollectedDataTypes: [
+        collectedData('NSPrivacyCollectedDataTypeName', true, [
+          APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypeUserID', true, [
+          APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypePhotosorVideos', true, [
+          APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypeOtherUserContent', true, [
+          APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypeProductInteraction', false, [
+          ANALYTICS,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypeDeviceID', false, [ANALYTICS]),
+        collectedData('NSPrivacyCollectedDataTypeCrashData', false, [
+          APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypePerformanceData', false, [
+          APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypeOtherDiagnosticData', false, [
+          APP_FUNCTIONALITY,
+          ANALYTICS,
+        ]),
+      ],
+    },
   },
   android: {
     package: 'app.billit.mobile',
@@ -70,6 +130,7 @@ const config: ExpoConfig = {
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    googleServicesFile: `./firebase/${appEnv}/google-services.json`,
     // 사용하지 않는 권한은 라이브러리가 추가해도 최종 매니페스트에서 제거
     blockedPermissions: [
       'android.permission.RECORD_AUDIO',
@@ -77,6 +138,7 @@ const config: ExpoConfig = {
       'android.permission.READ_MEDIA_VIDEO',
       'android.permission.READ_MEDIA_AUDIO',
       'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+      'com.google.android.gms.permission.AD_ID',
     ],
   },
   platforms: ['ios', 'android', 'web'],
@@ -120,7 +182,7 @@ const config: ExpoConfig = {
     [
       'expo-build-properties',
       {
-        ios: { enableSceneSupport: true },
+        ios: { enableSceneSupport: true, useFrameworks: 'dynamic' },
         android: {
           extraMavenRepos: [
             'https://devrepo.kakao.com/nexus/content/groups/public/',
@@ -134,6 +196,16 @@ const config: ExpoConfig = {
         backgroundColor: '#73CEFF',
         image: './assets/images/splash-icon.png',
         imageWidth: 120,
+      },
+    ],
+    '@react-native-firebase/app',
+    ['@react-native-firebase/analytics', { ios: { withoutAdIdSupport: true } }],
+    [
+      '@sentry/react-native/expo',
+      {
+        url: 'https://sentry.io/',
+        organization: 'billit-c4',
+        project: 'billit-mobile',
       },
     ],
   ],

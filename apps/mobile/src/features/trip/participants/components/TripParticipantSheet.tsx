@@ -11,6 +11,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { trackEvent } from '@/lib/analytics';
+
 import { ParticipantEditor } from '@/features/trip/participants/components/ParticipantEditor';
 import { ParticipantList } from '@/features/trip/participants/components/ParticipantList';
 import { TripInvitationStatus } from '@/features/trip/participants/components/TripInvitationStatus';
@@ -59,7 +61,14 @@ export function TripParticipantSheet({ tripId, onClose }: Props) {
   const confirm = useMutation({
     mutationFn: () => confirmTrip(tripId),
     retry: false,
-    onSuccess: refresh,
+    onSuccess: () => {
+      if (trip) {
+        trackEvent('confirm_trip', {
+          participant_count: trip.registeredMemberCount,
+        });
+      }
+      return refresh();
+    },
   });
   const canManage = canManageTripParticipants(trip);
   const isReadyToOpen = canOpenTrip(trip);

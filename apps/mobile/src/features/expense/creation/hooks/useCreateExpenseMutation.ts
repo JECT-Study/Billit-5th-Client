@@ -4,6 +4,10 @@ import { useCallback, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 
 import type { ExpenseRequest } from '@/features/expense/services/expenseApi';
+import {
+  completeExpenseTracking,
+  failExpenseTracking,
+} from '@/features/expense/creation/expenseTracking';
 import { createExpenseSubmission } from '@/features/expense/creation/services/expenseSubmission';
 import { tripKeys } from '@/features/trip/tripKeys';
 import { parseApiError } from '@/lib/apiError';
@@ -23,6 +27,7 @@ export function useCreateExpenseMutation(
     createExpenseSubmission(tripId, request, key, () => {
       setIsUncertain(false);
       setIsSaved(true);
+      completeExpenseTracking(request.splitType);
       void queryClient.invalidateQueries({ queryKey: tripKeys.all });
     }),
   );
@@ -45,6 +50,7 @@ export function useCreateExpenseMutation(
     try {
       await submission.submit();
     } catch (cause) {
+      failExpenseTracking(cause);
       const apiError = parseApiError(cause);
       const status = apiError?.status;
       if (status && status >= 400 && status < 500) {

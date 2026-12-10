@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCreateTripMutation } from '@/features/trip/creation/hooks/useCreateTripMutation';
 import { tripKeys } from '@/features/trip/tripKeys';
 import { createTrip } from '@/features/trip/services/tripApi';
+import { trackEvent } from '@/lib/analytics';
 
 jest.mock('@tanstack/react-query', () => ({
   useMutation: jest.fn(),
@@ -12,6 +13,8 @@ jest.mock('@tanstack/react-query', () => ({
 jest.mock('@/features/trip/services/tripApi', () => ({
   createTrip: jest.fn(),
 }));
+
+jest.mock('@/lib/analytics', () => ({ trackEvent: jest.fn() }));
 
 describe('useCreateTripMutation', () => {
   const invalidateQueries = jest.fn();
@@ -28,14 +31,20 @@ describe('useCreateTripMutation', () => {
 
     const options = jest.mocked(useMutation).mock.calls[0]?.[0];
     const onSuccess = options?.onSuccess as
-      (() => Promise<unknown>) | undefined;
+      ((trip: unknown, variables: unknown) => Promise<unknown>) | undefined;
 
     expect(options).toMatchObject({ mutationFn: createTrip, retry: false });
 
-    await onSuccess?.();
+    await onSuccess?.(
+      {},
+      { request: { memberCapacity: 4 }, idempotencyKey: 'key' },
+    );
 
     expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: tripKeys.lists(),
+    });
+    expect(trackEvent).toHaveBeenCalledWith('create_trip', {
+      participant_count: 4,
     });
   });
 });
