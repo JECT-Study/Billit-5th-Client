@@ -22,6 +22,7 @@ import { TripDetailHeading } from '@/features/trip/detail/components/TripDetailH
 import { TripRecordSection } from '@/features/trip/detail/components/TripRecordSection';
 import { TripShareSummary } from '@/features/trip/detail/components/TripShareSummary';
 import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
+import { usePrefetchTripExpenses } from '@/features/expense/list/hooks/usePrefetchTripExpenses';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import {
   getTripDetailNotice,
@@ -71,6 +72,7 @@ export function TripDetailScreen({
   onDismissExpenseToast,
 }: TripDetailScreenProps) {
   const tripQuery = useTripQuery(tripId);
+  usePrefetchTripExpenses(tripId);
   const trip = tripQuery.data;
   useRefetchOnScreenFocus(tripQuery.refetch, Boolean(tripId));
   const notice = getTripDetailNotice({

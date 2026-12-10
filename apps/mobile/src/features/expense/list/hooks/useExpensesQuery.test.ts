@@ -9,6 +9,7 @@ import { getExpenses } from '@/features/expense/services/expenseApi';
 
 jest.mock('@tanstack/react-query', () => ({
   useInfiniteQuery: jest.fn(),
+  infiniteQueryOptions: (options: unknown) => options,
 }));
 
 jest.mock('@/features/expense/services/expenseApi', () => ({
