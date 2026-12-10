@@ -5,5 +5,10 @@ export default function SettlementCompleteRoute() {
   function handleGoToTrip() {
     router.dismissTo({ pathname: '/trips/[tripId]', params: { tripId } });
   }
-  return <SettlementCompleteScreen onPressStatement={() => {}} onPressTrip={handleGoToTrip} />;
+  return (
+    <SettlementCompleteScreen
+      onPressStatement={() => {}}
+      onPressTrip={handleGoToTrip}
+    />
+  );
 }

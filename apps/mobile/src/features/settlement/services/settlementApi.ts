@@ -32,10 +32,7 @@ export async function startPreparation(
   const response = await apiClient.post<{ data: unknown }>(base(tripId), input);
   return preparationSchema.parse(response.data.data);
 }
-export async function getPreparation(
-  tripId: string,
-  preparation: Preparation,
-) {
+export async function getPreparation(tripId: string, preparation: Preparation) {
   const response = await apiClient.get<{ data: unknown }>(
     `${base(tripId, preparation.settlementId)}/preparation`,
     { headers: headers(preparation.lockToken) },
@@ -86,7 +83,10 @@ export async function confirmSettlement(
   );
   return settlementDetailSchema.parse(response.data.data);
 }
-export async function getSettlementDetail(tripId: string, settlementId: string) {
+export async function getSettlementDetail(
+  tripId: string,
+  settlementId: string,
+) {
   const response = await apiClient.get<{ data: unknown }>(
     base(tripId, settlementId),
   );

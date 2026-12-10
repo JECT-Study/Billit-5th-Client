@@ -11,12 +11,17 @@ import {
   type TripExpenseFilterAction,
 } from '@/features/trip/detail/tripExpenseFilter';
 
-export function useSettlementSelection(expenses: ExpenseSummary[], initialIds: string[] = []) {
+export function useSettlementSelection(
+  expenses: ExpenseSummary[],
+  initialIds: string[] = [],
+) {
   const [filter, dispatch] = useReducer(
     tripExpenseFilterReducer,
     ALL_EXPENSE_FILTER,
   );
-  const [selection, setSelected] = useState<Set<string>>(() => new Set(initialIds));
+  const [selection, setSelected] = useState<Set<string>>(
+    () => new Set(initialIds),
+  );
   const [isFilterSelection, setFilterSelection] = useState(false);
   const filteredExpenses = filterSettlementExpenses(expenses, filter);
   const validIds = new Set(

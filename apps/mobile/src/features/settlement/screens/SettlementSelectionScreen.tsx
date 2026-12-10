@@ -148,9 +148,9 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
               ? '정산을 시작할 권한이 없어요.'
               : apiError?.status === 404
                 ? '여행을 찾을 수 없어요.'
-          : apiError?.status === null
-            ? '정산 준비 결과를 확인하지 못했어요. 잠시 후 다시 시도해주세요.'
-            : '정산 준비를 시작하지 못했어요. 잠시 후 다시 시도해주세요.',
+                : apiError?.status === null
+                  ? '정산 준비 결과를 확인하지 못했어요. 잠시 후 다시 시도해주세요.'
+                  : '정산 준비를 시작하지 못했어요. 잠시 후 다시 시도해주세요.',
       );
       if (code === 'SETTLEMENT_EXPENSE_UNAVAILABLE')
         void expensesQuery.refetch();

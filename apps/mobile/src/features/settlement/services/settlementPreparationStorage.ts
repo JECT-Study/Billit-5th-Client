@@ -78,7 +78,10 @@ export async function savePreparation(
 
 export function clearSavedPreparation(tripId: string, settlementId?: string) {
   return updateSaved((saved) => {
-    if (!settlementId || saved[tripId]?.preparation.settlementId === settlementId)
+    if (
+      !settlementId ||
+      saved[tripId]?.preparation.settlementId === settlementId
+    )
       delete saved[tripId];
   });
 }

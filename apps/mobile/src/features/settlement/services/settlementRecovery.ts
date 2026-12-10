@@ -1,5 +1,12 @@
-import { getPreparation, getSettlementDetail, type SettlementMethod } from '@/features/settlement/services/settlementApi';
-import type { Preparation, SettlementDetail } from '@/features/settlement/settlementSchema';
+import {
+  getPreparation,
+  getSettlementDetail,
+  type SettlementMethod,
+} from '@/features/settlement/services/settlementApi';
+import type {
+  Preparation,
+  SettlementDetail,
+} from '@/features/settlement/settlementSchema';
 import { parseApiError } from '@/lib/apiError';
 
 type ConfirmationResult =

@@ -80,7 +80,9 @@ export function SettlementMethodScreen({
   onPreview,
   onPreviewReady,
 }: Props) {
-  const [method, setMethod] = useState<SettlementMethod | null>(initialMethod ?? null);
+  const [method, setMethod] = useState<SettlementMethod | null>(
+    initialMethod ?? null,
+  );
   const [isSheetOpen, setSheetOpen] = useState(false);
   const { height } = useWindowDimensions();
   const isReducedMotion = useReducedMotion();

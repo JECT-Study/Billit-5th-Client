@@ -48,8 +48,9 @@ function RootLayout() {
   const [isMockingReady, setMockingReady] = useState(!isMockApiEnabled);
   const isInTabs = segments[0] === '(tabs)';
   // 정산 단계의 안쪽 스택이 스와이프를 처리한다.
-  const isSettlementCreation =
-    /^\/trips\/[^/]+\/settlements\/new(?:\/|$)/.test(pathname);
+  const isSettlementCreation = /^\/trips\/[^/]+\/settlements\/new(?:\/|$)/.test(
+    pathname,
+  );
   const isAuthPath =
     pathname === '/' ||
     pathname === '/login' ||
