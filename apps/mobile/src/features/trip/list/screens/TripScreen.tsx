@@ -224,7 +224,7 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
               onChangeIndex={handleChangeCardIndex}
               onPressTrip={handlePressTrip}
             />
-            <View className="mt-4 flex-row items-center justify-center gap-6">
+            <View className="mt-[3px] flex-row items-center justify-center gap-6">
               {ongoingTrips.map((trip, index) => (
                 <View
                   key={trip.tripId}
@@ -245,7 +245,7 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
           </View>
         )}
 
-        <View className={ongoingTrips.length > 0 ? 'mt-32' : 'mt-36'}>
+        <View className={ongoingTrips.length > 0 ? 'mt-[33px]' : 'mt-[38px]'}>
           <TripFilterTabs value={filter} onChange={handleChangeFilter} />
         </View>
       </View>
@@ -268,7 +268,7 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
         scrollEventThrottle={100}
         showsVerticalScrollIndicator={false}
       >
-        <View className="gap-2 px-24 pt-8">
+        <View className="gap-2 px-24">
           {trips.map((trip) => (
             <TripListItem
               key={trip.tripId}
@@ -290,7 +290,7 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
 
       <View
         pointerEvents="box-none"
-        className="absolute bottom-24 right-24 items-end gap-[3px]"
+        className="absolute bottom-[22px] right-[38px] items-end gap-6"
       >
         {isMenuOpen ? (
           <TripKebabMenu
