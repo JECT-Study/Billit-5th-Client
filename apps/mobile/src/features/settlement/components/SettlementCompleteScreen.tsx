@@ -16,12 +16,14 @@ export function SettlementCompleteScreen({
   onPressStatement,
   onPressTrip,
 }: Props) {
+  const handlePressStatement = onPressStatement;
+  const handlePressTrip = onPressTrip;
   return (
     <SafeAreaView
       edges={['top', 'left', 'right', 'bottom']}
       className="bg-surface-default flex-1"
     >
-      <NavigationHeader title="정산 확정" onPressBack={onPressTrip} />
+      <NavigationHeader title="정산 확정" onPressBack={handlePressTrip} />
       <View className="px-24 pt-32">
         <GradientText
           text="새로운 정산서가 발행되었어요."
@@ -45,13 +47,13 @@ export function SettlementCompleteScreen({
             label="내 정산서 확인하기"
             variant="light"
             size="compact"
-            onPress={onPressStatement}
+            onPress={handlePressStatement}
             className="flex-1"
           />
           <Button
             label="여행방으로 이동"
             size="compact"
-            onPress={onPressTrip}
+            onPress={handlePressTrip}
             className="flex-1"
           />
         </View>
