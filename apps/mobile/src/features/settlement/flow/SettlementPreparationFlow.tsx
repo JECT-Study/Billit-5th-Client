@@ -22,6 +22,7 @@ import {
   type SettlementMethod,
 } from '@/features/settlement/services/settlementApi';
 import { clearSavedPreparation } from '@/features/settlement/services/settlementPreparationStorage';
+import { createSettlementLockRenewal } from '@/features/settlement/services/settlementLockRenewal';
 import { checkSettlementConfirmation } from '@/features/settlement/services/settlementRecovery';
 import type {
   Preparation,
@@ -36,6 +37,7 @@ import { Toast } from '@/shared/ui/Toast';
 type Props = {
   trip: TripDetail;
   preparation: Preparation | null;
+  isRestoredPreparation: boolean;
   initialMethod: SettlementMethod | null;
   onExit: (message?: string, wasCanceled?: boolean) => void;
   onConfirmed: (detail: SettlementDetail) => void;
@@ -70,6 +72,7 @@ export function useSettlementFlow() {
 export function SettlementPreparationFlowProvider({
   trip,
   preparation,
+  isRestoredPreparation,
   initialMethod,
   onExit,
   onConfirmed,
@@ -84,8 +87,6 @@ export function SettlementPreparationFlowProvider({
   const [message, setMessage] = useState<string | null>(null);
   const [isConfirmationUncertain, setConfirmationUncertain] = useState(false);
   const active = useRef(false);
-  const lockExpiry = useRef('');
-  const inFlight = useRef(false);
   const actionInFlight = useRef(false);
   const methodCount = useRef(0);
   const releaseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -150,7 +151,6 @@ export function SettlementPreparationFlowProvider({
     let isMounted = true;
     if (cleanupTimer.current) clearTimeout(cleanupTimer.current);
     active.current = true;
-    lockExpiry.current = preparation.expiresAt;
     previewSettlement(trip.tripId, preparation, initialMethod ?? 'BY_CURRENCY')
       .then((result) => {
         if (isMounted && active.current) setTotals(result.totals);
@@ -177,53 +177,21 @@ export function SettlementPreparationFlowProvider({
 
   useEffect(() => {
     if (!preparation) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let isStopped = false;
-    const schedule = (delay: number) => {
-      if (!isStopped) timer = setTimeout(() => void extend(), delay);
-    };
-    const extend = async () => {
-      if (isStopped || !active.current || inFlight.current) return;
-      if (Date.parse(lockExpiry.current) <= Date.now()) {
-        handleInvalid();
-        return;
-      }
-      if (AppState.currentState !== 'active') return;
-      inFlight.current = true;
-      try {
-        const result = await extendPreparation(trip.tripId, preparation);
-        lockExpiry.current = result.expiresAt;
-        schedule(
-          Math.max(1000, Date.parse(result.expiresAt) - Date.now() - 60000),
-        );
-      } catch (error) {
-        const status = parseApiError(error)?.status;
-        if (status === 403 || status === 404 || status === 409)
-          handleError(error);
-        else
-          schedule(
-            Math.min(
-              10000,
-              Math.max(0, Date.parse(lockExpiry.current) - Date.now()),
-            ),
-          );
-      } finally {
-        inFlight.current = false;
-      }
-    };
-    schedule(
-      Math.max(1000, Date.parse(preparation.expiresAt) - Date.now() - 60000),
-    );
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (timer) clearTimeout(timer);
-      if (state === 'active') void extend();
+    const renewal = createSettlementLockRenewal({
+      extend: () => extendPreparation(trip.tripId, preparation),
+      isActive: () => active.current,
+      onTerminalError: handleError,
     });
+    const subscription = AppState.addEventListener(
+      'change',
+      renewal.onAppStateChange,
+    );
+    renewal.start(isRestoredPreparation, AppState.currentState);
     return () => {
-      isStopped = true;
-      if (timer) clearTimeout(timer);
+      renewal.stop();
       subscription.remove();
     };
-  }, [trip.tripId, preparation, handleInvalid, handleError]);
+  }, [trip.tripId, preparation, isRestoredPreparation, handleError]);
 
   const release = useCallback((): Promise<boolean> => {
     if (releasePromise.current) return releasePromise.current;
