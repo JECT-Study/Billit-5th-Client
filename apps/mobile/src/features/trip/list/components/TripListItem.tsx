@@ -17,6 +17,7 @@ import { Text } from '@/shared/ui/Text';
 type TripListItemProps = {
   trip: TripListItemData;
   today: string;
+  onPressIn: (trip: TripListItemData) => void;
   onPress: (trip: TripListItemData) => void;
 };
 
@@ -28,10 +29,19 @@ const CHIP_TONES: Record<TripDisplayStatus, SelectionChipTone> = {
 };
 
 // 여행방 목록 행
-export function TripListItem({ trip, today, onPress }: TripListItemProps) {
+export function TripListItem({
+  trip,
+  today,
+  onPressIn,
+  onPress,
+}: TripListItemProps) {
   const status: TripDisplayStatus = trip.scheduleStatus;
   const isOngoing = status === 'ONGOING';
   const progressPercent = Math.round(getTripElapsedRatio(trip, today) * 100);
+
+  function handlePressIn() {
+    onPressIn(trip);
+  }
 
   function handlePress() {
     onPress(trip);
@@ -41,6 +51,7 @@ export function TripListItem({ trip, today, onPress }: TripListItemProps) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={trip.name}
+      onPressIn={handlePressIn}
       onPress={handlePress}
       className="gap-8 px-10 py-12"
     >

@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { usePrefetchTrip } from '@/features/trip/hooks/usePrefetchTrip';
 import { InviteCodeDialog } from '@/features/trip/invitation/components/InviteCodeDialog';
 import { TripCardSkeleton } from '@/features/trip/list/components/TripCardSkeleton';
 import { TripCardStack } from '@/features/trip/list/components/TripCardStack';
@@ -54,6 +55,7 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
   const { today, id: sessionId } = listSession;
   const tripListQuery = useTripListQuery(today, filter, sessionId);
   const ongoingTripListQuery = useTripListQuery(today, 'ONGOING', sessionId);
+  const prefetchTrip = usePrefetchTrip();
 
   const handleRefreshList = useCallback(() => {
     setListSession({
@@ -126,6 +128,10 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
   ) : null;
 
   // 시작된 여행은 여행방 상세로, 초대중(확정 전) 여행은 참여 현황 시트를 연다.
+  function handlePressInTrip(trip: TripListItemData) {
+    if (canOpenTripDetail(trip)) prefetchTrip(trip.tripId);
+  }
+
   function handlePressTrip(trip: TripListItemData) {
     if (canOpenTripDetail(trip)) {
       router.push({
@@ -218,6 +224,7 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
               trips={ongoingTrips}
               activeIndex={activeOngoingTripIndex}
               onChangeIndex={handleChangeCardIndex}
+              onPressInTrip={handlePressInTrip}
               onPressTrip={handlePressTrip}
             />
             <View className="mt-[3px] flex-row items-center justify-center gap-6">
@@ -280,6 +287,7 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
                   key={trip.tripId}
                   trip={trip}
                   today={today}
+                  onPressIn={handlePressInTrip}
                   onPress={handlePressTrip}
                 />
               ))}

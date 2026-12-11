@@ -29,6 +29,7 @@ type TripCardStackProps = {
   trips: TripListItem[];
   activeIndex: number;
   onChangeIndex: (index: number) => void;
+  onPressInTrip: (trip: TripListItem) => void;
   onPressTrip: (trip: TripListItem) => void;
 };
 
@@ -43,6 +44,7 @@ export function TripCardStack({
   trips,
   activeIndex,
   onChangeIndex,
+  onPressInTrip,
   onPressTrip,
 }: TripCardStackProps) {
   const { width: screenWidth } = useWindowDimensions();
@@ -135,6 +137,10 @@ export function TripCardStack({
 
   if (!trip) return null;
   const frontTrip = trip;
+
+  function handlePressInFrontCard() {
+    onPressInTrip(frontTrip);
+  }
 
   function handlePressFrontCard() {
     onPressTrip(frontTrip);
@@ -245,6 +251,7 @@ export function TripCardStack({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={trip.name}
+            onPressIn={handlePressInFrontCard}
             onPress={handlePressFrontCard}
           >
             <TripFeaturedCard trip={trip} />
