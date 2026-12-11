@@ -23,5 +23,3 @@ python3 -m venv "$WORK/venv"
 굵기마다 빈 한글 수, 맞춤 배율·이동값, 11,172자 커버 여부, 파일 크기를 출력하고, 하나라도 부족하면 종료 코드 1로 끝납니다.
 
 라이선스: 두 폰트 모두 SIL OFL 1.1이고 원문은 `packages/fonts/licenses/`에 있습니다. Reserved Font Name(`SUIT`, `Source`)은 수정본 이름에 쓸 수 없습니다.
-
-결과 확인: 개발 빌드에서 `/dev/fonts` 화면을 엽니다.
