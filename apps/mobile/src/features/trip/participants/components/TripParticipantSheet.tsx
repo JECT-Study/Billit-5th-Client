@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { trackEvent } from '@/lib/analytics';
 
 import { ParticipantList } from '@/features/trip/participants/components/ParticipantList';
+import { ParticipantSheetSkeleton } from '@/features/trip/participants/components/ParticipantSheetSkeleton';
 import { TripInvitationStatus } from '@/features/trip/participants/components/TripInvitationStatus';
 import { ParticipantSheetActions } from '@/features/trip/participants/components/ParticipantSheetActions';
 import {
@@ -28,6 +29,7 @@ import {
 } from '@/features/trip/participants/tripParticipantPermissions';
 import { useParticipantSheetGesture } from '@/features/trip/participants/hooks/useParticipantSheetGesture';
 import { useParticipantDetail } from '@/features/trip/participants/hooks/useParticipantDetail';
+import { getParticipantSkeletonCounts } from '@/features/trip/participants/participantSheetPlaceholder';
 import { participantErrorMessage } from '@/features/trip/participants/tripParticipantError';
 import { Button } from '@/shared/ui/Button';
 import { Text } from '@/shared/ui/Text';
@@ -46,6 +48,9 @@ export function TripParticipantSheet({ tripId }: Props) {
   const [menuTripState, setMenuTripState] = useState<string | null>(null);
   const shareInProgress = useRef(false);
   const allowRemove = useRef(false);
+  const [skeletonCounts] = useState(() =>
+    getParticipantSkeletonCounts(queryClient, tripId),
+  );
   const hasFocused = useRef(false);
   const closeSheet = useCallback(() => {
     allowRemove.current = true;
@@ -235,9 +240,11 @@ export function TripParticipantSheet({ tripId }: Props) {
           />
         ) : null}
         {detail.isPending ? (
-          <Text className="text-secondary py-32 text-center">
-            불러오는 중이에요.
-          </Text>
+          <ParticipantSheetSkeleton
+            emptyCount={skeletonCounts.emptyCount}
+            memberCount={skeletonCounts.memberCount}
+            isAdmin={skeletonCounts.isAdmin}
+          />
         ) : !trip ? (
           <View className="gap-16 py-32">
             <Text className="text-secondary text-center">
