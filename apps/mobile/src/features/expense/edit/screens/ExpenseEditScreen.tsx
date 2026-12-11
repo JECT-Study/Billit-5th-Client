@@ -14,7 +14,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -57,6 +56,7 @@ import {
   shouldFetchEditReferenceRate,
 } from '@/features/expense/edit/expenseEditExchangeRate';
 import { toExpenseEditFormValues } from '@/features/expense/edit/expenseEditForm';
+import { ExpenseEditSkeleton } from '@/features/expense/edit/components/ExpenseEditSkeleton';
 import { useBlockLeavingWhileBusy } from '@/features/expense/edit/hooks/useBlockLeavingWhileBusy';
 import { useEditLock } from '@/features/expense/edit/hooks/useEditLock';
 import { useUpdateExpenseMutation } from '@/features/expense/edit/hooks/useUpdateExpenseMutation';
@@ -74,6 +74,7 @@ import {
   CURRENCY_SYMBOLS,
   type Currency,
 } from '@/shared/currency';
+import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
 import { DatePicker, toDateString } from '@/shared/ui/DatePicker';
 import { DropdownMenu } from '@/shared/ui/DropdownMenu';
@@ -245,6 +246,9 @@ function ExpenseEditSession({
     tripError: tripQuery.isError ? tripQuery.error : null,
   });
 
+  const message = exitMessage || loadNotice?.message;
+  const isSkeletonVisible = useSkeletonVisible(!message && !(expense && trip));
+
   function handleExit(message: string) {
     setExitMessage(message);
   }
@@ -253,22 +257,19 @@ function ExpenseEditSession({
     handleLeave();
   }
 
-  const message = exitMessage || loadNotice?.message;
   if (message) {
     return (
       <ExpenseEditNotice message={message} onDismiss={handleDismissExit} />
     );
   }
-  if (!expense || !trip) {
+  if (!expense || !trip || isSkeletonVisible) {
     return (
       <SafeAreaView
         edges={['top', 'left', 'right', 'bottom']}
         className="bg-surface-default flex-1"
       >
         <NavigationHeader title={TITLE} onPressBack={handleDismissExit} />
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={COLORS['action-primary-background']} />
-        </View>
+        {isSkeletonVisible ? <ExpenseEditSkeleton /> : null}
       </SafeAreaView>
     );
   }

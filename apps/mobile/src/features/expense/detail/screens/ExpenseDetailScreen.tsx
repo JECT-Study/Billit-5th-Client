@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -9,6 +9,7 @@ import {
 import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
 import { formatExpenseAmount } from '@/features/expense/creation/expenseDisplay';
 import { ExpenseDetailInfoCard } from '@/features/expense/detail/components/ExpenseDetailInfoCard';
+import { ExpenseDetailSkeleton } from '@/features/expense/detail/components/ExpenseDetailSkeleton';
 import { ExpenseItemList } from '@/features/expense/detail/components/ExpenseItemList';
 import { ExpenseShareList } from '@/features/expense/detail/components/ExpenseShareList';
 import {
@@ -28,6 +29,7 @@ import { acquireExpenseEditLock } from '@/features/expense/services/expenseApi';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import type { TripSettingsExit } from '@/features/trip/settings/tripSettings';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
+import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { GradientBackground } from '@/shared/ui/GradientBackground';
@@ -78,11 +80,13 @@ export function ExpenseDetailScreen({
     tripError: tripQuery.isError ? tripQuery.error : null,
   });
 
+  const isSkeletonVisible = useSkeletonVisible(!notice && !(expense && trip));
+
   function handlePressBack() {
     leaveExpenseDetail(tripId, 'back');
   }
 
-  if (expense && trip && !notice)
+  if (expense && trip && !notice && !isSkeletonVisible)
     return (
       <ExpenseDetailContent
         expense={expense}
@@ -95,6 +99,7 @@ export function ExpenseDetailScreen({
     <ExpenseDetailPlaceholder
       tripId={tripId}
       notice={notice}
+      isSkeletonVisible={isSkeletonVisible}
       onPressBack={handlePressBack}
     />
   );
@@ -103,12 +108,14 @@ export function ExpenseDetailScreen({
 type ExpenseDetailPlaceholderProps = {
   tripId: string | undefined;
   notice: ExpenseDetailNotice | null;
+  isSkeletonVisible: boolean;
   onPressBack: () => void;
 };
 
 function ExpenseDetailPlaceholder({
   tripId,
   notice,
+  isSkeletonVisible,
   onPressBack,
 }: ExpenseDetailPlaceholderProps) {
   function handlePressBack() {
@@ -127,11 +134,9 @@ function ExpenseDetailPlaceholder({
       <NavigationHeader title={TITLE} onPressBack={handlePressBack} />
       {notice ? (
         <Toast message={notice.message} onDismiss={handleDismissNotice} />
-      ) : (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={COLORS['action-primary-background']} />
-        </View>
-      )}
+      ) : isSkeletonVisible ? (
+        <ExpenseDetailSkeleton />
+      ) : null}
     </SafeAreaView>
   );
 }
