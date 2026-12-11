@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import {
   BackHandler,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -140,6 +141,7 @@ export function TripCreateScreen() {
       }
       return;
     }
+    if (step === 0) Keyboard.dismiss();
     setIsRequiredErrorShown(false);
     setStep((current) => (current + 1) as TripCreationStep);
   }
