@@ -1,6 +1,6 @@
 import { Modal, View } from 'react-native';
 
-import { Button } from '@/shared/ui/Button';
+import { Button, type ButtonVariant } from '@/shared/ui/Button';
 import { Text } from '@/shared/ui/Text';
 
 type ConfirmDialogProps = {
@@ -9,6 +9,8 @@ type ConfirmDialogProps = {
   description: string | string[];
   cancelLabel: string;
   confirmLabel?: string;
+  cancelVariant?: ButtonVariant;
+  confirmVariant?: ButtonVariant;
   onCancel: () => void;
   onConfirm?: () => void;
   isConfirming?: boolean;
@@ -21,6 +23,8 @@ export function ConfirmDialog({
   description,
   cancelLabel,
   confirmLabel,
+  cancelVariant = 'light',
+  confirmVariant = 'error',
   onCancel,
   onConfirm,
   isConfirming = false,
@@ -70,15 +74,15 @@ export function ConfirmDialog({
         <View className="mt-[42px] flex-row gap-12">
           <Button
             label={cancelLabel}
-            variant="light"
+            variant={cancelVariant}
             onPress={handleCancel}
             isDisabled={isConfirming}
-            className="bg-gray-1 flex-1"
+            className={`${cancelVariant === 'light' ? 'bg-gray-1 ' : ''}flex-1`}
           />
           {confirmLabel ? (
             <Button
               label={confirmLabel}
-              variant="error"
+              variant={confirmVariant}
               onPress={handleConfirm}
               isDisabled={isConfirming}
               className="flex-1"

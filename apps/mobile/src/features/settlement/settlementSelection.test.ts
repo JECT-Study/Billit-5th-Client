@@ -1,0 +1,53 @@
+import {
+  filterSettlementExpenses,
+  isSettlementExpenseSelectable,
+  isSettlementExpenseVisible,
+  toggleSettlementExpense,
+} from './settlementSelection';
+import type { ExpenseSummary } from '@/features/expense/expenseSchema';
+
+it('필터 경계 날짜를 포함한 지출만 선택한다', () => {
+  const expenses = [
+    { expenseId: '1', paidDate: '2026-11-01' },
+    { expenseId: '2', paidDate: '2026-11-02' },
+    { expenseId: '3', paidDate: '2026-11-03' },
+  ] as ExpenseSummary[];
+  expect(
+    filterSettlementExpenses(expenses, {
+      type: 'RANGE',
+      fromDate: '2026-11-02',
+      toDate: '2026-11-03',
+    }).map(({ expenseId }) => expenseId),
+  ).toEqual(['2', '3']);
+});
+
+it('지출을 선택하고 다시 누르면 선택을 해제한다', () => {
+  const selected = toggleSettlementExpense(new Set(), '1');
+  expect([...selected]).toEqual(['1']);
+  expect([...toggleSettlementExpense(selected, '1')]).toEqual([]);
+});
+
+it('진행 중인 내 정산의 지출만 미정산 지출과 함께 유지한다', () => {
+  const unsettled = { expenseId: '1', settlementId: null } as ExpenseSummary;
+  const ownDraft = {
+    expenseId: '2',
+    settlementId: 'draft-1',
+  } as ExpenseSummary;
+  const otherSettlement = {
+    expenseId: '3',
+    settlementId: 'other-1',
+  } as ExpenseSummary;
+
+  expect(
+    [unsettled, ownDraft, otherSettlement]
+      .filter((expense) => isSettlementExpenseVisible(expense, 'draft-1'))
+      .map((expense) => expense.expenseId),
+  ).toEqual(['1', '2']);
+  expect(isSettlementExpenseVisible(ownDraft, null)).toBe(false);
+  expect(
+    isSettlementExpenseSelectable(
+      { ...ownDraft, isEditLocked: true },
+      'draft-1',
+    ),
+  ).toBe(false);
+});

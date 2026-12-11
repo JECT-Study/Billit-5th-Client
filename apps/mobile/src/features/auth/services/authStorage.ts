@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import { registrationTokenStorage } from '@/lib/registrationTokenStorage';
 import { mobileTokenStorage } from '@/lib/tokenStorage';
+import { clearAllSavedPreparations } from '@/features/settlement/services/settlementPreparationStorage';
 import type { AuthTokens } from '@/features/auth/types';
 
 const refreshTokenKey = 'billit.refreshToken';
@@ -91,6 +92,7 @@ export function clearAuthTokens(): Promise<void> {
     sessionVersion += 1;
     await mobileTokenStorage.setToken(null);
     await setRefreshToken(null);
+    await clearAllSavedPreparations().catch(() => undefined);
   });
 }
 

@@ -47,6 +47,10 @@ function RootLayout() {
   const hasEnteredTabs = useRef(false);
   const [isMockingReady, setMockingReady] = useState(!isMockApiEnabled);
   const isInTabs = segments[0] === '(tabs)';
+  // 정산 단계의 안쪽 스택이 스와이프를 처리한다.
+  const isSettlementCreation = /^\/trips\/[^/]+\/settlements\/new(?:\/|$)/.test(
+    pathname,
+  );
   const isAuthPath =
     pathname === '/' ||
     pathname === '/login' ||
@@ -93,7 +97,10 @@ function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(auth)" options={{ gestureEnabled: false }} />
         <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="(flows)" />
+        <Stack.Screen
+          name="(flows)"
+          options={{ gestureEnabled: !isSettlementCreation }}
+        />
         <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
       </Stack>
     </QueryClientProvider>
