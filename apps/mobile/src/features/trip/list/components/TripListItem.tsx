@@ -42,18 +42,21 @@ export function TripListItem({ trip, today, onPress }: TripListItemProps) {
       accessibilityRole="button"
       accessibilityLabel={trip.name}
       onPress={handlePress}
-      className="gap-4 px-10 py-12"
+      className="gap-8 px-10 py-12"
     >
       <View className="gap-[18px]">
         <View className="flex-row items-start justify-between">
           <View className="mr-12 flex-1 gap-4">
             <Text
               numberOfLines={1}
-              className="text-label-1 text-strong font-semibold"
+              className="text-body-1 text-strong font-semibold"
             >
               {trip.name}
             </Text>
-            <Text numberOfLines={1} className="text-caption-2 text-black">
+            <Text
+              numberOfLines={1}
+              className="text-caption-1 text-primary font-semibold"
+            >
               {formatTripDateRange(trip.startDate, trip.endDate)}
             </Text>
           </View>
@@ -71,13 +74,11 @@ export function TripListItem({ trip, today, onPress }: TripListItemProps) {
           ) : null}
         </View>
       </View>
-      {isOngoing ? (
-        <View className="items-end">
-          <Text className="text-caption-2 text-gray-6 font-semibold">
-            {formatTripSpentAmount(trip.myShareAmountKrw)}
-          </Text>
-        </View>
-      ) : null}
+      <View className="items-end">
+        <Text className="text-caption-2 text-gray-6 font-semibold">
+          {formatTripSpentAmount(trip.myShareAmountKrw)}
+        </Text>
+      </View>
     </Pressable>
   );
 }

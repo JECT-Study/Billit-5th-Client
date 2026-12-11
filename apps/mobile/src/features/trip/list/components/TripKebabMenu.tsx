@@ -22,7 +22,7 @@ export function TripKebabMenu({
 
   return (
     <View
-      className="rounded-8 w-[148px] overflow-hidden bg-white py-[5px]"
+      className="rounded-8 w-[148px] gap-8 overflow-hidden bg-white py-6"
       style={{ boxShadow: SHADOW.light }}
     >
       <Pressable
@@ -31,7 +31,7 @@ export function TripKebabMenu({
         className="h-[40px] items-center justify-center px-10 py-6"
       >
         <Text className="text-label-1 text-strong font-medium">
-          새 여행방 생성
+          새 여행방 만들기
         </Text>
       </Pressable>
       <Pressable
