@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import {
   BackHandler,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -140,6 +141,7 @@ export function TripCreateScreen() {
       }
       return;
     }
+    if (step === 0) Keyboard.dismiss();
     setIsRequiredErrorShown(false);
     setStep((current) => (current + 1) as TripCreationStep);
   }
@@ -232,7 +234,7 @@ export function TripCreateScreen() {
           ) : null}
 
           {step === 0 ? (
-            <Text className="text-headline-1 font-semibold text-black">
+            <Text className="text-heading-1 font-semibold text-black">
               {'먼저 여행에 필요한 정보를\n여쭤볼게요!'}
             </Text>
           ) : null}
@@ -285,7 +287,7 @@ export function TripCreateScreen() {
 
         <View className="px-24 pb-8 pt-8">
           {step === NICKNAME_STEP ? (
-            <Text className="text-secondary text-caption-2 mb-12 text-center font-medium">
+            <Text className="text-secondary text-caption-1 mb-12 text-center font-medium">
               앞으로 이 여행방에서 사용할 닉네임이에요.
             </Text>
           ) : null}

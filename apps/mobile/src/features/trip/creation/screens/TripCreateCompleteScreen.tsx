@@ -99,8 +99,8 @@ export function TripCreateCompleteScreen() {
       </View>
       {/* 팡파레 애니메이션 자리 */}
       <View className="flex-1" />
-      <View className="px-24 pb-8 pt-8">
-        <Text className="text-label-1 text-brand-accent mb-28 text-center font-semibold">
+      <View className="px-24 pb-[29px] pt-8">
+        <Text className="text-label-1 text-brand-accent mb-[22px] text-center font-semibold">
           {'이제 URL로 동행자를 초대하고\n지출을 기록해볼까요?'}
         </Text>
         <View className="flex-row gap-12">

@@ -21,7 +21,7 @@ export function TripEmptyState({
   }
 
   return (
-    <View className="flex-1 justify-center px-24">
+    <View className="flex-1 justify-center px-24 pb-[72px]">
       <Text className="text-strong text-body-1 text-center font-semibold">
         {'아직 진행 중인 여행이 없어요.\n여행을 생성해보세요.'}
       </Text>

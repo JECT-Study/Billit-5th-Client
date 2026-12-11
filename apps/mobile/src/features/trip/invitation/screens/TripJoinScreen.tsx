@@ -101,14 +101,14 @@ export function TripJoinScreen() {
 
         <ScrollView
           className="flex-1"
-          contentContainerClassName="gap-24 px-24 pb-24 pt-24"
+          contentContainerClassName="gap-24 px-24 pb-24 pt-18"
           keyboardShouldPersistTaps="handled"
         >
           <GradientText
-            text={'이 여행방에서 사용할 닉네임을\n설정해주세요'}
-            size="headline-1"
+            text={'이 여행방에서 사용할 닉네임을\n설정해주세요.'}
+            size="heading-1"
             family="suit-semibold"
-            className="text-headline-1 font-semibold"
+            className="text-heading-1 font-semibold"
             startColor={COLORS['gray-8']}
             endColor={COLORS['teal-gradient-end']}
           />
@@ -122,19 +122,20 @@ export function TripJoinScreen() {
             isHintSatisfied={isNicknameValid}
             errorMessage={nicknameErrorMessage}
             hasError={isRequiredErrorShown || isNicknameRejected}
+            showLabel={false}
             autoFocus
           />
         </ScrollView>
 
-        <View className="gap-18 px-24 pb-8 pt-8">
-          <View className="rounded-8 bg-surface-default gap-16 px-24 py-20">
+        <View className="gap-10 px-24 pb-[29px] pt-8">
+          <View className="rounded-8 bg-surface-default pb-30 gap-6 px-24 pt-20">
             <View className="flex-row items-center gap-4">
               <InfoIcon size={18} color={TEXT_COLORS.primary} />
               <Text className="text-primary text-label-1 font-semibold">
                 닉네임 안내
               </Text>
             </View>
-            <Text className="text-secondary text-caption-1 font-semibold">
+            <Text className="text-secondary text-caption-1 ml-4 font-semibold">
               {'•  여행방 참여 이후에 수정할 수 있습니다.'}
             </Text>
           </View>

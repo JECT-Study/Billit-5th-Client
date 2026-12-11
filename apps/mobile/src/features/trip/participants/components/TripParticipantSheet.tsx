@@ -1,20 +1,18 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
 import {
-  Animated,
-  Modal,
-  Platform,
-  Pressable,
-  Share,
-  View,
-} from 'react-native';
+  router,
+  useFocusEffect,
+  useIsFocused,
+  useNavigation,
+} from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { trackEvent } from '@/lib/analytics';
 
-import { ParticipantEditor } from '@/features/trip/participants/components/ParticipantEditor';
 import { ParticipantList } from '@/features/trip/participants/components/ParticipantList';
+import { ParticipantSheetSkeleton } from '@/features/trip/participants/components/ParticipantSheetSkeleton';
 import { TripInvitationStatus } from '@/features/trip/participants/components/TripInvitationStatus';
 import { ParticipantSheetActions } from '@/features/trip/participants/components/ParticipantSheetActions';
 import {
@@ -31,32 +29,37 @@ import {
 } from '@/features/trip/participants/tripParticipantPermissions';
 import { useParticipantSheetGesture } from '@/features/trip/participants/hooks/useParticipantSheetGesture';
 import { useParticipantDetail } from '@/features/trip/participants/hooks/useParticipantDetail';
-import { useParticipantSettingsNavigation } from '@/features/trip/participants/hooks/useParticipantSettingsNavigation';
-import { useParticipantEditor } from '@/features/trip/participants/hooks/useParticipantEditor';
+import { getParticipantSkeletonCounts } from '@/features/trip/participants/participantSheetPlaceholder';
 import { participantErrorMessage } from '@/features/trip/participants/tripParticipantError';
 import { Button } from '@/shared/ui/Button';
-import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 
-type Props = { tripId: string; onClose: () => void };
+type Props = { tripId: string };
 
-export function TripParticipantSheet({ tripId, onClose }: Props) {
+export function TripParticipantSheet({ tripId }: Props) {
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
+  const isFocused = useIsFocused();
   const queryClient = useQueryClient();
   const [message, setMessage] = useState<string | null>(null);
   const scrollOffset = useRef(0);
   const [isSharing, setSharing] = useState(false);
-  const [isClosingForSettings, setClosingForSettings] = useState(false);
   const [menuTripState, setMenuTripState] = useState<string | null>(null);
   const shareInProgress = useRef(false);
-  const prepareRestoreRef = useRef<() => void>(() => {});
-  const { isOpeningSettings, openSettings, handleSettingsSheetDismissed } =
-    useParticipantSettingsNavigation(tripId, onClose, prepareRestoreRef);
+  const allowRemove = useRef(false);
+  const [skeletonCounts] = useState(() =>
+    getParticipantSkeletonCounts(queryClient, tripId),
+  );
+  const hasFocused = useRef(false);
+  const closeSheet = useCallback(() => {
+    allowRemove.current = true;
+    router.dismissTo('/trips');
+  }, []);
   const { detail, trip, accessNotice, refresh } = useParticipantDetail(
     tripId,
-    onClose,
-    !isOpeningSettings,
+    closeSheet,
+    isFocused,
   );
   const confirm = useMutation({
     mutationFn: () => confirmTrip(tripId),
@@ -79,53 +82,44 @@ export function TripParticipantSheet({ tripId, onClose }: Props) {
   const emptyCount = trip
     ? Math.max(0, trip.memberCapacity - trip.registeredMemberCount)
     : 0;
+  const isMutating = confirm.isPending;
+  const isBusy = isMutating || isSharing;
   const {
-    editing,
-    nickname,
-    nicknameError,
-    isNicknameDuplicated,
-    isNicknameRequired,
-    toast,
-    isDeleteDialogVisible,
-    isMutatingEditor,
-    isRemoving,
-    openEditor,
-    handleNicknameChange,
-    handleSave,
-    handleDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
-    handleCloseEditor,
-    handleDismissToast,
-  } = useParticipantEditor({
-    tripId,
-    canManage,
-    isSharing,
-    isConfirming: confirm.isPending,
-    shareInProgress,
-    scrollOffsetRef: scrollOffset,
-    refresh,
-    setMessage,
-  });
-  const isMutating = isMutatingEditor || confirm.isPending;
-  const isBusy = isMutating || isSharing || isClosingForSettings;
-  const {
-    sheetHeight,
     sheetTranslateY,
+    dimOpacity,
+    handleSheetLayout,
     sheetPanResponder,
-    handleSheetShown,
     animateClose,
-    animateToSettings,
-    prepareSheetForReturn,
-  } = useParticipantSheetGesture(
-    isBusy,
-    isOpeningSettings,
-    onClose,
-    scrollOffset,
+  } = useParticipantSheetGesture(isBusy, closeSheet, scrollOffset);
+
+  useEffect(
+    () =>
+      // Android 뒤로가기로 닫을 때도 시트를 내린 뒤 화면을 닫는다.
+      navigation.addListener('beforeRemove', (event) => {
+        if (allowRemove.current) return;
+        event.preventDefault();
+        if (isBusy) return;
+        animateClose(() => {
+          allowRemove.current = true;
+          navigation.dispatch(event.data.action);
+        });
+      }),
+    [animateClose, isBusy, navigation],
   );
-  useEffect(() => {
-    prepareRestoreRef.current = prepareSheetForReturn;
-  }, [prepareSheetForReturn]);
+
+  useFocusEffect(
+    useCallback(() => {
+      // 편집·설정 화면에서 돌아오면 최신 참여 현황을 다시 불러온다.
+      if (!hasFocused.current) {
+        hasFocused.current = true;
+        return;
+      }
+      void queryClient.invalidateQueries({
+        queryKey: tripKeys.detail(tripId),
+      });
+    }, [queryClient, tripId]),
+  );
+
   async function handleShare() {
     if (isBusy || shareInProgress.current) return;
     shareInProgress.current = true;
@@ -147,7 +141,7 @@ export function TripParticipantSheet({ tripId, onClose }: Props) {
     try {
       const result = await confirm.mutateAsync();
       if (result.status === 'CONFIRMED') {
-        onClose();
+        closeSheet();
         router.push({ pathname: '/trips/[tripId]', params: { tripId } });
       } else setMessage('참여자가 모두 모이면 여행방을 오픈할 수 있어요.');
     } catch (error) {
@@ -156,54 +150,42 @@ export function TripParticipantSheet({ tripId, onClose }: Props) {
   }
 
   function handleRequestClose() {
-    if (accessNotice) {
-      handleDismissAccessNotice();
-      return;
-    }
     if (isBusy) return;
     if (isMenuOpen) {
       setMenuTripState(null);
       return;
     }
-    if (isDeleteDialogVisible) {
-      handleCancelDelete();
-      return;
-    }
-    if (editing) {
-      handleCloseEditor();
-    } else if (Platform.OS === 'android') {
-      animateClose();
-    } else {
-      onClose();
-    }
+    animateClose();
   }
 
   function handleDismissAccessNotice() {
     void queryClient.invalidateQueries({ queryKey: tripKeys.lists() });
-    onClose();
+    closeSheet();
   }
 
   function handleAddGuest() {
-    openEditor('new');
+    if (!canManage || isBusy) return;
+    router.push({
+      pathname: '/trips/[tripId]/participants/guests/new',
+      params: { tripId },
+    });
   }
 
   function handleEditParticipant(participant: Participant) {
-    openEditor(participant);
+    if (!canManage || isBusy) return;
+    router.push({
+      pathname: '/trips/[tripId]/participants/guests/[tripMemberId]',
+      params: { tripId, tripMemberId: participant.tripMemberId },
+    });
   }
 
   function handleTripSettings() {
-    if (!canManage || isBusy || shareInProgress.current || isOpeningSettings)
-      return;
+    if (!canManage || isBusy) return;
     setMenuTripState(null);
-    if (Platform.OS === 'android') {
-      setClosingForSettings(true);
-      animateToSettings((finished) => {
-        setClosingForSettings(false);
-        if (finished) openSettings();
-      });
-    } else {
-      openSettings();
-    }
+    router.push({
+      pathname: '/trips/[tripId]/participants/settings',
+      params: { tripId },
+    });
   }
 
   function handleToggleMenu() {
@@ -221,151 +203,115 @@ export function TripParticipantSheet({ tripId, onClose }: Props) {
     void handleShare();
   }
 
+  if (accessNotice) {
+    return (
+      <View className="flex-1 bg-black/60">
+        <Toast message={accessNotice} onDismiss={handleDismissAccessNotice} />
+      </View>
+    );
+  }
+
   return (
-    <Modal
-      transparent
-      animationType={Platform.OS === 'android' ? 'none' : 'slide'}
-      visible={!isOpeningSettings}
-      onShow={handleSheetShown}
-      onDismiss={handleSettingsSheetDismissed}
-      onRequestClose={handleRequestClose}
-    >
-      {accessNotice ? (
-        <View className="flex-1 bg-black/60">
-          <Toast message={accessNotice} onDismiss={handleDismissAccessNotice} />
-        </View>
-      ) : editing ? (
-        <ParticipantEditor
-          editing={editing}
-          nickname={nickname}
-          nicknameError={nicknameError}
-          isBusy={isBusy}
-          isNicknameDuplicated={isNicknameDuplicated}
-          isNicknameRequired={isNicknameRequired}
-          message={message}
-          toast={toast}
-          onNicknameChange={handleNicknameChange}
-          onBack={handleCloseEditor}
-          onDelete={handleDelete}
-          onSave={() => void handleSave()}
-          onDismissToast={handleDismissToast}
-        />
-      ) : (
-        <View className="flex-1 justify-end bg-black/60">
-          <Pressable
-            accessibilityLabel="참여 현황 닫기"
-            onPress={handleRequestClose}
-            className="flex-1"
-          />
-          <Animated.View
-            className="bg-surface-default rounded-t-30 pt-30 max-h-[90%] px-24"
-            style={{
-              paddingBottom: Math.max(insets.bottom, 20),
-              transform: [{ translateY: sheetTranslateY }],
-            }}
-            onLayout={(event) => {
-              sheetHeight.current = event.nativeEvent.layout.height;
-            }}
-            {...sheetPanResponder.panHandlers}
-          >
-            {isMenuOpen && isReadyToOpen ? (
-              <Pressable
-                accessibilityLabel="메뉴 닫기"
-                onPress={handleCloseMenu}
-                className="absolute inset-0 z-10"
-              />
-            ) : null}
-            {detail.isPending ? (
-              <Text className="text-secondary py-32 text-center">
-                불러오는 중이에요.
-              </Text>
-            ) : !trip ? (
-              <View className="gap-16 py-32">
-                <Text className="text-secondary text-center">
-                  참여 현황을 불러오지 못했어요.
-                </Text>
-                <Button
-                  label="다시 시도"
-                  onPress={() => void detail.refetch()}
-                />
-              </View>
-            ) : (
-              <>
-                <View
-                  {...sheetPanResponder.panHandlers}
-                  onStartShouldSetResponder={() =>
-                    !isBusy && !isOpeningSettings && scrollOffset.current <= 0
-                  }
-                  className="flex-row items-start justify-between gap-10"
-                >
-                  <View className="flex-1">
-                    <Text
-                      className="text-strong text-headline-1 font-semibold"
-                      numberOfLines={1}
-                    >
-                      {trip.name}
-                    </Text>
-                    <Text className="text-secondary text-caption-1">
-                      {formatTripDateRange(trip.startDate, trip.endDate)}
-                    </Text>
-                  </View>
-                  <TripInvitationStatus
-                    registeredMemberCount={trip.registeredMemberCount}
-                    isFull={emptyCount === 0}
-                  />
-                </View>
-                <ParticipantList
-                  trip={trip}
-                  emptyCount={emptyCount}
-                  canManage={canManage}
-                  onAddGuest={handleAddGuest}
-                  onEditParticipant={handleEditParticipant}
-                  onScrollOffsetChange={(offset) => {
-                    scrollOffset.current = offset;
-                  }}
-                />
-                {message ? (
-                  <Text
-                    accessibilityRole="alert"
-                    className="text-caption-1 text-red-alert-dark mb-8 text-center"
-                  >
-                    {message}
-                  </Text>
-                ) : null}
-                <ParticipantSheetActions
-                  trip={trip}
-                  canManage={canManage}
-                  emptyCount={emptyCount}
-                  isMenuOpen={isMenuOpen}
-                  isBusy={isBusy}
-                  isMutating={isMutating}
-                  isReadyToOpen={isReadyToOpen}
-                  onShare={() => void handleShare()}
-                  onShareFromMenu={handleShareFromMenu}
-                  onSettings={handleTripSettings}
-                  onToggleMenu={handleToggleMenu}
-                  onConfirm={() => void handleConfirm()}
-                />
-              </>
-            )}
-          </Animated.View>
-        </View>
-      )}
-      <ConfirmDialog
-        visible={isDeleteDialogVisible && !accessNotice}
-        title={
-          editing && editing !== 'new'
-            ? `‘${editing.tripNickname}’ 참여자를 삭제할까요?`
-            : '이 참여자를 삭제할까요?'
-        }
-        description={'모든 정보가 영구적으로 삭제되며\n복원할 수 없습니다.'}
-        cancelLabel="취소"
-        confirmLabel="삭제하기"
-        onCancel={handleCancelDelete}
-        onConfirm={() => void handleConfirmDelete()}
-        isConfirming={isRemoving}
-        inline={Platform.OS === 'android'}
+    <View className="flex-1 justify-end">
+      <Animated.View
+        pointerEvents="none"
+        className="absolute inset-0 bg-black/60"
+        style={{ opacity: dimOpacity }}
       />
-    </Modal>
+      <Pressable
+        accessibilityLabel="참여 현황 닫기"
+        onPress={handleRequestClose}
+        className="flex-1"
+      />
+      <Animated.View
+        className="bg-surface-default rounded-t-30 pt-30 max-h-[90%] px-24"
+        style={{
+          paddingBottom: Math.max(insets.bottom, 20),
+          transform: [{ translateY: sheetTranslateY }],
+        }}
+        onLayout={handleSheetLayout}
+        {...sheetPanResponder.panHandlers}
+      >
+        {isMenuOpen && isReadyToOpen ? (
+          <Pressable
+            accessibilityLabel="메뉴 닫기"
+            onPress={handleCloseMenu}
+            className="absolute inset-0 z-10"
+          />
+        ) : null}
+        {detail.isPending ? (
+          <ParticipantSheetSkeleton
+            emptyCount={skeletonCounts.emptyCount}
+            memberCount={skeletonCounts.memberCount}
+            isAdmin={skeletonCounts.isAdmin}
+          />
+        ) : !trip ? (
+          <View className="gap-16 py-32">
+            <Text className="text-secondary text-center">
+              참여 현황을 불러오지 못했어요.
+            </Text>
+            <Button label="다시 시도" onPress={() => void detail.refetch()} />
+          </View>
+        ) : (
+          <>
+            <View
+              {...sheetPanResponder.panHandlers}
+              onStartShouldSetResponder={() =>
+                !isBusy && scrollOffset.current <= 0
+              }
+              className="flex-row items-start justify-between gap-10"
+            >
+              <View className="ml-4 flex-1 gap-2">
+                <Text
+                  className="text-strong text-heading-1 font-medium"
+                  numberOfLines={1}
+                >
+                  {trip.name}
+                </Text>
+                <Text className="text-secondary text-caption-1 font-semibold">
+                  {formatTripDateRange(trip.startDate, trip.endDate)}
+                </Text>
+              </View>
+              <TripInvitationStatus
+                registeredMemberCount={trip.registeredMemberCount}
+                isFull={emptyCount === 0}
+              />
+            </View>
+            <ParticipantList
+              trip={trip}
+              emptyCount={emptyCount}
+              canManage={canManage}
+              onAddGuest={handleAddGuest}
+              onEditParticipant={handleEditParticipant}
+              onScrollOffsetChange={(offset) => {
+                scrollOffset.current = offset;
+              }}
+            />
+            {message ? (
+              <Text
+                accessibilityRole="alert"
+                className="text-caption-1 text-red-alert-dark mb-8 text-center"
+              >
+                {message}
+              </Text>
+            ) : null}
+            <ParticipantSheetActions
+              trip={trip}
+              canManage={canManage}
+              emptyCount={emptyCount}
+              isMenuOpen={isMenuOpen}
+              isBusy={isBusy}
+              isMutating={isMutating}
+              isReadyToOpen={isReadyToOpen}
+              onShare={() => void handleShare()}
+              onShareFromMenu={handleShareFromMenu}
+              onSettings={handleTripSettings}
+              onToggleMenu={handleToggleMenu}
+              onConfirm={() => void handleConfirm()}
+            />
+          </>
+        )}
+      </Animated.View>
+    </View>
   );
 }

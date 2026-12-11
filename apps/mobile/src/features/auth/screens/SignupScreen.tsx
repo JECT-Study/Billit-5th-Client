@@ -1,12 +1,22 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, BackHandler, Platform, ScrollView, View } from 'react-native';
+import {
+  Alert,
+  BackHandler,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { parseApiError } from '@/lib/apiError';
 import { Button } from '@/shared/ui/Button';
 import { GradientText } from '@/shared/ui/GradientText';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
+import { CaretRightMdIcon } from '@/shared/ui/icons';
+import { Skeleton } from '@/shared/ui/Skeleton';
+import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 import { COLORS, TEXT_COLORS } from '@/theme/theme.generated';
 
@@ -116,6 +126,14 @@ export function SignupScreen() {
 
   function handleDismissToast() {
     setToastMessage(null);
+  }
+
+  function handlePressNotice() {
+    showToast('안내 내용을 준비하고 있어요.');
+  }
+
+  function handleRetryRegistration() {
+    void registrationQuery.refetch();
   }
 
   function handleToggleAll() {
@@ -289,35 +307,85 @@ export function SignupScreen() {
         onPressBack={handlePressBack}
         isBackDisabled={isRegistrationPending}
       />
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="gap-40 pb-24 pl-24 pr-32 pt-40"
-      >
-        <GradientText
-          text="꼭 필요한 동의를 추렸어요."
-          size="heading-2"
-          family="suit-semibold"
-          className="text-heading-2 font-semibold"
-          startColor={TEXT_COLORS.primary}
-          endColor={COLORS['teal-gradient-end']}
-          accessibilityRole="header"
-        />
-        {registrationQuery.data && (
-          <SignupAgreementList
-            terms={registrationQuery.data.terms}
-            isAgeEligible={form.isAgeEligible}
-            agreements={form.agreements}
-            isAllChecked={isAllChecked}
-            onToggleAll={handleToggleAll}
-            onToggleAgeEligible={handleToggleAgeEligible}
-            onToggleTerms={handleToggleTerms}
-            onPressTermsDetail={handlePressTermsDetail}
+      <ScrollView className="flex-1" contentContainerClassName="pb-24 pt-40">
+        <View className="gap-40 px-24">
+          <GradientText
+            text="꼭 필요한 동의를 추렸어요."
+            size="title-3"
+            family="suit-medium"
+            className="text-title-3 font-medium"
+            startColor={TEXT_COLORS.primary}
+            endColor={COLORS['teal-gradient-end']}
+            accessibilityRole="header"
           />
-        )}
+          {registrationQuery.data ? (
+            <SignupAgreementList
+              terms={registrationQuery.data.terms}
+              isAgeEligible={form.isAgeEligible}
+              agreements={form.agreements}
+              isAllChecked={isAllChecked}
+              onToggleAll={handleToggleAll}
+              onToggleAgeEligible={handleToggleAgeEligible}
+              onToggleTerms={handleToggleTerms}
+              onPressTermsDetail={handlePressTermsDetail}
+            />
+          ) : registrationQuery.isError ? (
+            <View className="gap-12">
+              <Text className="text-label-1 text-secondary">
+                약관을 불러오지 못했어요.
+              </Text>
+              <Button
+                label="다시 시도"
+                variant="light"
+                size="compact"
+                onPress={handleRetryRegistration}
+              />
+            </View>
+          ) : (
+            <View
+              accessibilityLabel="약관을 불러오는 중"
+              accessibilityRole="progressbar"
+              className="gap-32"
+            >
+              <Skeleton className="rounded-4 h-24 w-[110px]" />
+              <View className="gap-18">
+                {[0, 1, 2].map((key) => (
+                  <View key={key} className="h-24 flex-row items-center gap-10">
+                    <Skeleton className="rounded-4 h-24 w-24" />
+                    <Skeleton className="rounded-4 h-[16px] w-[160px]" />
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
+        </View>
+        <View className="bg-gray-1 mt-24 h-6" />
+        <View className="gap-18 px-24 pt-24">
+          {[
+            '서비스 제공에 필요한 개인정보는\n개인정보 처리방침에 따라 처리돼요.',
+            '영수증 사진은 Google AI로 인식한 뒤\n바로 삭제돼요.',
+          ].map((message) => (
+            <Pressable
+              key={message}
+              accessibilityRole="button"
+              onPress={handlePressNotice}
+              className="flex-row items-center justify-between gap-10"
+            >
+              <Text className="text-label-1 text-secondary flex-1 font-medium">
+                {message}
+              </Text>
+              <CaretRightMdIcon color={COLORS['icon-inactive']} />
+            </Pressable>
+          ))}
+        </View>
       </ScrollView>
       <View className="px-24 pb-[19px]">
         <Button
-          label="회원가입 완료하기"
+          label={
+            isRequiredAgreementComplete
+              ? '동의하고 회원가입 완료하기'
+              : '회원가입 완료하기'
+          }
           onPress={handlePressCompleteSignup}
           variant={isRequiredAgreementComplete ? 'primary' : 'secondary'}
           isDisabled={isRegistrationPending}

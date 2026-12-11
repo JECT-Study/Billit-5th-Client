@@ -102,6 +102,16 @@ function RootLayout() {
           options={{ gestureEnabled: !isSettlementCreation }}
         />
         <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
+        <Stack.Screen
+          name="(overlays)"
+          options={{
+            presentation: 'transparentModal',
+            // 딤과 시트는 화면 안에서 직접 애니메이션한다.
+            animation: 'none',
+            gestureEnabled: false,
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        />
       </Stack>
     </QueryClientProvider>
   );
