@@ -162,6 +162,7 @@ function ExpenseDetailContent({
   const isEditable = canEditExpense(expense, trip, currentMemberId);
   const isDeletable = canDeleteExpense(expense, trip, currentMemberId);
   const isAcquiringRef = useRef(false);
+  const [isAcquiring, setIsAcquiring] = useState(false);
   const [isDeleteDialogVisible, setIsDeleteDialogVisible] = useState(false);
   const deleteMutation = useDeleteExpenseMutation(
     expense.tripId,
@@ -212,6 +213,7 @@ function ExpenseDetailContent({
   async function handlePressEdit() {
     if (isAcquiringRef.current) return;
     isAcquiringRef.current = true;
+    setIsAcquiring(true);
     try {
       const lock = await acquireExpenseEditLock(
         expense.tripId,
@@ -229,6 +231,7 @@ function ExpenseDetailContent({
       showToast(getEditLockErrorMessage(cause));
     } finally {
       isAcquiringRef.current = false;
+      setIsAcquiring(false);
     }
   }
 
@@ -317,7 +320,8 @@ function ExpenseDetailContent({
             {isEditable ? (
               <View className="flex-1">
                 <Button
-                  label="수정하기"
+                  label={isAcquiring ? '확인 중...' : '수정하기'}
+                  isDisabled={isAcquiring}
                   onPress={() => void handlePressEdit()}
                 />
               </View>
