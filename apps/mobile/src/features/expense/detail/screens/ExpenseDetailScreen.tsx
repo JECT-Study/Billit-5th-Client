@@ -18,7 +18,10 @@ import {
 } from '@/features/expense/detail/expenseDetail';
 import { formatExpenseMemberName } from '@/features/expense/detail/expenseDetailDisplay';
 import { useDeleteExpenseMutation } from '@/features/expense/detail/hooks/useDeleteExpenseMutation';
-import { useExpenseQuery } from '@/features/expense/detail/hooks/useExpenseQuery';
+import {
+  EXPENSE_DETAIL_STALE_TIME,
+  useExpenseQuery,
+} from '@/features/expense/detail/hooks/useExpenseQuery';
 import { getEditLockErrorMessage } from '@/features/expense/edit/editLock';
 import type { ExpenseDetail } from '@/features/expense/expenseSchema';
 import {
@@ -69,7 +72,9 @@ export function ExpenseDetailScreen({
   tripId,
   expenseId,
 }: ExpenseDetailScreenProps) {
-  const expenseQuery = useExpenseQuery(tripId, expenseId);
+  const expenseQuery = useExpenseQuery(tripId, expenseId, {
+    staleTime: EXPENSE_DETAIL_STALE_TIME,
+  });
   const tripQuery = useTripQuery(tripId);
   const expense = expenseQuery.data;
   const trip = tripQuery.data;
