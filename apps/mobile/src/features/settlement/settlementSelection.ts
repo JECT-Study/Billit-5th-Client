@@ -6,6 +6,26 @@ import {
 
 export const MAX_SETTLEMENT_EXPENSES = 512;
 
+export function isSettlementExpenseVisible(
+  expense: ExpenseSummary,
+  ownPreparationId: string | null,
+) {
+  return (
+    !expense.settlementId ||
+    (ownPreparationId !== null && expense.settlementId === ownPreparationId)
+  );
+}
+
+export function isSettlementExpenseSelectable(
+  expense: ExpenseSummary,
+  ownPreparationId: string | null,
+) {
+  return (
+    isSettlementExpenseVisible(expense, ownPreparationId) &&
+    !expense.isEditLocked
+  );
+}
+
 export function filterSettlementExpenses(
   expenses: ExpenseSummary[],
   filter: TripExpenseFilter,

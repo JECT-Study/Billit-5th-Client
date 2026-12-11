@@ -14,7 +14,11 @@ import {
   type PreparationInput,
 } from '@/features/settlement/services/settlementApi';
 import { savePreparation } from '@/features/settlement/services/settlementPreparationStorage';
-import { MAX_SETTLEMENT_EXPENSES } from '@/features/settlement/settlementSelection';
+import {
+  isSettlementExpenseSelectable,
+  isSettlementExpenseVisible,
+  MAX_SETTLEMENT_EXPENSES,
+} from '@/features/settlement/settlementSelection';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import { canStartSettlement } from '@/features/trip/tripPermission';
@@ -68,11 +72,19 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
   const tripQuery = useTripQuery(trip.tripId);
   const expensesQuery = useAllExpensesQuery(trip.tripId);
   useRefetchOnScreenFocus(expensesQuery.refetch);
+  const ownPreparationId = starter.visiblePreparationId;
   const expenses = useMemo(
-    () => (expensesQuery.data ?? []).filter((expense) => !expense.settlementId),
-    [expensesQuery.data],
+    () =>
+      (expensesQuery.data ?? []).filter((expense) =>
+        isSettlementExpenseVisible(expense, ownPreparationId),
+      ),
+    [expensesQuery.data, ownPreparationId],
   );
-  const selection = useSettlementSelection(expenses, starter.initialExpenseIds);
+  const selection = useSettlementSelection(
+    expenses,
+    starter.initialExpenseIds,
+    ownPreparationId,
+  );
   const [toast, setToast] = useState<string | null>(null);
   const [isStarting, setStarting] = useState(false);
   const startingRef = useRef(false);
@@ -83,8 +95,8 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     );
     return () => subscription.remove();
   }, []);
-  const selectable = selection.filteredExpenses.filter(
-    (expense) => !expense.settlementId && !expense.isEditLocked,
+  const selectable = selection.filteredExpenses.filter((expense) =>
+    isSettlementExpenseSelectable(expense, ownPreparationId),
   );
   const isAllSelected =
     selectable.length > 0 &&
@@ -191,7 +203,7 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
         onRetry={() => void expensesQuery.refetch()}
         onBack={handleGoBack}
         onStart={() => void handleStart()}
-        starting={isStarting || flow.isBusy}
+        starting={isStarting}
       />
       {toast ? (
         <Toast message={toast} onDismiss={() => setToast(null)} />

@@ -5,6 +5,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { expenseKeys } from '@/features/expense/expenseKeys';
+import type { ExpenseSummary } from '@/features/expense/expenseSchema';
 import { SettlementPreparationFlowProvider } from '@/features/settlement/flow/SettlementPreparationFlow';
 import {
   getPreparation,
@@ -27,6 +28,7 @@ import { COLORS } from '@/theme/theme.generated';
 
 type Starter = {
   setPreparation: (preparation: Preparation) => void;
+  visiblePreparationId: string | null;
   initialExpenseIds: string[];
   message: string | null;
   clearMessage: () => void;
@@ -42,6 +44,9 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
   const tripQuery = useTripQuery(tripId);
   const queryClient = useQueryClient();
   const [preparation, setPreparation] = useState<Preparation | null>(null);
+  const [visiblePreparationId, setVisiblePreparationId] = useState<
+    string | null
+  >(null);
   const [message, setMessage] = useState<string | null>(null);
   const [isStarting, setStarting] = useState(false);
   const [restoreStatus, setRestoreStatus] = useState<
@@ -86,6 +91,7 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
           await savePreparation(tripId, restored).catch(() => undefined);
           if (!isCurrent) return;
           setPreparation(restored);
+          setVisiblePreparationId(restored.settlementId);
           setInitialExpenseIds(view.expenseIds);
           setInitialMethod(view.settlementMethod);
           shouldResume.current = true;
@@ -193,7 +199,11 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
   return (
     <StarterContext.Provider
       value={{
-        setPreparation,
+        setPreparation: (nextPreparation) => {
+          setPreparation(nextPreparation);
+          setVisiblePreparationId(nextPreparation.settlementId);
+        },
+        visiblePreparationId,
         initialExpenseIds,
         message,
         clearMessage: () => setMessage(null),
@@ -204,19 +214,37 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
         trip={trip}
         preparation={preparation}
         initialMethod={initialMethod}
-        onExit={(nextMessage) => {
+        onExit={(nextMessage, wasCanceled) => {
+          const previousPreparationId = preparation?.settlementId;
           if (preparation)
             void clearSavedPreparation(
               trip.tripId,
               preparation.settlementId,
             ).catch(() => undefined);
           setPreparation(null);
+          if (!wasCanceled) setVisiblePreparationId(null);
           setMessage(nextMessage ?? null);
-          void queryClient.invalidateQueries({
-            queryKey: expenseKeys.trip(trip.tripId),
-          });
+          void queryClient
+            .invalidateQueries({ queryKey: expenseKeys.trip(trip.tripId) })
+            .then(() => {
+              if (!wasCanceled || !previousPreparationId) return;
+              const latest = queryClient.getQueryData<ExpenseSummary[]>(
+                expenseKeys.dates(trip.tripId),
+              );
+              if (
+                latest &&
+                !latest.some(
+                  (expense) => expense.settlementId === previousPreparationId,
+                )
+              )
+                setVisiblePreparationId((current) =>
+                  current === previousPreparationId ? null : current,
+                );
+            })
+            .catch(() => undefined);
         }}
         onConfirmed={() => {
+          setVisiblePreparationId(null);
           if (preparation)
             void clearSavedPreparation(
               trip.tripId,

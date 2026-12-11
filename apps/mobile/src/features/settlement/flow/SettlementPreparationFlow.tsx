@@ -37,7 +37,7 @@ type Props = {
   trip: TripDetail;
   preparation: Preparation | null;
   initialMethod: SettlementMethod | null;
-  onExit: (message?: string) => void;
+  onExit: (message?: string, wasCanceled?: boolean) => void;
   onConfirmed: (detail: SettlementDetail) => void;
   children: ReactNode;
 };
@@ -236,7 +236,7 @@ export function SettlementPreparationFlowProvider({
         setPreview(null);
         setLoadError(false);
         setMessage(null);
-        exitRef.current();
+        exitRef.current(undefined, true);
         return true;
       })
       .catch((error: unknown) => {

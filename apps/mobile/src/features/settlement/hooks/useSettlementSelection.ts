@@ -3,6 +3,7 @@ import { useCallback, useReducer, useState } from 'react';
 import type { ExpenseSummary } from '@/features/expense/expenseSchema';
 import {
   filterSettlementExpenses,
+  isSettlementExpenseSelectable,
   toggleSettlementExpense,
 } from '@/features/settlement/settlementSelection';
 import {
@@ -14,6 +15,7 @@ import {
 export function useSettlementSelection(
   expenses: ExpenseSummary[],
   initialIds: string[] = [],
+  ownPreparationId: string | null = null,
 ) {
   const [filter, dispatch] = useReducer(
     tripExpenseFilterReducer,
@@ -26,7 +28,9 @@ export function useSettlementSelection(
   const filteredExpenses = filterSettlementExpenses(expenses, filter);
   const validIds = new Set(
     filteredExpenses
-      .filter((expense) => !expense.settlementId && !expense.isEditLocked)
+      .filter((expense) =>
+        isSettlementExpenseSelectable(expense, ownPreparationId),
+      )
       .map((expense) => expense.expenseId),
   );
   const selected = new Set([...selection].filter((id) => validIds.has(id)));
@@ -42,8 +46,8 @@ export function useSettlementSelection(
   }
 
   function toggleAll() {
-    const selectable = filteredExpenses.filter(
-      (expense) => !expense.settlementId && !expense.isEditLocked,
+    const selectable = filteredExpenses.filter((expense) =>
+      isSettlementExpenseSelectable(expense, ownPreparationId),
     );
     const isAllSelected =
       selectable.length > 0 &&
