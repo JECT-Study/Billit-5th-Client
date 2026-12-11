@@ -3,13 +3,18 @@ import { Platform } from 'react-native';
 import { z } from 'zod';
 
 import { getMemberIdFromAccessToken } from '@/features/expense/creation/currentMember';
-import { preparationSchema } from '@/features/settlement/settlementSchema';
+import type { Preparation } from '@/features/settlement/settlementSchema';
 import { mobileTokenStorage } from '@/lib/tokenStorage';
 
 const storageKey = 'billit.settlement.preparations.v1';
+const savedPreparationSchema = z.object({
+  settlementId: z.string(),
+  lockToken: z.uuid(),
+});
+export type SavedPreparation = Pick<Preparation, 'settlementId' | 'lockToken'>;
 const savedSchema = z.record(
   z.string(),
-  z.object({ ownerMemberId: z.string(), preparation: preparationSchema }),
+  z.object({ ownerMemberId: z.string(), preparation: savedPreparationSchema }),
 );
 type Saved = z.infer<typeof savedSchema>;
 let writeQueue: Promise<unknown> = Promise.resolve();
@@ -24,7 +29,8 @@ async function readRaw() {
 
 async function writeRaw(value: string | null) {
   if (Platform.OS === 'web') {
-    if (typeof localStorage === 'undefined') return;
+    if (typeof localStorage === 'undefined')
+      throw new Error('정산 준비 정보를 저장할 수 없어요.');
     if (value) localStorage.setItem(storageKey, value);
     else localStorage.removeItem(storageKey);
     return;
@@ -65,14 +71,21 @@ export async function getSavedPreparation(tripId: string) {
 
 export async function savePreparation(
   tripId: string,
-  preparation: z.infer<typeof preparationSchema>,
+  preparation: SavedPreparation,
 ) {
   const memberId = getMemberIdFromAccessToken(
     await mobileTokenStorage.getToken(),
   );
-  if (!memberId) return;
+  if (!memberId)
+    throw new Error('정산 준비 정보를 저장할 회원을 확인하지 못했어요.');
   await updateSaved((saved) => {
-    saved[tripId] = { ownerMemberId: memberId, preparation };
+    saved[tripId] = {
+      ownerMemberId: memberId,
+      preparation: {
+        settlementId: preparation.settlementId,
+        lockToken: preparation.lockToken,
+      },
+    };
   });
 }
 

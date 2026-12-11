@@ -88,6 +88,7 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
             expenseIds: view.expenseIds,
             expiresAt: view.expiresAt,
           };
+          // 이전 저장값의 형식만 줄이는 작업이므로 실패해도 복원은 계속한다.
           await savePreparation(tripId, restored).catch(() => undefined);
           if (!isCurrent) return;
           setPreparation(restored);

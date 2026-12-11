@@ -10,6 +10,7 @@ import { useSettlementSelection } from '@/features/settlement/hooks/useSettlemen
 import { useSettlementStarter } from '@/features/settlement/flow/SettlementFlowLayout';
 import { useSettlementFlow } from '@/features/settlement/flow/SettlementPreparationFlow';
 import {
+  cancelPreparation,
   startPreparation,
   type PreparationInput,
 } from '@/features/settlement/services/settlementApi';
@@ -142,7 +143,18 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     try {
       if (!(await flow.release())) return;
       const result = await startPreparation(trip.tripId, input);
-      await savePreparation(trip.tripId, result).catch(() => undefined);
+      try {
+        await savePreparation(trip.tripId, result);
+      } catch {
+        try {
+          await cancelPreparation(trip.tripId, result);
+        } catch {
+          // 취소에 실패한 준비는 메모리에 남겨 다음 시도 때 다시 취소한다.
+          starter.setPreparation(result);
+        }
+        setToast('정산 준비 정보를 저장하지 못했어요. 다시 시도해주세요.');
+        return;
+      }
       starter.setPreparation(result);
       router.push({
         pathname: '/trips/[tripId]/settlements/new/method',
