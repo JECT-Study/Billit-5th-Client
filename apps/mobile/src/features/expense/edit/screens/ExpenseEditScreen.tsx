@@ -156,7 +156,6 @@ type ExpenseEditScreenProps = {
   tripId: string | undefined;
   expenseId: string | undefined;
   lockToken: string | undefined;
-  expiresAt: string | undefined;
   children: ReactNode;
 };
 
@@ -164,10 +163,9 @@ export function ExpenseEditScreen({
   tripId,
   expenseId,
   lockToken,
-  expiresAt,
   children,
 }: ExpenseEditScreenProps) {
-  if (!tripId || !expenseId || !lockToken || !expiresAt) {
+  if (!tripId || !expenseId || !lockToken) {
     return (
       <ExpenseEditNotice
         message={EDIT_LOCK_EXPIRED_MESSAGE}
@@ -183,7 +181,6 @@ export function ExpenseEditScreen({
       tripId={tripId}
       expenseId={expenseId}
       lockToken={lockToken}
-      expiresAt={expiresAt}
     >
       {children}
     </ExpenseEditSession>
@@ -211,7 +208,6 @@ type ExpenseEditSessionProps = {
   tripId: string;
   expenseId: string;
   lockToken: string;
-  expiresAt: string;
   children: ReactNode;
 };
 
@@ -220,7 +216,6 @@ function ExpenseEditSession({
   tripId,
   expenseId,
   lockToken,
-  expiresAt,
   children,
 }: ExpenseEditSessionProps) {
   const handleLeave = useLeaveExpenseEdit(tripId, expenseId);
@@ -233,7 +228,6 @@ function ExpenseEditSession({
     tripId,
     expenseId,
     lockToken,
-    expiresAt,
     onInvalid: handleLockInvalid,
   });
   const expenseQuery = useExpenseQuery(tripId, expenseId);

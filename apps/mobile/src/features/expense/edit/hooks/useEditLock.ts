@@ -7,7 +7,6 @@ type UseEditLockOptions = {
   tripId: string;
   expenseId: string;
   lockToken: string;
-  expiresAt: string;
   // 처음 받은 함수를 계속 쓰므로 useCallback 등으로 고정된 함수를 넘긴다.
   onInvalid: () => void;
 };
@@ -16,7 +15,6 @@ export function useEditLock({
   tripId,
   expenseId,
   lockToken,
-  expiresAt,
   onInvalid,
 }: UseEditLockOptions) {
   const [session] = useState(() =>
@@ -24,7 +22,6 @@ export function useEditLock({
       tripId,
       expenseId,
       lockToken,
-      expiresAt,
       onInvalid,
     }),
   );

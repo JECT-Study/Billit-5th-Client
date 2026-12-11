@@ -1,6 +1,7 @@
 import {
+  EDIT_LOCK_DURATION_MS,
+  EDIT_LOCK_EXTEND_MS,
   getNextExtendDelay,
-  isEditLockExpired,
   isEditLockInvalidError,
 } from '@/features/expense/edit/editLock';
 import {
@@ -8,29 +9,28 @@ import {
   releaseExpenseEditLock,
 } from '@/features/expense/services/expenseApi';
 
-// 네트워크 오류로 연장에 실패하면 이 간격으로 다시 시도한다(만료 전까지만).
 export const EDIT_LOCK_RETRY_MS = 10 * 1000;
 
 type EditLockSessionOptions = {
   tripId: string;
   expenseId: string;
   lockToken: string;
-  expiresAt: string;
   onInvalid: () => void;
   now?: () => number;
 };
 
 type EditLockState = 'active' | 'saved' | 'released' | 'invalid';
 
+// 기기 시계가 틀릴 수 있어 서버의 expiresAt과 비교하지 않고, 세션 시작부터 흐른 시간으로 연장 시점을 정한다.
+// 만료 판정은 서버의 409 EXPENSE_EDIT_LOCK_INVALID에만 맡긴다.
 export function createEditLockSession({
   tripId,
   expenseId,
   lockToken,
-  expiresAt: initialExpiresAt,
   onInvalid,
   now = Date.now,
 }: EditLockSessionOptions) {
-  let expiresAt = initialExpiresAt;
+  let localExpiresAt = now() + EDIT_LOCK_DURATION_MS;
   let state: EditLockState = 'active';
   let timer: ReturnType<typeof setTimeout> | null = null;
   let isExtending = false;
@@ -47,7 +47,7 @@ export function createEditLockSession({
     onInvalid();
   }
 
-  function schedule(delay = getNextExtendDelay(expiresAt, now())) {
+  function schedule(delay = getNextExtendDelay(localExpiresAt, now())) {
     clearTimer();
     if (state !== 'active') return;
     timer = setTimeout(() => void extend(), delay);
@@ -55,16 +55,12 @@ export function createEditLockSession({
 
   async function extend() {
     if (state !== 'active' || isExtending) return;
-    if (isEditLockExpired(expiresAt, now())) {
-      invalidate();
-      return;
-    }
     isExtending = true;
     clearTimer();
     try {
-      const result = await extendExpenseEditLock(tripId, expenseId, lockToken);
+      await extendExpenseEditLock(tripId, expenseId, lockToken);
       if (state !== 'active') return;
-      expiresAt = result.expiresAt;
+      localExpiresAt += EDIT_LOCK_EXTEND_MS;
       schedule();
     } catch (cause) {
       if (state !== 'active') return;
@@ -72,8 +68,9 @@ export function createEditLockSession({
         invalidate();
         return;
       }
-      const untilExpiry = Math.max(0, Date.parse(expiresAt) - now());
-      schedule(Math.min(EDIT_LOCK_RETRY_MS, untilExpiry));
+      schedule(
+        Math.max(EDIT_LOCK_RETRY_MS, getNextExtendDelay(localExpiresAt, now())),
+      );
     } finally {
       isExtending = false;
     }
@@ -95,7 +92,7 @@ export function createEditLockSession({
   }
 
   function isValid() {
-    return state === 'active' && !isEditLockExpired(expiresAt, now());
+    return state === 'active';
   }
 
   return { start: () => schedule(), extend, release, markSaved, isValid };

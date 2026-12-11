@@ -213,7 +213,6 @@ function ExpenseDetailContent({
           tripId: expense.tripId,
           expenseId: expense.expenseId,
           lockToken: lock.lockToken,
-          expiresAt: lock.expiresAt,
         },
       });
     } catch (cause) {
