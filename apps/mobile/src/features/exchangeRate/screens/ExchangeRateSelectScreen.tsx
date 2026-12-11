@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -8,6 +8,7 @@ import {
 
 import { ExchangeRateEmptyState } from '@/features/exchangeRate/components/ExchangeRateEmptyState';
 import { ExchangeRateList } from '@/features/exchangeRate/components/ExchangeRateList';
+import { ExchangeRateListSkeleton } from '@/features/exchangeRate/components/ExchangeRateListSkeleton';
 import { ExchangeRateTooltip } from '@/features/exchangeRate/components/ExchangeRateTooltip';
 import { ExchangeRateTripHeading } from '@/features/exchangeRate/components/ExchangeRateTripHeading';
 import type {
@@ -16,10 +17,10 @@ import type {
 } from '@/features/exchangeRate/exchangeRateSchema';
 import { useExchangeRatesQuery } from '@/features/exchangeRate/hooks/useExchangeRatesQuery';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
+import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Text } from '@/shared/ui/Text';
-import { COLORS } from '@/theme/theme.generated';
 
 type ExchangeRateSelectScreenProps = {
   tripId: string;
@@ -82,13 +83,17 @@ export function ExchangeRateSelectScreen({
     />
   ) : undefined;
 
-  const isEmpty = exchangeRatesQuery.isSuccess && records.length === 0;
+  const isSkeletonVisible = useSkeletonVisible(exchangeRatesQuery.isPending);
+  const isEmpty =
+    !isSkeletonVisible && exchangeRatesQuery.isSuccess && records.length === 0;
 
   function renderBody() {
-    if (exchangeRatesQuery.isPending) {
+    if (exchangeRatesQuery.isPending || isSkeletonVisible) {
       return (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={COLORS['action-primary-background']} />
+        <View className="flex-1">
+          {isSkeletonVisible ? (
+            <ExchangeRateListSkeleton header={heading} />
+          ) : null}
         </View>
       );
     }

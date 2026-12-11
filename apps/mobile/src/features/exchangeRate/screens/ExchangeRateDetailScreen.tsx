@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -8,20 +8,27 @@ import {
 
 import { ExchangeRateEmptyState } from '@/features/exchangeRate/components/ExchangeRateEmptyState';
 import { ExchangeRateList } from '@/features/exchangeRate/components/ExchangeRateList';
+import { ExchangeRateListSkeleton } from '@/features/exchangeRate/components/ExchangeRateListSkeleton';
 import { ExchangeRateTooltip } from '@/features/exchangeRate/components/ExchangeRateTooltip';
 import { ExchangeRateTripHeading } from '@/features/exchangeRate/components/ExchangeRateTripHeading';
 import {
   deleteExchangeRates,
   useDeleteExchangeRateMutation,
 } from '@/features/exchangeRate/hooks/useDeleteExchangeRateMutation';
-import { useExchangeRatesQuery } from '@/features/exchangeRate/hooks/useExchangeRatesQuery';
-import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
+import {
+  EXCHANGE_RATES_STALE_TIME,
+  useExchangeRatesQuery,
+} from '@/features/exchangeRate/hooks/useExchangeRatesQuery';
+import {
+  TRIP_DETAIL_STALE_TIME,
+  useTripQuery,
+} from '@/features/trip/hooks/useTripQuery';
+import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
-import { COLORS } from '@/theme/theme.generated';
 
 type ExchangeRateDetailScreenProps = { tripId: string };
 
@@ -35,8 +42,14 @@ export function ExchangeRateDetailScreen({
   tripId,
 }: ExchangeRateDetailScreenProps) {
   const insets = useSafeAreaInsets();
-  const { data: trip } = useTripQuery(tripId);
-  const exchangeRatesQuery = useExchangeRatesQuery(tripId);
+  const { data: trip } = useTripQuery(tripId, {
+    staleTime: TRIP_DETAIL_STALE_TIME,
+  });
+  const exchangeRatesQuery = useExchangeRatesQuery(
+    tripId,
+    {},
+    { staleTime: EXCHANGE_RATES_STALE_TIME },
+  );
   const deleteMutation = useDeleteExchangeRateMutation(tripId);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -117,13 +130,17 @@ export function ExchangeRateDetailScreen({
       endDate={trip.endDate}
     />
   ) : undefined;
-  const isEmpty = exchangeRatesQuery.isSuccess && records.length === 0;
+  const isSkeletonVisible = useSkeletonVisible(exchangeRatesQuery.isPending);
+  const isEmpty =
+    !isSkeletonVisible && exchangeRatesQuery.isSuccess && records.length === 0;
 
   function renderBody() {
-    if (exchangeRatesQuery.isPending) {
+    if (exchangeRatesQuery.isPending || isSkeletonVisible) {
       return (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={COLORS['action-primary-background']} />
+        <View className="flex-1">
+          {isSkeletonVisible ? (
+            <ExchangeRateListSkeleton header={heading} />
+          ) : null}
         </View>
       );
     }

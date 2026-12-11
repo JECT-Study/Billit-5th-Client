@@ -3,12 +3,15 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ExchangeRateTripListSkeleton } from '@/features/exchangeRate/components/ExchangeRateTripListSkeleton';
+import { usePrefetchExchangeRates } from '@/features/exchangeRate/hooks/usePrefetchExchangeRates';
 import { useTripListQuery } from '@/features/trip/list/hooks/useTripListQuery';
 import {
   formatTripDateRange,
   getTodayIsoDate,
 } from '@/features/trip/list/tripListDisplay';
 import type { TripListItem } from '@/features/trip/list/tripListSchema';
+import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
 import { CaretRightSmIcon } from '@/shared/ui/icons';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
@@ -23,7 +26,16 @@ function getTripKey(trip: TripListItem) {
   return trip.tripId;
 }
 
-function ExchangeRateTripRow({ trip }: { trip: TripListItem }) {
+type ExchangeRateTripRowProps = {
+  trip: TripListItem;
+  onPressIn: (tripId: string) => void;
+};
+
+function ExchangeRateTripRow({ trip, onPressIn }: ExchangeRateTripRowProps) {
+  function handlePressIn() {
+    onPressIn(trip.tripId);
+  }
+
   function handlePress() {
     router.push({
       pathname: '/my/exchange-rate/[tripId]',
@@ -35,6 +47,7 @@ function ExchangeRateTripRow({ trip }: { trip: TripListItem }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${trip.name} 환율 관리`}
+      onPressIn={handlePressIn}
       onPress={handlePress}
       className="border-default pr-18 flex-row items-center justify-between border-b py-12 pl-6"
     >
@@ -58,6 +71,12 @@ export function ExchangeRateListScreen() {
     () => tripListQuery.data?.pages.flatMap((page) => page.data) ?? [],
     [tripListQuery.data],
   );
+  const isSkeletonVisible = useSkeletonVisible(tripListQuery.isPending);
+  const prefetchExchangeRates = usePrefetchExchangeRates();
+
+  function handlePressInTrip(tripId: string) {
+    prefetchExchangeRates(tripId);
+  }
 
   function handlePressRetry() {
     void tripListQuery.refetch();
@@ -74,14 +93,14 @@ export function ExchangeRateListScreen() {
   }
 
   function renderTrip({ item }: { item: TripListItem }) {
-    return <ExchangeRateTripRow trip={item} />;
+    return <ExchangeRateTripRow trip={item} onPressIn={handlePressInTrip} />;
   }
 
   function renderBody() {
-    if (tripListQuery.isPending) {
+    if (tripListQuery.isPending || isSkeletonVisible) {
       return (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={COLORS['action-primary-background']} />
+        <View className="flex-1">
+          {isSkeletonVisible ? <ExchangeRateTripListSkeleton /> : null}
         </View>
       );
     }
