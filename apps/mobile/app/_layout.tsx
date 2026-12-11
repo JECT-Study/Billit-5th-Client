@@ -28,15 +28,10 @@ const isMockApiEnabled =
 
 function RootLayout() {
   const [isFontsLoaded, fontLoadError] = useFonts({
-    'SUIT-Thin': require('../../../packages/fonts/SUIT-Thin.otf'),
-    'SUIT-ExtraLight': require('../../../packages/fonts/SUIT-ExtraLight.otf'),
-    'SUIT-Light': require('../../../packages/fonts/SUIT-Light.otf'),
-    'SUIT-Regular': require('../../../packages/fonts/SUIT-Regular.otf'),
-    'SUIT-Medium': require('../../../packages/fonts/SUIT-Medium.otf'),
-    'SUIT-SemiBold': require('../../../packages/fonts/SUIT-SemiBold.otf'),
-    'SUIT-Bold': require('../../../packages/fonts/SUIT-Bold.otf'),
-    'SUIT-ExtraBold': require('../../../packages/fonts/SUIT-ExtraBold.otf'),
-    'SUIT-Heavy': require('../../../packages/fonts/SUIT-Heavy.otf'),
+    'BillitSans-Regular': require('../../../packages/fonts/BillitSans-Regular.ttf'),
+    'BillitSans-Medium': require('../../../packages/fonts/BillitSans-Medium.ttf'),
+    'BillitSans-SemiBold': require('../../../packages/fonts/BillitSans-SemiBold.ttf'),
+    'BillitSans-Bold': require('../../../packages/fonts/BillitSans-Bold.ttf'),
   });
 
   usePreviewUpdate();

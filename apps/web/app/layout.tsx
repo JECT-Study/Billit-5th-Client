@@ -6,19 +6,17 @@ import { Providers } from '@/components/Providers';
 
 import './globals.css';
 
-const suit = localFont({
+const billitSans = localFont({
   src: [
-    { path: '../../../packages/fonts/SUIT-Thin.otf', weight: '100' },
-    { path: '../../../packages/fonts/SUIT-ExtraLight.otf', weight: '200' },
-    { path: '../../../packages/fonts/SUIT-Light.otf', weight: '300' },
-    { path: '../../../packages/fonts/SUIT-Regular.otf', weight: '400' },
-    { path: '../../../packages/fonts/SUIT-Medium.otf', weight: '500' },
-    { path: '../../../packages/fonts/SUIT-SemiBold.otf', weight: '600' },
-    { path: '../../../packages/fonts/SUIT-Bold.otf', weight: '700' },
-    { path: '../../../packages/fonts/SUIT-ExtraBold.otf', weight: '800' },
-    { path: '../../../packages/fonts/SUIT-Heavy.otf', weight: '900' },
+    { path: '../../../packages/fonts/BillitSans-Regular.woff2', weight: '400' },
+    { path: '../../../packages/fonts/BillitSans-Medium.woff2', weight: '500' },
+    {
+      path: '../../../packages/fonts/BillitSans-SemiBold.woff2',
+      weight: '600',
+    },
+    { path: '../../../packages/fonts/BillitSans-Bold.woff2', weight: '700' },
   ],
-  variable: '--font-suit',
+  variable: '--font-billit-sans',
   display: 'swap',
 });
 
@@ -42,7 +40,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ko" className={suit.variable}>
+    <html lang="ko" className={billitSans.variable}>
       <body className="font-sans">
         <Providers>{children}</Providers>
       </body>
