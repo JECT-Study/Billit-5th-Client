@@ -6,11 +6,16 @@ import { Text } from '@/shared/ui/Text';
 
 type ExpenseRowProps = {
   expense: ExpenseSummary;
+  onPressIn: (expenseId: string) => void;
   onPress: (expenseId: string) => void;
 };
 
-export function ExpenseRow({ expense, onPress }: ExpenseRowProps) {
+export function ExpenseRow({ expense, onPressIn, onPress }: ExpenseRowProps) {
   const amount = formatExpenseAmount(expense.amount, expense.currency);
+
+  function handlePressIn() {
+    onPressIn(expense.expenseId);
+  }
 
   function handlePress() {
     onPress(expense.expenseId);
@@ -20,6 +25,7 @@ export function ExpenseRow({ expense, onPress }: ExpenseRowProps) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${expense.name}, ${amount}`}
+      onPressIn={handlePressIn}
       onPress={handlePress}
       className="border-gray-2 flex-row items-center justify-between gap-12 border-b py-12"
     >

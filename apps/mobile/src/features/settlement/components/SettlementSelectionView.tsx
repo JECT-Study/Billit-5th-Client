@@ -1,8 +1,9 @@
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { ExpenseSummary } from '@/features/expense/expenseSchema';
 import { SettlementExpenseList } from '@/features/settlement/components/SettlementExpenseList';
+import { SettlementExpenseListSkeleton } from '@/features/settlement/components/SettlementExpenseListSkeleton';
 import { SettlementSelectionHeader } from '@/features/settlement/components/SettlementSelectionHeader';
 import { TripExpenseFilterBar } from '@/features/trip/detail/components/TripExpenseFilterBar';
 import type { TripExpenseFilter } from '@/features/trip/detail/tripExpenseFilter';
@@ -22,6 +23,8 @@ type Props = {
   selectableCount: number;
   allSelected: boolean;
   loading: boolean;
+  // 금방 끝나는 로딩에서는 false로 두어 빈 자리만 보여준다.
+  isSkeletonVisible: boolean;
   error: boolean;
   isSelected: (expense: ExpenseSummary) => boolean;
   onExpensePress: (expense: ExpenseSummary) => void;
@@ -73,10 +76,9 @@ export function SettlementSelectionView(props: Props) {
       </View>
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {props.loading ? (
-          <ActivityIndicator
-            className="mt-40"
-            color={COLORS['action-primary-background']}
-          />
+          props.isSkeletonVisible ? (
+            <SettlementExpenseListSkeleton />
+          ) : null
         ) : props.error ? (
           <View className="items-center gap-12 py-40">
             <Text>지출 내역을 불러오지 못했어요.</Text>

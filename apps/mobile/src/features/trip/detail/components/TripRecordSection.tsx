@@ -19,6 +19,7 @@ import {
 } from '@/features/trip/detail/tripExpenseFilter';
 import type { TripSettlementStatus } from '@/features/trip/detail/tripSettlementFilter';
 import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
+import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
 import { Text } from '@/shared/ui/Text';
 
@@ -52,6 +53,7 @@ export function TripRecordSection({
     toExpenseDateQuery(expenseFilter),
   );
   const expenseDatesQuery = useExpenseDatesQuery(trip.tripId);
+  const isExpenseSkeletonVisible = useSkeletonVisible(expensesQuery.isPending);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = expensesQuery;
   useRefetchOnScreenFocus(expensesQuery.refetch);
   useRefetchOnScreenFocus(expenseDatesQuery.refetch);
@@ -105,12 +107,12 @@ export function TripRecordSection({
 
   function renderExpenses() {
     const expenses = expensesQuery.data;
-    if (expensesQuery.isPending) {
-      return (
+    if (expensesQuery.isPending || isExpenseSkeletonVisible) {
+      return isExpenseSkeletonVisible ? (
         <View className="mt-12">
           <ExpenseListSkeleton />
         </View>
-      );
+      ) : null;
     }
     if (!expenses) {
       return (

@@ -23,7 +23,10 @@ import { TripRecordSection } from '@/features/trip/detail/components/TripRecordS
 import { TripShareSummary } from '@/features/trip/detail/components/TripShareSummary';
 import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
 import { usePrefetchTripExpenses } from '@/features/expense/list/hooks/usePrefetchTripExpenses';
-import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
+import {
+  TRIP_DETAIL_STALE_TIME,
+  useTripQuery,
+} from '@/features/trip/hooks/useTripQuery';
 import {
   getTripDetailNotice,
   type TripDetailNotice,
@@ -40,6 +43,7 @@ import { ReceiptScanDialog } from '@/features/expense/receipt/components/Receipt
 import { ReceiptPermissionDialog } from '@/features/expense/receipt/components/ReceiptPermissionDialog';
 import { useReceiptScan } from '@/features/expense/receipt/hooks/useReceiptScan';
 import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
+import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { SettingFillIcon } from '@/shared/ui/icons';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Toast } from '@/shared/ui/Toast';
@@ -71,7 +75,9 @@ export function TripDetailScreen({
   expenseToastMessage = null,
   onDismissExpenseToast,
 }: TripDetailScreenProps) {
-  const tripQuery = useTripQuery(tripId);
+  const tripQuery = useTripQuery(tripId, {
+    staleTime: TRIP_DETAIL_STALE_TIME,
+  });
   usePrefetchTripExpenses(tripId);
   const trip = tripQuery.data;
   useRefetchOnScreenFocus(tripQuery.refetch, Boolean(tripId));
@@ -80,11 +86,13 @@ export function TripDetailScreen({
     trip,
     error: tripQuery.isError ? tripQuery.error : null,
   });
+  const isSkeletonVisible = useSkeletonVisible(!notice && !trip);
+
   function handleDismissExpenseToast() {
     onDismissExpenseToast?.();
   }
 
-  if (trip && !notice)
+  if (trip && !notice && !isSkeletonVisible)
     return (
       <TripDetailContent
         trip={trip}
@@ -93,14 +101,23 @@ export function TripDetailScreen({
       />
     );
 
-  return <TripDetailPlaceholder notice={notice} />;
+  return (
+    <TripDetailPlaceholder
+      notice={notice}
+      isSkeletonVisible={isSkeletonVisible}
+    />
+  );
 }
 
 type TripDetailPlaceholderProps = {
   notice: TripDetailNotice | null;
+  isSkeletonVisible: boolean;
 };
 
-function TripDetailPlaceholder({ notice }: TripDetailPlaceholderProps) {
+function TripDetailPlaceholder({
+  notice,
+  isSkeletonVisible,
+}: TripDetailPlaceholderProps) {
   function handleDismissNotice() {
     if (notice) leaveTripDetail(notice.exitTo);
   }
@@ -114,9 +131,9 @@ function TripDetailPlaceholder({ notice }: TripDetailPlaceholderProps) {
       <NavigationHeader title={TITLE} onPressBack={handlePressBack} />
       {notice ? (
         <Toast message={notice.message} onDismiss={handleDismissNotice} />
-      ) : (
+      ) : isSkeletonVisible ? (
         <TripDetailSkeleton />
-      )}
+      ) : null}
     </SafeAreaView>
   );
 }

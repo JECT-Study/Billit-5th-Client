@@ -16,8 +16,10 @@ import {
   getTodayIsoDate,
 } from '@/features/trip/list/tripListDisplay';
 import type { TripListItem } from '@/features/trip/list/tripListSchema';
+import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
 import { GradientText } from '@/shared/ui/GradientText';
+import { Skeleton } from '@/shared/ui/Skeleton';
 import { AddIcon } from '@/shared/ui/icons';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Text } from '@/shared/ui/Text';
@@ -30,6 +32,7 @@ export function QuickEntryScreen() {
   const [toast, setToast] = useState('');
   const [toastSequence, setToastSequence] = useState(0);
   const tripQuery = useTripListQuery(today);
+  const isSkeletonVisible = useSkeletonVisible(tripQuery.isPending);
   const trips = useMemo(
     () =>
       tripQuery.data?.pages
@@ -129,11 +132,10 @@ export function QuickEntryScreen() {
           endColor={COLORS['teal-gradient-end']}
           accessibilityRole="header"
         />
-        {tripQuery.isPending ? (
-          <ActivityIndicator
-            className="mt-40"
-            color={COLORS['action-primary-background']}
-          />
+        {tripQuery.isPending || isSkeletonVisible ? (
+          isSkeletonVisible ? (
+            <QuickEntryTripListSkeleton />
+          ) : null
         ) : tripQuery.isError && trips.length === 0 ? (
           <View className="flex-1 items-center justify-center gap-16">
             <Text className="text-secondary text-body-2">
@@ -226,5 +228,31 @@ export function QuickEntryScreen() {
         />
       ) : null}
     </SafeAreaView>
+  );
+}
+
+const SKELETON_ROW_KEYS = ['row-1', 'row-2', 'row-3', 'row-4'] as const;
+
+// 여행 목록을 처음 불러오는 동안: 여행명·기간과 추가 아이콘이 있는 72px 행 자리
+function QuickEntryTripListSkeleton() {
+  return (
+    <View
+      accessibilityLabel="여행 목록을 불러오는 중"
+      accessibilityRole="progressbar"
+      className="mt-24"
+    >
+      {SKELETON_ROW_KEYS.map((key) => (
+        <View
+          key={key}
+          className="border-gray-3 h-[72px] flex-row items-center justify-between border-b px-6"
+        >
+          <View className="flex-1">
+            <Skeleton className="rounded-6 my-[4px] h-[14px] w-[140px]" />
+            <Skeleton className="rounded-6 my-[2px] h-[10px] w-[110px]" />
+          </View>
+          <Skeleton className="rounded-6 h-24 w-24" />
+        </View>
+      ))}
+    </View>
   );
 }

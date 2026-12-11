@@ -4,17 +4,21 @@ import { ActivityIndicator, FlatList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TripManageRow } from '@/features/trip/list/components/TripManageRow';
+import { TripRowSkeleton } from '@/features/trip/list/components/TripRowSkeleton';
 import { useTripListQuery } from '@/features/trip/list/hooks/useTripListQuery';
 import { useTripRemovalDialog } from '@/features/trip/list/hooks/useTripRemovalDialog';
 import { getTodayIsoDate } from '@/features/trip/list/tripListDisplay';
 import type { TripListItem } from '@/features/trip/list/tripListSchema';
 import { TRIP_REMOVAL_DIALOG_CONTENTS } from '@/features/trip/list/tripRemovalDialog';
+import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 import { COLORS } from '@/theme/theme.generated';
+
+const SKELETON_ROW_KEYS = ['row-1', 'row-2', 'row-3', 'row-4'] as const;
 
 function handlePressBack() {
   router.back();
@@ -66,6 +70,8 @@ export function TripManageScreen() {
     }
   }
 
+  const isSkeletonVisible = useSkeletonVisible(tripListQuery.isPending);
+
   function renderTrip({ item }: { item: TripListItem }) {
     return (
       <TripManageRow
@@ -77,10 +83,20 @@ export function TripManageScreen() {
   }
 
   function renderBody() {
-    if (tripListQuery.isPending) {
+    if (tripListQuery.isPending || isSkeletonVisible) {
       return (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={COLORS['action-primary-background']} />
+        <View className="flex-1">
+          {isSkeletonVisible ? (
+            <View
+              accessibilityLabel="여행 목록을 불러오는 중"
+              accessibilityRole="progressbar"
+              className="gap-10 px-24 pt-[50px]"
+            >
+              {SKELETON_ROW_KEYS.map((key) => (
+                <TripRowSkeleton key={key} />
+              ))}
+            </View>
+          ) : null}
         </View>
       );
     }

@@ -12,12 +12,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { usePrefetchTrip } from '@/features/trip/hooks/usePrefetchTrip';
 import { InviteCodeDialog } from '@/features/trip/invitation/components/InviteCodeDialog';
 import { TripCardSkeleton } from '@/features/trip/list/components/TripCardSkeleton';
 import { TripCardStack } from '@/features/trip/list/components/TripCardStack';
 import { TripKebabMenu } from '@/features/trip/list/components/TripKebabMenu';
 import { TripEmptyState } from '@/features/trip/list/components/TripEmptyState';
 import { TripFilterTabs } from '@/features/trip/list/components/TripFilterTabs';
+import { TripFilterTabsSkeleton } from '@/features/trip/list/components/TripFilterTabsSkeleton';
 import { TripHomeHeader } from '@/features/trip/list/components/TripHomeHeader';
 import { TripListItem } from '@/features/trip/list/components/TripListItem';
 import { TripListItemSkeleton } from '@/features/trip/list/components/TripListItemSkeleton';
@@ -29,6 +31,7 @@ import type {
   TripListItem as TripListItemData,
 } from '@/features/trip/list/tripListSchema';
 import { canOpenTripDetail } from '@/features/trip/tripPermission';
+import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
 import { GradientBackground } from '@/shared/ui/GradientBackground';
 import { MoreIcon } from '@/shared/ui/icons';
@@ -54,6 +57,7 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
   const { today, id: sessionId } = listSession;
   const tripListQuery = useTripListQuery(today, filter, sessionId);
   const ongoingTripListQuery = useTripListQuery(today, 'ONGOING', sessionId);
+  const prefetchTrip = usePrefetchTrip();
 
   const handleRefreshList = useCallback(() => {
     setListSession({
@@ -99,10 +103,23 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
     activeCarouselIndex,
     Math.max(ongoingTrips.length - 1, 0),
   );
-  const isEmpty = !tripListQuery.isPending && trips.length === 0;
+  const isListSkeletonVisible = useSkeletonVisible(tripListQuery.isPending);
+  const isOngoingSkeletonVisible = useSkeletonVisible(
+    ongoingTripListQuery.isPending,
+  );
+  const isEmpty =
+    !tripListQuery.isPending && !isListSkeletonVisible && trips.length === 0;
   // 보여줄 데이터가 아직 없을 때만 스켈레톤을 보인다. 새로고침은 기존 목록 위에 스피너만 돈다.
-  const isOngoingPending = ongoingTripListQuery.isPending;
-  const isListPending = tripListQuery.isPending;
+  // 금방 끝나는 로딩(탭을 처음 누를 때 등)에서는 자리만 잡고 스켈레톤은 띄우지 않는다.
+  const isOngoingPending =
+    ongoingTripListQuery.isPending || isOngoingSkeletonVisible;
+  const isListPending = tripListQuery.isPending || isListSkeletonVisible;
+  // 홈에 처음 들어와 카드와 목록이 모두 없을 때는 탭바도 스켈레톤으로 그려 화면 전체를 같은 톤으로 맞춘다.
+  // 탭을 바꿀 때는 탭바를 그대로 두고 목록만 바꾼다.
+  const isFirstLoading =
+    filter === undefined && isOngoingPending && isListPending;
+  const isFirstLoadingVisible =
+    isOngoingSkeletonVisible || isListSkeletonVisible;
 
   function handlePressNotification() {
     // TODO: 알림 화면이 생기면 이동
@@ -126,6 +143,10 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
   ) : null;
 
   // 시작된 여행은 여행방 상세로, 초대중(확정 전) 여행은 참여 현황 시트를 연다.
+  function handlePressInTrip(trip: TripListItemData) {
+    if (canOpenTripDetail(trip)) prefetchTrip(trip.tripId);
+  }
+
   function handlePressTrip(trip: TripListItemData) {
     if (canOpenTripDetail(trip)) {
       router.push({
@@ -211,13 +232,17 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
         style={{ elevation: 1, zIndex: 1 }}
       >
         {isOngoingPending ? (
-          <TripCardSkeleton />
+          // 카드 자리가 접혔다 펴지면 아래 탭이 튀므로, 지연 중에도 높이는 유지하고 보이지만 않게 한다.
+          <View className={isOngoingSkeletonVisible ? undefined : 'opacity-0'}>
+            <TripCardSkeleton />
+          </View>
         ) : ongoingTrips.length > 0 ? (
           <>
             <TripCardStack
               trips={ongoingTrips}
               activeIndex={activeOngoingTripIndex}
               onChangeIndex={handleChangeCardIndex}
+              onPressInTrip={handlePressInTrip}
               onPressTrip={handlePressTrip}
             />
             <View className="mt-[3px] flex-row items-center justify-center gap-6">
@@ -248,7 +273,13 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
               : 'mt-[38px]'
           }
         >
-          <TripFilterTabs value={filter} onChange={handleChangeFilter} />
+          {isFirstLoading ? (
+            <View className={isFirstLoadingVisible ? undefined : 'opacity-0'}>
+              <TripFilterTabsSkeleton />
+            </View>
+          ) : (
+            <TripFilterTabs value={filter} onChange={handleChangeFilter} />
+          )}
         </View>
       </View>
 
@@ -272,7 +303,8 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
       >
         <View className="gap-2 px-24">
           {isListPending
-            ? LIST_SKELETON_KEYS.map((key) => (
+            ? isListSkeletonVisible &&
+              LIST_SKELETON_KEYS.map((key) => (
                 <TripListItemSkeleton key={key} />
               ))
             : trips.map((trip) => (
@@ -280,6 +312,7 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
                   key={trip.tripId}
                   trip={trip}
                   today={today}
+                  onPressIn={handlePressInTrip}
                   onPress={handlePressTrip}
                 />
               ))}
