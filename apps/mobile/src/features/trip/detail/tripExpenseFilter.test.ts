@@ -124,8 +124,10 @@ describe('getTripDates', () => {
 });
 
 describe('날짜 드롭다운', () => {
-  it('전체 다음에 여행 기간의 날짜를 둔다', () => {
-    expect(getExpenseDateOptions('2026-11-10', '2026-11-11')).toEqual([
+  it('전체 다음에 지출 날짜를 중복 없이 정렬해 둔다', () => {
+    expect(
+      getExpenseDateOptions(['2026-11-11', '2026-11-10', '2026-11-11']),
+    ).toEqual([
       { value: 'ALL', label: '전체' },
       { value: '2026-11-10', label: '2026.11.10' },
       { value: '2026-11-11', label: '2026.11.11' },

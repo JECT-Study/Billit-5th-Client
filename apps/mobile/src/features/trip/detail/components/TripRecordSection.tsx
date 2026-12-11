@@ -1,7 +1,10 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ExpenseList, useExpensesQuery } from '@/features/expense';
+import { ExpenseListSkeleton } from '@/features/expense/list/components/ExpenseListSkeleton';
+import { ExpenseRowSkeleton } from '@/features/expense/list/components/ExpenseRowSkeleton';
+import { useExpenseDatesQuery } from '@/features/expense/list/hooks/useExpenseDatesQuery';
 import { TripExpenseFilterBar } from '@/features/trip/detail/components/TripExpenseFilterBar';
 import {
   TripRecordTabs,
@@ -18,7 +21,6 @@ import type { TripSettlementStatus } from '@/features/trip/detail/tripSettlement
 import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
 import { Button } from '@/shared/ui/Button';
 import { Text } from '@/shared/ui/Text';
-import { COLORS } from '@/theme/theme.generated';
 
 const EMPTY_MESSAGES: Record<TripRecordTab, string> = {
   EXPENSE: '아직 지출 내용이 없어요.\n첫 지출을 추가해보세요!',
@@ -49,8 +51,10 @@ export function TripRecordSection({
     trip.tripId,
     toExpenseDateQuery(expenseFilter),
   );
+  const expenseDatesQuery = useExpenseDatesQuery(trip.tripId);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = expensesQuery;
   useRefetchOnScreenFocus(expensesQuery.refetch);
+  useRefetchOnScreenFocus(expenseDatesQuery.refetch);
   const loadNextPageRef = useRef(() => {});
 
   useEffect(() => {
@@ -103,8 +107,8 @@ export function TripRecordSection({
     const expenses = expensesQuery.data;
     if (expensesQuery.isPending) {
       return (
-        <View className="flex-1 items-center justify-center py-40">
-          <ActivityIndicator color={COLORS['action-primary-background']} />
+        <View className="mt-12">
+          <ExpenseListSkeleton />
         </View>
       );
     }
@@ -127,9 +131,7 @@ export function TripRecordSection({
     return (
       <View className="mt-12 gap-12">
         <ExpenseList tripId={trip.tripId} expenses={expenses} />
-        {isFetchingNextPage ? (
-          <ActivityIndicator color={COLORS['action-primary-background']} />
-        ) : null}
+        {isFetchingNextPage ? <ExpenseRowSkeleton /> : null}
         {expensesQuery.isFetchNextPageError ? (
           <Button
             label="다시 시도"
@@ -161,6 +163,8 @@ export function TripRecordSection({
             filter={expenseFilter}
             startDate={trip.startDate}
             endDate={trip.endDate}
+            expenseDates={expenseDatesQuery.data ?? []}
+            areExpenseDatesLoading={!expenseDatesQuery.data}
             onSelectAll={handleSelectAllDates}
             onSelectDate={handleSelectDate}
             onSelectRange={handleSelectRange}
@@ -173,6 +177,16 @@ export function TripRecordSection({
           />
         )}
       </View>
+      {tab === 'EXPENSE' &&
+      expenseDatesQuery.isError &&
+      !expenseDatesQuery.data ? (
+        <Button
+          label="날짜 불러오기 다시 시도"
+          variant="inline"
+          onPress={() => void expenseDatesQuery.refetch()}
+          className="mt-12"
+        />
+      ) : null}
       {tab === 'EXPENSE' ? renderExpenses() : renderEmpty()}
     </View>
   );

@@ -21,9 +21,13 @@ const AVATAR_INNER_GLOW = 'inset 0px 0px 16px 0px #FFFFFF99';
 
 type TripShareSummaryProps = {
   participants: readonly Participant[];
+  currentMemberId: string | null;
 };
 
-export function TripShareSummary({ participants }: TripShareSummaryProps) {
+export function TripShareSummary({
+  participants,
+  currentMemberId,
+}: TripShareSummaryProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const sortedParticipants = useMemo(
     () => sortTripParticipants(participants),
@@ -69,6 +73,10 @@ export function TripShareSummary({ participants }: TripShareSummaryProps) {
             <TripShareSummaryRow
               key={participant.tripMemberId}
               participant={participant}
+              isMe={
+                participant.memberId !== null &&
+                participant.memberId === currentMemberId
+              }
             />
           ))}
         </View>
@@ -79,9 +87,10 @@ export function TripShareSummary({ participants }: TripShareSummaryProps) {
 
 type TripShareSummaryRowProps = {
   participant: Participant;
+  isMe: boolean;
 };
 
-function TripShareSummaryRow({ participant }: TripShareSummaryRowProps) {
+function TripShareSummaryRow({ participant, isMe }: TripShareSummaryRowProps) {
   return (
     <View className="flex-row items-center justify-between py-6">
       <View className="mr-12 flex-1 flex-row items-center gap-8">
@@ -96,6 +105,7 @@ function TripShareSummaryRow({ participant }: TripShareSummaryRowProps) {
           className="text-label-1 shrink font-semibold text-sky-100"
         >
           {formatParticipantNickname(participant)}
+          {isMe ? ' (나)' : ''}
         </Text>
       </View>
       <Text className="text-label-1 font-semibold text-black">

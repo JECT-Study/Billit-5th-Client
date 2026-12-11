@@ -31,11 +31,9 @@ export function TripRecordTabs({ value, onChange }: TripRecordTabsProps) {
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected }}
             onPress={handlePress}
-            className={`flex-1 items-center px-20 py-10 ${isSelected ? 'border-b border-black' : ''}`}
+            className={`flex-1 items-center border-b px-10 py-6 ${isSelected ? 'border-black' : 'border-gray-2'}`}
           >
-            <Text
-              className={`text-body-1 font-semibold ${isSelected ? 'text-black' : 'text-gray-5'}`}
-            >
+            <Text className="text-label-1 text-primary font-medium">
               {option.label}
             </Text>
           </Pressable>

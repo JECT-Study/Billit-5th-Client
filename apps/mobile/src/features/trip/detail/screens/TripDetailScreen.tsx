@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   View,
@@ -18,9 +17,12 @@ import {
   TRIP_DETAIL_BOTTOM_BAR_HEIGHT,
   TripDetailBottomBar,
 } from '@/features/trip/detail/components/TripDetailBottomBar';
+import { TripDetailSkeleton } from '@/features/trip/detail/components/TripDetailSkeleton';
 import { TripDetailHeading } from '@/features/trip/detail/components/TripDetailHeading';
 import { TripRecordSection } from '@/features/trip/detail/components/TripRecordSection';
 import { TripShareSummary } from '@/features/trip/detail/components/TripShareSummary';
+import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
+import { usePrefetchTripExpenses } from '@/features/expense/list/hooks/usePrefetchTripExpenses';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import {
   getTripDetailNotice,
@@ -41,7 +43,6 @@ import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus'
 import { SettingFillIcon } from '@/shared/ui/icons';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Toast } from '@/shared/ui/Toast';
-import { COLORS } from '@/theme/theme.generated';
 
 const TITLE = '여행방';
 
@@ -71,6 +72,7 @@ export function TripDetailScreen({
   onDismissExpenseToast,
 }: TripDetailScreenProps) {
   const tripQuery = useTripQuery(tripId);
+  usePrefetchTripExpenses(tripId);
   const trip = tripQuery.data;
   useRefetchOnScreenFocus(tripQuery.refetch, Boolean(tripId));
   const notice = getTripDetailNotice({
@@ -113,9 +115,7 @@ function TripDetailPlaceholder({ notice }: TripDetailPlaceholderProps) {
       {notice ? (
         <Toast message={notice.message} onDismiss={handleDismissNotice} />
       ) : (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={COLORS['action-primary-background']} />
-        </View>
+        <TripDetailSkeleton />
       )}
     </SafeAreaView>
   );
@@ -133,6 +133,7 @@ function TripDetailContent({
   onDismissExpenseToast,
 }: TripDetailContentProps) {
   const insets = useSafeAreaInsets();
+  const currentMemberId = useCurrentMemberId(trip);
   const [scanError, setScanError] = useState<string | null>(null);
   const hasBottomBar = canAddExpense(trip);
   const [scrollEndCount, setScrollEndCount] = useState(0);
@@ -204,7 +205,7 @@ function TripDetailContent({
           paddingBottom:
             insets.bottom + (hasBottomBar ? TRIP_DETAIL_BOTTOM_BAR_HEIGHT : 24),
         }}
-        contentContainerClassName="px-24 pt-14"
+        contentContainerClassName="px-24 pt-18"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         onScroll={handleScroll}
@@ -212,9 +213,12 @@ function TripDetailContent({
       >
         <TripDetailHeading trip={trip} />
         <View className="mt-18">
-          <TripShareSummary participants={trip.participants} />
+          <TripShareSummary
+            participants={trip.participants}
+            currentMemberId={currentMemberId}
+          />
         </View>
-        <View className="mt-16 flex-1">
+        <View className="mt-20 flex-1">
           <TripRecordSection trip={trip} scrollEndCount={scrollEndCount} />
         </View>
       </ScrollView>
