@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 
+import { usePrefetchMyProfile } from '@/features/settings/hooks/usePrefetchMyProfile';
 import { TabBar } from '@/shared/ui/TabBar';
 
 function renderTabBar(props: BottomTabBarProps) {
@@ -13,6 +14,8 @@ export const unstable_settings = {
 };
 
 export default function TabLayout() {
+  usePrefetchMyProfile();
+
   return (
     <Tabs screenOptions={{ headerShown: false }} tabBar={renderTabBar}>
       <Tabs.Screen name="trips" options={{ title: '여행 관리' }} />
