@@ -80,8 +80,11 @@ def rename(font, style):
         names[16] = FAMILY
         names[17] = style
 
+    # 수정본이 원 제작사(SUNN)의 폰트로 보이지 않도록 제작사 코드를 비운다.
+    font['OS/2'].achVendID = 'NONE'
+
     table = font['name']
-    table.names = [r for r in table.names if r.nameID not in (*names, 7, 16, 17, 21, 22)]
+    table.names =[r for r in table.names if r.nameID not in (*names, 7, 16, 17, 21, 22)]
     for name_id, value in names.items():
         table.setName(value, name_id, 3, 1, 0x409)
         table.setName(value, name_id, 1, 0, 0)
