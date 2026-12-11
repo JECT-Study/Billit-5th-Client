@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useNavigation, usePathname } from 'expo-router';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { expenseKeys } from '@/features/expense/expenseKeys';
 import type { ExpenseSummary } from '@/features/expense/expenseSchema';
+import { SettlementExpenseListSkeleton } from '@/features/settlement/components/SettlementExpenseListSkeleton';
 import { SettlementPreparationFlowProvider } from '@/features/settlement/flow/SettlementPreparationFlow';
 import {
   getPreparation,
@@ -21,10 +22,10 @@ import type { Preparation } from '@/features/settlement/settlementSchema';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import { canStartSettlement } from '@/features/trip/tripPermission';
 import { parseApiError } from '@/lib/apiError';
+import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Text } from '@/shared/ui/Text';
-import { COLORS } from '@/theme/theme.generated';
 
 type Starter = {
   setPreparation: (preparation: Preparation) => void;
@@ -141,6 +142,24 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
       params: { tripId: currentTripId },
     });
   }, [restoreStatus, pathname, currentTripId]);
+  // 여행 정보와 진행 중인 정산을 확인하는 동안은 정산 대상 선택 화면 자리를 그려 둔다.
+  const isPreparing =
+    (Boolean(tripId) && tripQuery.isPending) ||
+    (trip !== undefined &&
+      canStartSettlement(trip) &&
+      restoreStatus === 'checking');
+  const isSkeletonVisible = useSkeletonVisible(isPreparing);
+  if (isPreparing || isSkeletonVisible) {
+    return (
+      <SafeAreaView
+        edges={['top', 'bottom']}
+        className="bg-surface-default flex-1"
+      >
+        <NavigationHeader title="정산하기" onPressBack={() => router.back()} />
+        {isSkeletonVisible ? <SettlementExpenseListSkeleton /> : null}
+      </SafeAreaView>
+    );
+  }
   if (!trip || !canStartSettlement(trip)) {
     return (
       <SafeAreaView
@@ -149,22 +168,16 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
       >
         <NavigationHeader title="정산하기" onPressBack={() => router.back()} />
         <View className="flex-1 items-center justify-center gap-12">
-          {tripId && tripQuery.isPending ? (
-            <ActivityIndicator color={COLORS['action-primary-background']} />
-          ) : (
-            <>
-              <Text>
-                {trip && !canStartSettlement(trip)
-                  ? '정산을 시작할 권한이 없어요.'
-                  : '여행 정보를 확인할 수 없어요.'}
-              </Text>
-              <Button
-                label="다시 시도"
-                variant="inline"
-                onPress={() => void tripQuery.refetch()}
-              />
-            </>
-          )}
+          <Text>
+            {trip && !canStartSettlement(trip)
+              ? '정산을 시작할 권한이 없어요.'
+              : '여행 정보를 확인할 수 없어요.'}
+          </Text>
+          <Button
+            label="다시 시도"
+            variant="inline"
+            onPress={() => void tripQuery.refetch()}
+          />
         </View>
       </SafeAreaView>
     );
@@ -177,24 +190,18 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
       >
         <NavigationHeader title="정산하기" onPressBack={() => router.back()} />
         <View className="flex-1 items-center justify-center gap-12 px-24">
-          {restoreStatus === 'checking' ? (
-            <ActivityIndicator color={COLORS['action-primary-background']} />
-          ) : (
-            <>
-              <Text>
-                {restoreStatus === 'forbidden'
-                  ? '정산을 진행할 권한이 없어요.'
-                  : '진행 중인 정산을 확인하지 못했어요.'}
-              </Text>
-              {restoreStatus === 'error' ? (
-                <Button
-                  label="다시 시도"
-                  variant="inline"
-                  onPress={() => setRestoreAttempt((value) => value + 1)}
-                />
-              ) : null}
-            </>
-          )}
+          <Text>
+            {restoreStatus === 'forbidden'
+              ? '정산을 진행할 권한이 없어요.'
+              : '진행 중인 정산을 확인하지 못했어요.'}
+          </Text>
+          {restoreStatus === 'error' ? (
+            <Button
+              label="다시 시도"
+              variant="inline"
+              onPress={() => setRestoreAttempt((value) => value + 1)}
+            />
+          ) : null}
         </View>
       </SafeAreaView>
     );

@@ -1,10 +1,11 @@
 import { router, Stack } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAllExpensesQuery } from '@/features/expense/list/hooks/useExpenseDatesQuery';
 import type { ExpenseSummary } from '@/features/expense/expenseSchema';
+import { SettlementExpenseListSkeleton } from '@/features/settlement/components/SettlementExpenseListSkeleton';
 import { SettlementSelectionView } from '@/features/settlement/components/SettlementSelectionView';
 import { useSettlementSelection } from '@/features/settlement/hooks/useSettlementSelection';
 import { useSettlementStarter } from '@/features/settlement/flow/SettlementFlowLayout';
@@ -27,10 +28,10 @@ import { toExpenseDateQuery } from '@/features/trip/detail/tripExpenseFilter';
 import { parseApiError } from '@/lib/apiError';
 import { Button } from '@/shared/ui/Button';
 import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
+import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
-import { COLORS } from '@/theme/theme.generated';
 
 function handleGoBack() {
   if (router.canGoBack()) router.back();
@@ -39,30 +40,35 @@ function handleGoBack() {
 
 export function SettlementSelectionScreen({ tripId }: { tripId?: string }) {
   const tripQuery = useTripQuery(tripId);
-  if (tripQuery.data && canStartSettlement(tripQuery.data))
+  const isLoading = Boolean(tripId) && tripQuery.isPending;
+  const isSkeletonVisible = useSkeletonVisible(isLoading);
+  if (
+    tripQuery.data &&
+    canStartSettlement(tripQuery.data) &&
+    !isSkeletonVisible
+  )
     return <SettlementSelectionContent trip={tripQuery.data} />;
 
-  const isLoading = Boolean(tripId) && tripQuery.isPending;
   return (
     <SafeAreaView
       edges={['top', 'bottom']}
       className="bg-surface-default flex-1"
     >
       <NavigationHeader title="정산하기" onPressBack={handleGoBack} />
-      <View className="flex-1 items-center justify-center gap-12">
-        {isLoading ? (
-          <ActivityIndicator color={COLORS['action-primary-background']} />
-        ) : (
-          <>
-            <Text>여행 정보를 확인할 수 없어요.</Text>
-            <Button
-              label="다시 시도"
-              variant="inline"
-              onPress={() => void tripQuery.refetch()}
-            />
-          </>
-        )}
-      </View>
+      {isLoading || isSkeletonVisible ? (
+        <View className="flex-1">
+          {isSkeletonVisible ? <SettlementExpenseListSkeleton /> : null}
+        </View>
+      ) : (
+        <View className="flex-1 items-center justify-center gap-12">
+          <Text>여행 정보를 확인할 수 없어요.</Text>
+          <Button
+            label="다시 시도"
+            variant="inline"
+            onPress={() => void tripQuery.refetch()}
+          />
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -73,6 +79,7 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
   const tripQuery = useTripQuery(trip.tripId);
   const expensesQuery = useAllExpensesQuery(trip.tripId);
   useRefetchOnScreenFocus(expensesQuery.refetch);
+  const isSkeletonVisible = useSkeletonVisible(expensesQuery.isPending);
   const ownPreparationId = starter.visiblePreparationId;
   const expenses = useMemo(
     () =>
@@ -199,7 +206,8 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
         selectedCount={selection.selected.size}
         selectableCount={selectable.length}
         allSelected={isAllSelected}
-        loading={expensesQuery.isPending}
+        loading={expensesQuery.isPending || isSkeletonVisible}
+        isSkeletonVisible={isSkeletonVisible}
         error={expensesQuery.isError && !expensesQuery.data}
         isSelected={(expense) => selection.selected.has(expense.expenseId)}
         onExpensePress={handleExpensePress}
