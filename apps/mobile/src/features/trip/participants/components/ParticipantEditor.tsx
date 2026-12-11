@@ -16,6 +16,7 @@ type Props = {
   editing: Participant | 'new';
   nickname: string;
   nicknameError: string | undefined;
+  isNicknameUnchanged: boolean;
   isBusy: boolean;
   isNicknameDuplicated: boolean;
   isNicknameRequired: boolean;
@@ -32,6 +33,7 @@ export function ParticipantEditor({
   editing,
   nickname,
   nicknameError,
+  isNicknameUnchanged,
   isBusy,
   isNicknameDuplicated,
   isNicknameRequired,
@@ -147,7 +149,7 @@ export function ParticipantEditor({
             <Button
               label={editing === 'new' ? '추가하기' : '수정하기'}
               onPress={handleSave}
-              isDisabled={isBusy}
+              isDisabled={isBusy || isNicknameUnchanged}
               className="flex-1"
             />
           </View>

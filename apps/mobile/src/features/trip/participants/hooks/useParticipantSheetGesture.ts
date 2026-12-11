@@ -1,22 +1,58 @@
-import { useMemo, useRef, useState, type RefObject } from 'react';
-import { Animated, Dimensions, PanResponder, Platform } from 'react-native';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
+import {
+  Animated,
+  Dimensions,
+  PanResponder,
+  type LayoutChangeEvent,
+} from 'react-native';
 
 const SHEET_DISMISS_DISTANCE = 100;
 const SHEET_DISMISS_VELOCITY = 0.8;
+const SHEET_OPEN_DURATION = 220;
+const SHEET_CLOSE_DURATION = 180;
 
 export function useParticipantSheetGesture(
   isBusy: boolean,
-  isOpeningSettings: boolean,
   onClose: () => void,
   scrollOffset: RefObject<number>,
 ) {
   const sheetHeight = useRef(0);
+  // 화면 밖에서 시작해 열릴 때 직접 올라온다. 딤도 시트와 같이 나타나고 사라진다.
   const [sheetTranslateY] = useState(
-    () =>
-      new Animated.Value(
-        Platform.OS === 'android' ? Dimensions.get('window').height : 0,
-      ),
+    () => new Animated.Value(Dimensions.get('window').height),
   );
+  const [dimOpacity] = useState(() => new Animated.Value(0));
+
+  const animateSheet = useCallback(
+    (isOpen: boolean, onFinished?: () => void) => {
+      const duration = isOpen ? SHEET_OPEN_DURATION : SHEET_CLOSE_DURATION;
+      Animated.parallel([
+        Animated.timing(sheetTranslateY, {
+          toValue: isOpen
+            ? 0
+            : sheetHeight.current || Dimensions.get('window').height,
+          duration,
+          useNativeDriver: true,
+        }),
+        Animated.timing(dimOpacity, {
+          toValue: isOpen ? 1 : 0,
+          duration,
+          useNativeDriver: true,
+        }),
+      ]).start(({ finished }) => {
+        if (finished) onFinished?.();
+      });
+    },
+    [dimOpacity, sheetTranslateY],
+  );
+
   const sheetPanResponder = useMemo(
     () =>
       // 스크롤 위치와 시트 높이는 제스처 이벤트가 발생했을 때만 읽는다.
@@ -24,88 +60,54 @@ export function useParticipantSheetGesture(
       PanResponder.create({
         onMoveShouldSetPanResponder: (_event, gesture) =>
           !isBusy &&
-          !isOpeningSettings &&
           scrollOffset.current <= 0 &&
           gesture.dy > 8 &&
           gesture.dy > Math.abs(gesture.dx) * 1.5,
         onMoveShouldSetPanResponderCapture: (_event, gesture) =>
           !isBusy &&
-          !isOpeningSettings &&
           scrollOffset.current <= 0 &&
           gesture.dy > 8 &&
           gesture.dy > Math.abs(gesture.dx) * 1.5,
         onPanResponderMove: (_event, gesture) => {
-          sheetTranslateY.setValue(Math.max(0, gesture.dy));
+          const dy = Math.max(0, gesture.dy);
+          sheetTranslateY.setValue(dy);
+          dimOpacity.setValue(
+            1 - Math.min(1, dy / (sheetHeight.current || 1000)),
+          );
         },
         onPanResponderRelease: (_event, gesture) => {
-          if (
+          const shouldClose =
             gesture.dy > SHEET_DISMISS_DISTANCE ||
-            (gesture.dy > 25 && gesture.vy > SHEET_DISMISS_VELOCITY)
-          ) {
-            Animated.timing(sheetTranslateY, {
-              toValue: sheetHeight.current || 1000,
-              duration: 180,
-              useNativeDriver: true,
-            }).start(({ finished }) => {
-              if (finished) onClose();
-            });
-            return;
-          }
-          Animated.spring(sheetTranslateY, {
-            toValue: 0,
-            useNativeDriver: true,
-          }).start();
+            (gesture.dy > 25 && gesture.vy > SHEET_DISMISS_VELOCITY);
+          animateSheet(!shouldClose, shouldClose ? onClose : undefined);
         },
         onPanResponderTerminate: () => {
-          Animated.spring(sheetTranslateY, {
-            toValue: 0,
-            useNativeDriver: true,
-          }).start();
+          animateSheet(true);
         },
       }),
-    [isBusy, isOpeningSettings, onClose, scrollOffset, sheetTranslateY],
+    [animateSheet, dimOpacity, isBusy, onClose, scrollOffset, sheetTranslateY],
   );
 
-  function handleSheetShown() {
-    if (Platform.OS !== 'android') return;
-    Animated.timing(sheetTranslateY, {
-      toValue: 0,
-      duration: 220,
-      useNativeDriver: true,
-    }).start();
+  function handleSheetLayout(event: LayoutChangeEvent) {
+    sheetHeight.current = event.nativeEvent.layout.height;
   }
 
-  function animateClose() {
-    Animated.timing(sheetTranslateY, {
-      toValue: sheetHeight.current || Dimensions.get('window').height,
-      duration: 180,
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (finished) onClose();
-    });
-  }
+  useEffect(() => {
+    animateSheet(true);
+  }, [animateSheet]);
 
-  function animateToSettings(onFinished: (finished: boolean) => void) {
-    Animated.timing(sheetTranslateY, {
-      toValue: sheetHeight.current || Dimensions.get('window').height,
-      duration: 180,
-      useNativeDriver: true,
-    }).start(({ finished }) => onFinished(finished));
-  }
-
-  function prepareSheetForReturn() {
-    if (Platform.OS === 'android') {
-      sheetTranslateY.setValue(Dimensions.get('window').height);
-    }
-  }
+  const animateClose = useCallback(
+    (onFinished: () => void = onClose) => {
+      animateSheet(false, onFinished);
+    },
+    [animateSheet, onClose],
+  );
 
   return {
-    sheetHeight,
     sheetTranslateY,
+    dimOpacity,
+    handleSheetLayout,
     sheetPanResponder,
-    handleSheetShown,
     animateClose,
-    animateToSettings,
-    prepareSheetForReturn,
   };
 }

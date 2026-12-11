@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { useRef, useState, type RefObject } from 'react';
+import { useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 
 import {
@@ -12,36 +12,33 @@ import {
 } from '@/features/trip/shared/tripCreationSchema';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 import { participantErrorMessage } from '@/features/trip/participants/tripParticipantError';
+import { isUnchangedParticipantNickname } from '@/features/trip/participants/participantEditorState';
 import { parseApiError } from '@/lib/apiError';
 
 type Props = {
   tripId: string;
+  target: Participant | 'new';
   canManage: boolean;
-  isSharing: boolean;
-  isConfirming: boolean;
-  shareInProgress: RefObject<boolean>;
-  scrollOffsetRef: RefObject<number>;
   refresh: () => Promise<void>;
-  setMessage: (value: string | null) => void;
+  onFinished: () => void;
 };
 
 export function useParticipantEditor({
   tripId,
+  target,
   canManage,
-  isSharing,
-  isConfirming,
-  shareInProgress,
-  scrollOffsetRef,
   refresh,
-  setMessage,
+  onFinished,
 }: Props) {
-  const [editing, setEditing] = useState<Participant | 'new' | null>(null);
-  const [nickname, setNickname] = useState('');
+  const [nickname, setNickname] = useState(
+    target === 'new' ? '' : target.tripNickname,
+  );
   const [isNicknameDuplicated, setNicknameDuplicated] = useState(false);
   const [isNicknameRequired, setNicknameRequired] = useState(false);
   const [toast, setToast] = useState<{ id: number; message: string } | null>(
     null,
   );
+  const [message, setMessage] = useState<string | null>(null);
   const nextToastId = useRef(0);
   const [isDeleteDialogVisible, setDeleteDialogVisible] = useState(false);
   const save = useMutation({
@@ -49,7 +46,7 @@ export function useParticipantEditor({
       saveTripGuest(
         tripId,
         nickname,
-        editing && editing !== 'new' ? editing.tripMemberId : undefined,
+        target !== 'new' ? target.tripMemberId : undefined,
       ),
     retry: false,
     onSuccess: refresh,
@@ -59,18 +56,9 @@ export function useParticipantEditor({
     retry: false,
     onSuccess: refresh,
   });
-  const isMutatingEditor = save.isPending || remove.isPending;
-  const isBusy = isMutatingEditor || isConfirming || isSharing;
+  const isBusy = save.isPending || remove.isPending;
   const nicknameError = getTripCreationTextFieldError('nickname', nickname);
-  function openEditor(participant: Participant | 'new') {
-    if (!canManage || isBusy || shareInProgress.current) return;
-    setNickname(participant === 'new' ? '' : participant.tripNickname);
-    setMessage(null);
-    setNicknameDuplicated(false);
-    setNicknameRequired(false);
-    setToast(null);
-    setEditing(participant);
-  }
+  const isNicknameUnchanged = isUnchangedParticipantNickname(target, nickname);
 
   function handleNicknameChange(value: string) {
     setNickname(value);
@@ -81,7 +69,7 @@ export function useParticipantEditor({
   }
 
   async function handleSave() {
-    if (isBusy) return;
+    if (!canManage || isBusy || isNicknameUnchanged) return;
     if (nickname.length === 0) {
       setNicknameRequired(true);
       setToast({
@@ -93,9 +81,8 @@ export function useParticipantEditor({
     if (!nicknameSchema.safeParse(nickname).success) return;
     try {
       await save.mutateAsync();
-      scrollOffsetRef.current = 0;
-      setEditing(null);
-      setMessage(null);
+      Keyboard.dismiss();
+      onFinished();
     } catch (error) {
       if (parseApiError(error)?.code === 'TRIP_NICKNAME_DUPLICATED') {
         setNicknameDuplicated(true);
@@ -108,7 +95,7 @@ export function useParticipantEditor({
   }
 
   function handleDelete() {
-    if (!editing || editing === 'new' || isBusy) return;
+    if (!canManage || target === 'new' || isBusy) return;
     Keyboard.dismiss();
     setDeleteDialogVisible(true);
   }
@@ -118,48 +105,37 @@ export function useParticipantEditor({
   }
 
   async function handleConfirmDelete() {
-    if (!editing || editing === 'new' || isBusy) return;
+    if (!canManage || target === 'new' || isBusy) return;
     try {
-      await remove.mutateAsync(editing.tripMemberId);
-      scrollOffsetRef.current = 0;
-      setEditing(null);
-      setMessage(null);
-    } catch (error) {
-      setMessage(participantErrorMessage(error));
-    } finally {
+      await remove.mutateAsync(target.tripMemberId);
       setDeleteDialogVisible(false);
+      onFinished();
+    } catch (error) {
+      setDeleteDialogVisible(false);
+      setMessage(participantErrorMessage(error));
     }
-  }
-
-  function handleCloseEditor() {
-    scrollOffsetRef.current = 0;
-    setEditing(null);
-    setMessage(null);
-    setNicknameDuplicated(false);
-    setNicknameRequired(false);
-    setToast(null);
   }
 
   function handleDismissToast() {
     setToast(null);
   }
+
   return {
-    editing,
     nickname,
     nicknameError,
+    isNicknameUnchanged,
     isNicknameDuplicated,
     isNicknameRequired,
     toast,
+    message,
     isDeleteDialogVisible,
-    isMutatingEditor,
+    isBusy,
     isRemoving: remove.isPending,
-    openEditor,
     handleNicknameChange,
     handleSave,
     handleDelete,
     handleCancelDelete,
     handleConfirmDelete,
-    handleCloseEditor,
     handleDismissToast,
   };
 }

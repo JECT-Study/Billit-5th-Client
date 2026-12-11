@@ -1,32 +1,25 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect } from 'react';
 
 import { TripScreen } from '@/features/trip';
-import { TripParticipantSheet } from '@/features/trip/participants/components/TripParticipantSheet';
+
+function openParticipantSheet(tripId: string) {
+  router.push({ pathname: '/trips/[tripId]/participants', params: { tripId } });
+}
 
 export default function TripRoute() {
   const { openTripId } = useLocalSearchParams<{ openTripId?: string }>();
-  const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
-  const participantTripId = openTripId ?? selectedTripId;
 
-  function handleCloseParticipantSheet() {
-    if (openTripId) router.setParams({ openTripId: undefined });
-    setSelectedTripId(null);
-  }
+  useEffect(() => {
+    // 여행 생성 완료 화면에서 넘어오면 참여 현황을 바로 띄운다.
+    if (!openTripId) return;
+    router.setParams({ openTripId: undefined });
+    openParticipantSheet(openTripId);
+  }, [openTripId]);
 
   function handleOpenParticipantSheet(tripId: string) {
-    setSelectedTripId(tripId);
+    openParticipantSheet(tripId);
   }
 
-  return (
-    <>
-      <TripScreen onOpenParticipantSheet={handleOpenParticipantSheet} />
-      {participantTripId ? (
-        <TripParticipantSheet
-          tripId={participantTripId}
-          onClose={handleCloseParticipantSheet}
-        />
-      ) : null}
-    </>
-  );
+  return <TripScreen onOpenParticipantSheet={handleOpenParticipantSheet} />;
 }
