@@ -132,16 +132,6 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
       isCurrent = false;
     };
   }, [currentTripId, canRestore, restoreAttempt, queryClient]);
-  useEffect(() => {
-    if (!shouldResume.current || restoreStatus !== 'ready' || !currentTripId)
-      return;
-    if (!/\/settlements\/new\/?$/.test(pathname)) return;
-    shouldResume.current = false;
-    router.push({
-      pathname: '/trips/[tripId]/settlements/new/method',
-      params: { tripId: currentTripId },
-    });
-  }, [restoreStatus, pathname, currentTripId]);
   // 여행 정보와 진행 중인 정산을 확인하는 동안은 정산 대상 선택 화면 자리를 그려 둔다.
   const isPreparing =
     (Boolean(tripId) && tripQuery.isPending) ||
@@ -149,6 +139,18 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
       canStartSettlement(trip) &&
       restoreStatus === 'checking');
   const isSkeletonVisible = useSkeletonVisible(isPreparing);
+  useEffect(() => {
+    if (!shouldResume.current || restoreStatus !== 'ready' || !currentTripId)
+      return;
+    // 스켈레톤을 유지하는 동안에는 하위 Stack이 없으므로 화면을 넘기지 않는다.
+    if (isSkeletonVisible) return;
+    if (!/\/settlements\/new\/?$/.test(pathname)) return;
+    shouldResume.current = false;
+    router.push({
+      pathname: '/trips/[tripId]/settlements/new/method',
+      params: { tripId: currentTripId },
+    });
+  }, [restoreStatus, pathname, currentTripId, isSkeletonVisible]);
   if (isPreparing || isSkeletonVisible) {
     return (
       <SafeAreaView
