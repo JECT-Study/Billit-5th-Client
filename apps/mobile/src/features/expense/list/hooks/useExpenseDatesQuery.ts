@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { expenseKeys } from '@/features/expense/expenseKeys';
+import { EXPENSE_LIST_STALE_TIME } from '@/features/expense/list/hooks/useExpensesQuery';
 import { getExpenses } from '@/features/expense/services/expenseApi';
 import type { ExpenseSummary } from '@/features/expense/expenseSchema';
 
@@ -31,6 +32,7 @@ export function useExpenseDatesQuery(tripId: string) {
   return useQuery({
     queryKey: expenseKeys.dates(tripId),
     queryFn: () => getAllExpenses(tripId),
+    staleTime: EXPENSE_LIST_STALE_TIME,
     select: (expenses) =>
       [...new Set(expenses.map((expense) => expense.paidDate))].sort(),
   });

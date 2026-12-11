@@ -5,7 +5,7 @@ import {
   EXCHANGE_RATES_STALE_TIME,
   exchangeRatesQueryOptions,
 } from '@/features/exchangeRate/hooks/useExchangeRatesQuery';
-import { usePrefetchTrip } from '@/features/trip/hooks/usePrefetchTrip';
+import { prefetchTripDetail } from '@/features/trip/hooks/usePrefetchTrip';
 
 function ignore() {
   // 에러를 일부러 무시한다. 환율 관리 화면이 다시 요청하고 안내한다.
@@ -17,7 +17,6 @@ function ignore() {
  */
 export function usePrefetchExchangeRates() {
   const queryClient = useQueryClient();
-  const prefetchTrip = usePrefetchTrip();
 
   return useCallback(
     (tripId: string) => {
@@ -27,8 +26,8 @@ export function usePrefetchExchangeRates() {
           staleTime: EXCHANGE_RATES_STALE_TIME,
         })
         .catch(ignore);
-      prefetchTrip(tripId);
+      prefetchTripDetail(queryClient, tripId);
     },
-    [queryClient, prefetchTrip],
+    [queryClient],
   );
 }
