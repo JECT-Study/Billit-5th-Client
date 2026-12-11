@@ -1,7 +1,7 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import { prefetchTripExpenses } from '@/features/expense/list/hooks/usePrefetchTripExpenses';
+import { prefetchTripExpenseList } from '@/features/expense/list/hooks/usePrefetchTripExpenses';
 import { TRIP_DETAIL_STALE_TIME } from '@/features/trip/hooks/useTripQuery';
 import { getTrip } from '@/features/trip/services/tripApi';
 import { tripKeys } from '@/features/trip/tripKeys';
@@ -22,7 +22,8 @@ export function prefetchTripDetail(queryClient: QueryClient, tripId: string) {
 }
 
 /**
- * 여행 카드나 행을 누르는 순간(손을 떼기 전) 여행방 상세에 필요한 여행 정보와 지출 목록을 미리 받아 둔다.
+ * 여행 카드나 행을 누르는 순간(손을 떼기 전) 여행 정보와 지출 목록 첫 페이지를 미리 받아 둔다.
+ * 스크롤하려고 손가락만 대도 불리므로, 전체 지출을 받는 날짜 목록은 여행방 상세가 열릴 때 받는다.
  */
 export function usePrefetchTrip() {
   const queryClient = useQueryClient();
@@ -30,7 +31,7 @@ export function usePrefetchTrip() {
   return useCallback(
     (tripId: string) => {
       prefetchTripDetail(queryClient, tripId);
-      prefetchTripExpenses(queryClient, tripId);
+      prefetchTripExpenseList(queryClient, tripId);
     },
     [queryClient],
   );
