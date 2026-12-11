@@ -16,7 +16,6 @@ type SignupAgreementListProps = {
   onPressTermsDetail: (terms: RegistrationTerms) => void;
 };
 
-// 만 18세 확인은 약관이 아니라 서버 약관 목록과 별도로 맨 위에 둔다.
 export function SignupAgreementList({
   terms,
   isAgeEligible,
@@ -49,22 +48,36 @@ export function SignupAgreementList({
         <Text className="text-label-1 text-gray-7 font-medium">전체 선택</Text>
       </Pressable>
       <View className="gap-18">
+        {terms
+          .filter((item) => item.isRequired)
+          .map((item) => (
+            <SignupAgreementRow
+              key={item.termsId}
+              label={item.title}
+              isRequired={item.isRequired}
+              isChecked={agreements[item.termsId] === true}
+              onToggle={() => onToggleTerms(item.termsId)}
+              onPressDetail={() => onPressTermsDetail(item)}
+            />
+          ))}
         <SignupAgreementRow
           label="만 18세 이상입니다."
           isRequired
           isChecked={isAgeEligible}
           onToggle={handleToggleAgeEligible}
         />
-        {terms.map((item) => (
-          <SignupAgreementRow
-            key={item.termsId}
-            label={item.title}
-            isRequired={item.isRequired}
-            isChecked={agreements[item.termsId] === true}
-            onToggle={() => onToggleTerms(item.termsId)}
-            onPressDetail={() => onPressTermsDetail(item)}
-          />
-        ))}
+        {terms
+          .filter((item) => !item.isRequired)
+          .map((item) => (
+            <SignupAgreementRow
+              key={item.termsId}
+              label={item.title}
+              isRequired={item.isRequired}
+              isChecked={agreements[item.termsId] === true}
+              onToggle={() => onToggleTerms(item.termsId)}
+              onPressDetail={() => onPressTermsDetail(item)}
+            />
+          ))}
       </View>
     </View>
   );

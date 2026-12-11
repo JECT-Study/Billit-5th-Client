@@ -33,7 +33,6 @@ export function ParticipantList({
   function handleAddGuest() {
     onAddGuest();
   }
-  // Figma: Invite / Participant (2260:16939) 행. 높이 48, 아래 테두리
   return (
     <ScrollView
       className="mt-30"
@@ -46,35 +45,41 @@ export function ParticipantList({
     >
       {emptyCount > 0 ? (
         <View className="gap-8">
-          <Text className="text-strong text-body-2 font-semibold">참여전</Text>
-          {Array.from({ length: emptyCount }, (_, i) => (
-            <View
-              key={i}
-              className="border-gray-2 px-18 h-48 flex-row items-center justify-between border-b"
-            >
-              <Text className="text-body-2 text-gray-7 font-medium">
-                참여자 {i + 1}
-              </Text>
-              {canManage ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="직접 추가하기"
-                  onPress={handleAddGuest}
-                >
-                  <SelectionChip label="직접 추가하기" tone="stroke" />
-                </Pressable>
-              ) : null}
-            </View>
-          ))}
+          <Text className="text-strong text-body-2 px-4 font-semibold">
+            참여전
+          </Text>
+          <View className="gap-12">
+            {Array.from({ length: emptyCount }, (_, i) => (
+              <View
+                key={i}
+                className="border-gray-2 px-18 h-48 flex-row items-center justify-between border-b"
+              >
+                <Text className="text-body-2 text-gray-7 font-medium">
+                  참여자 {i + 1}
+                </Text>
+                {canManage ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="직접 추가하기"
+                    onPress={handleAddGuest}
+                  >
+                    <SelectionChip label="직접 추가하기" tone="stroke" />
+                  </Pressable>
+                ) : null}
+              </View>
+            ))}
+          </View>
         </View>
       ) : null}
       <View className="z-20 gap-8">
-        <Text className="text-sky-60 text-body-2 font-semibold">참여완료</Text>
-        <View className="bg-sky-10 rounded-8">
+        <Text className="text-sky-60 text-body-2 px-4 font-semibold">
+          참여완료
+        </Text>
+        <View className="bg-sky-10 rounded-8 gap-8">
           {active.map((p) => (
             <View
               key={p.tripMemberId}
-              className="border-gray-2 px-18 h-48 flex-row items-center justify-between border-b"
+              className="px-18 h-48 flex-row items-center justify-between"
             >
               <View className="flex-row items-center gap-2">
                 {/* Figma: 방장 닉네임만 gray-6 */}

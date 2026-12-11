@@ -108,7 +108,7 @@ export function TextField({
         </Text>
       ) : hint ? (
         <View className="flex-row items-center gap-4">
-          <Text className="text-muted text-caption-2 font-medium">{hint}</Text>
+          <Text className="text-muted text-caption-1 font-medium">{hint}</Text>
           {isHintSatisfied ? <HintCheckSvg /> : null}
         </View>
       ) : null}

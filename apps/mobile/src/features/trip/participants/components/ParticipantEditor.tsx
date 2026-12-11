@@ -74,7 +74,7 @@ export function ParticipantEditor({
         <ScrollView
           className="flex-1"
           keyboardShouldPersistTaps="handled"
-          contentContainerClassName="px-24 pt-14"
+          contentContainerClassName="px-24 pt-18"
         >
           <GradientText
             text={
@@ -82,9 +82,9 @@ export function ParticipantEditor({
                 ? 'Billit을 사용하지 않는 친구를\n직접 추가할 수 있어요'
                 : 'Billit을 사용하지 않는 친구의 닉네임을\n직접 수정해요'
             }
-            size="headline-1"
+            size="heading-1"
             family="suit-semibold"
-            className="text-headline-1 font-semibold"
+            className="text-heading-1 font-semibold"
             startColor={COLORS['gray-8']}
             endColor={COLORS['teal-gradient-end']}
           />
@@ -117,19 +117,22 @@ export function ParticipantEditor({
             </Text>
           ) : null}
         </ScrollView>
-        <View className="gap-18 px-24 pb-20">
-          <View className="bg-surface-default rounded-8 gap-12 px-24 py-20">
+        <View className="gap-10 px-24 pb-[29px]">
+          <View className="bg-surface-default rounded-8 gap-16 px-24 py-20">
             <View className="flex-row items-center gap-4">
               <InfoIcon size={18} />
               <Text className="text-primary text-label-1 font-semibold">
                 직접 추가한 사용자 안내
               </Text>
             </View>
-            <Text className="text-secondary text-caption-1">
-              {
-                '• 정산에 포함되지만, 결제자로 지정할 수 없습니다.\n• 추가 후, 여행방 오픈 전까지 이름을 수정할 수 있습니다.'
-              }
-            </Text>
+            <View className="ml-4 gap-6">
+              <Text className="text-secondary text-caption-1 font-semibold">
+                • 정산에 포함되지만, 결제자로 지정할 수 없습니다.
+              </Text>
+              <Text className="text-secondary text-caption-1 font-semibold">
+                • 추가 후, 여행방 오픈 전까지 이름을 수정할 수 있습니다.
+              </Text>
+            </View>
           </View>
           <View className="flex-row gap-12">
             {editing !== 'new' ? (
