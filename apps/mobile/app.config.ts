@@ -198,6 +198,14 @@ const config: ExpoConfig = {
         imageWidth: 120,
       },
     ],
+    [
+      'expo-notifications',
+      {
+        icon: './assets/images/notification-icon.png',
+        color: '#73CEFF',
+        defaultChannel: 'default',
+      },
+    ],
     '@react-native-firebase/app',
     ['@react-native-firebase/analytics', { ios: { withoutAdIdSupport: true } }],
     [
