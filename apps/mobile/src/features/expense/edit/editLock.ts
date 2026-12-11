@@ -1,5 +1,7 @@
 import { parseApiError } from '@/lib/apiError';
 
+export const EDIT_LOCK_DURATION_MS = 5 * 60 * 1000;
+export const EDIT_LOCK_EXTEND_MS = 2 * 60 * 1000;
 export const EDIT_LOCK_EXTEND_LEAD_MS = 60 * 1000;
 
 export const EXPENSE_EDIT_LOCKED_MESSAGE =
@@ -34,13 +36,6 @@ export function isEditLockInvalidError(error: unknown) {
   );
 }
 
-export function isEditLockExpired(expiresAt: string, now: number) {
-  const expiresTime = Date.parse(expiresAt);
-  return Number.isNaN(expiresTime) || expiresTime <= now;
-}
-
-export function getNextExtendDelay(expiresAt: string, now: number) {
-  const expiresTime = Date.parse(expiresAt);
-  if (Number.isNaN(expiresTime)) return 0;
-  return Math.max(0, expiresTime - EDIT_LOCK_EXTEND_LEAD_MS - now);
+export function getNextExtendDelay(localExpiresAt: number, now: number) {
+  return Math.max(0, localExpiresAt - EDIT_LOCK_EXTEND_LEAD_MS - now);
 }

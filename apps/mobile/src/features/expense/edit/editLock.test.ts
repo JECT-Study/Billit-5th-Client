@@ -7,7 +7,6 @@ import {
   EXPENSE_SETTLEMENT_LOCKED_MESSAGE,
   getEditLockErrorMessage,
   getNextExtendDelay,
-  isEditLockExpired,
   isEditLockInvalidError,
 } from './editLock';
 import { toApiError, toNetworkError } from '@/mocks/mockHttp';
@@ -50,27 +49,9 @@ it('isEditLockInvalidError는 409 EXPENSE_EDIT_LOCK_INVALID만 찾는다', () =>
   expect(isEditLockInvalidError(new AxiosError('x'))).toBe(false);
 });
 
-describe('잠금 타이머', () => {
-  const now = Date.parse('2026-11-30T03:00:00Z');
-
-  it('만료 60초 전에 연장하도록 기다릴 시간을 계산한다', () => {
-    expect(EDIT_LOCK_EXTEND_LEAD_MS).toBe(60_000);
-    expect(getNextExtendDelay('2026-11-30T03:05:00Z', now)).toBe(240_000);
-    // 연장 응답(기존 만료 + 2분)으로 다음 연장을 예약한다.
-    expect(getNextExtendDelay('2026-11-30T03:07:00Z', now + 240_000)).toBe(
-      120_000,
-    );
-  });
-
-  it('연장 시점이 지났거나 시각을 읽을 수 없으면 바로 연장한다', () => {
-    expect(getNextExtendDelay('2026-11-30T03:00:30Z', now)).toBe(0);
-    expect(getNextExtendDelay('2026-11-30T02:59:00Z', now)).toBe(0);
-    expect(getNextExtendDelay('invalid', now)).toBe(0);
-  });
-
-  it('만료 시각이 지났거나 읽을 수 없으면 만료로 본다', () => {
-    expect(isEditLockExpired('2026-11-30T03:00:01Z', now)).toBe(false);
-    expect(isEditLockExpired('2026-11-30T03:00:00Z', now)).toBe(true);
-    expect(isEditLockExpired('invalid', now)).toBe(true);
-  });
+it('getNextExtendDelay는 로컬 만료 60초 전까지 기다릴 시간을 계산한다', () => {
+  expect(EDIT_LOCK_EXTEND_LEAD_MS).toBe(60_000);
+  expect(getNextExtendDelay(300_000, 0)).toBe(240_000);
+  expect(getNextExtendDelay(300_000, 270_000)).toBe(0);
+  expect(getNextExtendDelay(300_000, 400_000)).toBe(0);
 });
