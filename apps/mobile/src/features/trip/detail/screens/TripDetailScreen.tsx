@@ -66,14 +66,14 @@ function handlePressBack() {
 
 type TripDetailScreenProps = {
   tripId: string | undefined;
-  expenseToastMessage?: string | null;
-  onDismissExpenseToast?: () => void;
+  resultToastMessage?: string | null;
+  onDismissResultToast?: () => void;
 };
 
 export function TripDetailScreen({
   tripId,
-  expenseToastMessage = null,
-  onDismissExpenseToast,
+  resultToastMessage = null,
+  onDismissResultToast,
 }: TripDetailScreenProps) {
   const tripQuery = useTripQuery(tripId, {
     staleTime: TRIP_DETAIL_STALE_TIME,
@@ -88,16 +88,16 @@ export function TripDetailScreen({
   });
   const isSkeletonVisible = useSkeletonVisible(!notice && !trip);
 
-  function handleDismissExpenseToast() {
-    onDismissExpenseToast?.();
+  function handleDismissResultToast() {
+    onDismissResultToast?.();
   }
 
   if (trip && !notice && !isSkeletonVisible)
     return (
       <TripDetailContent
         trip={trip}
-        expenseToastMessage={expenseToastMessage}
-        onDismissExpenseToast={handleDismissExpenseToast}
+        resultToastMessage={resultToastMessage}
+        onDismissResultToast={handleDismissResultToast}
       />
     );
 
@@ -140,14 +140,14 @@ function TripDetailPlaceholder({
 
 type TripDetailContentProps = {
   trip: TripDetail;
-  expenseToastMessage: string | null;
-  onDismissExpenseToast?: () => void;
+  resultToastMessage: string | null;
+  onDismissResultToast?: () => void;
 };
 
 function TripDetailContent({
   trip,
-  expenseToastMessage,
-  onDismissExpenseToast,
+  resultToastMessage,
+  onDismissResultToast,
 }: TripDetailContentProps) {
   const insets = useSafeAreaInsets();
   const currentMemberId = useCurrentMemberId(trip);
@@ -164,8 +164,8 @@ function TripDetailContent({
     isCloseToEndRef.current = isCloseToEnd;
   }
 
-  function handleDismissExpenseToast() {
-    onDismissExpenseToast?.();
+  function handleDismissResultToast() {
+    onDismissResultToast?.();
   }
 
   function handlePressSettings() {
@@ -256,11 +256,11 @@ function TripDetailContent({
       {scanError ? (
         <Toast message={scanError} onDismiss={() => setScanError(null)} />
       ) : null}
-      {expenseToastMessage && onDismissExpenseToast ? (
+      {resultToastMessage && onDismissResultToast ? (
         <Toast
           variant="compact"
-          message={expenseToastMessage}
-          onDismiss={handleDismissExpenseToast}
+          message={resultToastMessage}
+          onDismiss={handleDismissResultToast}
         />
       ) : null}
     </SafeAreaView>
