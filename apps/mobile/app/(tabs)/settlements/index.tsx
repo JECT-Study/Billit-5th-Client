@@ -1,5 +1,5 @@
-import { SettlementListScreen } from '@/features/settlement';
+import { SettlementTripSelectScreen } from '@/features/settlement';
 
-export default function SettlementListRoute() {
-  return <SettlementListScreen />;
+export default function SettlementTripSelectRoute() {
+  return <SettlementTripSelectScreen />;
 }

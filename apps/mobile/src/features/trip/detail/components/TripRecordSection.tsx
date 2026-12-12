@@ -11,6 +11,7 @@ import {
   type TripRecordTab,
 } from '@/features/trip/detail/components/TripRecordTabs';
 import { SettlementFilterChips } from '@/features/settlement/components/SettlementFilterChips';
+import { SettlementDateGroupList } from '@/features/settlement/list/components/SettlementDateGroupList';
 import type { SettlementStatus } from '@/features/settlement/settlementSchema';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import {
@@ -69,7 +70,6 @@ export function TripRecordSection({
   useEffect(() => {
     if (scrollEndCount > 0) loadNextPageRef.current();
   }, [scrollEndCount]);
-  // TODO(SETTLE-08): toSettlementStatusQuery(settlementStatus)로 정산 목록을 조회한다.
 
   function handleChangeTab(nextTab: TripRecordTab) {
     setTab(nextTab);
@@ -187,7 +187,16 @@ export function TripRecordSection({
           className="mt-12"
         />
       ) : null}
-      {tab === 'EXPENSE' ? renderExpenses() : renderEmpty()}
+      {tab === 'EXPENSE' ? (
+        renderExpenses()
+      ) : (
+        <SettlementDateGroupList
+          tripId={trip.tripId}
+          status={settlementStatus}
+          emptyMessage={EMPTY_MESSAGES.SETTLEMENT}
+          scrollEndCount={scrollEndCount}
+        />
+      )}
     </View>
   );
 }
