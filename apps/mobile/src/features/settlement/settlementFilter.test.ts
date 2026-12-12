@@ -1,11 +1,11 @@
 import {
-  TRIP_SETTLEMENT_FILTER_OPTIONS,
+  SETTLEMENT_FILTER_OPTIONS,
   toSettlementStatusQuery,
-} from '@/features/trip/detail/tripSettlementFilter';
+} from '@/features/settlement/settlementFilter';
 
-describe('tripSettlementFilter', () => {
+describe('settlementFilter', () => {
   it('칩은 전체 / 정산중 / 정산완료 / 취소됨 순서다', () => {
-    expect(TRIP_SETTLEMENT_FILTER_OPTIONS).toEqual([
+    expect(SETTLEMENT_FILTER_OPTIONS).toEqual([
       { label: '전체', status: undefined },
       { label: '정산중', status: 'IN_PROGRESS' },
       { label: '정산완료', status: 'COMPLETED' },

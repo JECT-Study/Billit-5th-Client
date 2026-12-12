@@ -1,24 +1,21 @@
 import { Pressable, View } from 'react-native';
 
-import {
-  TRIP_SETTLEMENT_FILTER_OPTIONS,
-  type TripSettlementStatus,
-} from '@/features/trip/detail/tripSettlementFilter';
+import { SETTLEMENT_FILTER_OPTIONS } from '@/features/settlement/settlementFilter';
+import type { SettlementStatus } from '@/features/settlement/settlementSchema';
 import { Text } from '@/shared/ui/Text';
 
-type TripSettlementFilterChipsProps = {
-  value: TripSettlementStatus | undefined;
-  onChange: (status: TripSettlementStatus | undefined) => void;
+type SettlementFilterChipsProps = {
+  value: SettlementStatus | undefined;
+  onChange: (status: SettlementStatus | undefined) => void;
 };
 
-// Figma: 필터 칩 (3219:41620)
-export function TripSettlementFilterChips({
+export function SettlementFilterChips({
   value,
   onChange,
-}: TripSettlementFilterChipsProps) {
+}: SettlementFilterChipsProps) {
   return (
     <View className="flex-row gap-6">
-      {TRIP_SETTLEMENT_FILTER_OPTIONS.map((option) => {
+      {SETTLEMENT_FILTER_OPTIONS.map((option) => {
         const isSelected = option.status === value;
 
         function handlePress() {

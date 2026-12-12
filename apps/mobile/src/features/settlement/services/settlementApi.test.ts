@@ -6,8 +6,12 @@ import {
   confirmSettlement,
   extendPreparation,
   getPreparation,
+  cancelSettlement,
   getSettlementDetail,
+  getSettlementStatement,
+  getTripSettlements,
   previewSettlement,
+  receiveTransfer,
   startPreparation,
 } from './settlementApi';
 import { apiBaseUrl } from '@/lib/api';
@@ -59,6 +63,7 @@ it('확정 응답을 놓친 뒤 발행된 정산을 조회한다', async () => {
     expenseCount: 1,
     createdAt: '2026-11-05T03:04:00Z',
     totals: [{ currency: 'KRW', amount: '12000.00' }],
+    hasDeletedRecords: false,
     tripMemberIds: ['11', '12'],
     transfers: [],
   };
@@ -197,4 +202,128 @@ it('잠금 토큰과 미리본 방식으로 정산을 확정한다', async () =>
   await expect(
     confirmSettlement('123', preparation, 'KRW_UNIFIED'),
   ).resolves.toEqual(detail);
+});
+
+describe('정산서 조회', () => {
+  const summary = {
+    settlementId: '900',
+    tripId: '123',
+    status: 'IN_PROGRESS',
+    settlementMethod: 'BY_CURRENCY',
+    expenseCount: 3,
+    createdAt: '2026-11-05T03:04:00Z',
+    totals: [
+      { currency: 'JPY', amount: '1000.00' },
+      { currency: 'USD', amount: '88.00' },
+    ],
+    mySendTotals: null,
+  };
+  const page = { page: 0, size: 20, totalElements: 1, hasNext: false };
+
+  it('전체 목록은 status 없이 페이지만 보낸다', async () => {
+    server.use(
+      http.get(base, ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        expect(params.get('page')).toBe('0');
+        expect(params.get('size')).toBe('20');
+        expect(params.has('status')).toBe(false);
+        return HttpResponse.json({ data: [summary], page });
+      }),
+    );
+    await expect(getTripSettlements({ tripId: '123' })).resolves.toEqual({
+      data: [summary],
+      page,
+    });
+  });
+
+  it('상태 필터와 페이지를 보낸다', async () => {
+    server.use(
+      http.get(base, ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        expect(params.get('status')).toBe('CANCELED');
+        expect(params.get('page')).toBe('2');
+        return HttpResponse.json({ data: [], page: { ...page, page: 2 } });
+      }),
+    );
+    await getTripSettlements({ tripId: '123', status: 'CANCELED', page: 2 });
+  });
+
+  it('참여자별 정산서를 조회한다', async () => {
+    const statement = {
+      ...summary,
+      tripName: '오사카 여행',
+      hasDeletedRecords: false,
+      tripMemberId: '11',
+      participants: [
+        {
+          tripMemberId: '11',
+          tripNickname: '민서',
+          participantStatus: 'MEMBER',
+        },
+      ],
+      balances: [
+        {
+          tripMemberId: '11',
+          currency: 'USD',
+          paidAmount: '88.00',
+          shareAmount: '44.00',
+          balance: '44.00',
+        },
+      ],
+      transfers: [],
+      expenses: [
+        {
+          expenseId: '101',
+          name: '저녁',
+          paidDate: '2026-11-04',
+          paymentMethod: 'CARD',
+          currency: 'USD',
+          exchangeRate: '1400.00',
+          amount: '88.00',
+          shareAmount: '44.00',
+          amountKrw: '123200.00',
+          shareAmountKrw: '61600.00',
+          payerTripMemberId: '11',
+        },
+      ],
+    };
+    const { mySendTotals: _, ...statementData } = statement;
+    server.use(
+      http.get(`${base}/900/statements/11`, () =>
+        HttpResponse.json({ data: statementData }),
+      ),
+    );
+    await expect(getSettlementStatement('123', '900', '11')).resolves.toEqual(
+      statementData,
+    );
+  });
+});
+
+it('정산을 취소한다', async () => {
+  server.use(
+    http.post(`${base}/900/cancel`, () =>
+      HttpResponse.json({ data: { settlementId: '900', status: 'CANCELED' } }),
+    ),
+  );
+  await expect(cancelSettlement('123', '900')).resolves.toEqual({
+    settlementId: '900',
+    status: 'CANCELED',
+  });
+});
+
+it('송금을 받았다고 확인한다', async () => {
+  const confirmation = {
+    transferId: '7001',
+    receivedAt: '2026-11-06T01:00:00Z',
+    settlementId: '900',
+    status: 'COMPLETED',
+  };
+  server.use(
+    http.post(`${base}/900/transfers/7001/receipt-confirmation`, () =>
+      HttpResponse.json({ data: confirmation }),
+    ),
+  );
+  await expect(receiveTransfer('123', '900', '7001')).resolves.toEqual(
+    confirmation,
+  );
 });

@@ -10,14 +10,14 @@ import {
   TripRecordTabs,
   type TripRecordTab,
 } from '@/features/trip/detail/components/TripRecordTabs';
-import { TripSettlementFilterChips } from '@/features/trip/detail/components/TripSettlementFilterChips';
+import { SettlementFilterChips } from '@/features/settlement/components/SettlementFilterChips';
+import type { SettlementStatus } from '@/features/settlement/settlementSchema';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import {
   ALL_EXPENSE_FILTER,
   toExpenseDateQuery,
   tripExpenseFilterReducer,
 } from '@/features/trip/detail/tripExpenseFilter';
-import type { TripSettlementStatus } from '@/features/trip/detail/tripSettlementFilter';
 import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
 import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
@@ -46,7 +46,7 @@ export function TripRecordSection({
     ALL_EXPENSE_FILTER,
   );
   const [settlementStatus, setSettlementStatus] = useState<
-    TripSettlementStatus | undefined
+    SettlementStatus | undefined
   >(undefined);
   const expensesQuery = useExpensesQuery(
     trip.tripId,
@@ -75,9 +75,7 @@ export function TripRecordSection({
     setTab(nextTab);
   }
 
-  function handleChangeSettlementStatus(
-    status: TripSettlementStatus | undefined,
-  ) {
+  function handleChangeSettlementStatus(status: SettlementStatus | undefined) {
     setSettlementStatus(status);
   }
 
@@ -173,7 +171,7 @@ export function TripRecordSection({
             onClearRange={handleClearRange}
           />
         ) : (
-          <TripSettlementFilterChips
+          <SettlementFilterChips
             value={settlementStatus}
             onChange={handleChangeSettlementStatus}
           />

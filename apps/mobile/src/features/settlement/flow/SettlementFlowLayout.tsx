@@ -11,14 +11,16 @@ import { SettlementPreparationFlowProvider } from '@/features/settlement/flow/Se
 import {
   getPreparation,
   getSettlementDetail,
-  type SettlementMethod,
 } from '@/features/settlement/services/settlementApi';
 import {
   clearSavedPreparation,
   getSavedPreparation,
   savePreparation,
 } from '@/features/settlement/services/settlementPreparationStorage';
-import type { Preparation } from '@/features/settlement/settlementSchema';
+import type {
+  Preparation,
+  SettlementMethod,
+} from '@/features/settlement/settlementSchema';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import { canStartSettlement } from '@/features/trip/tripPermission';
 import { parseApiError } from '@/lib/apiError';

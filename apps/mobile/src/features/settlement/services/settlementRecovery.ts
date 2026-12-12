@@ -1,16 +1,16 @@
 import {
   getPreparation,
   getSettlementDetail,
-  type SettlementMethod,
 } from '@/features/settlement/services/settlementApi';
 import type {
   Preparation,
-  SettlementDetail,
+  SettlementConfirmation,
+  SettlementMethod,
 } from '@/features/settlement/settlementSchema';
 import { parseApiError } from '@/lib/apiError';
 
 type ConfirmationResult =
-  | { status: 'confirmed'; detail: SettlementDetail }
+  | { status: 'confirmed'; detail: SettlementConfirmation }
   | { status: 'draft'; lastMethod: SettlementMethod | null }
   | { status: 'invalid' };
 
