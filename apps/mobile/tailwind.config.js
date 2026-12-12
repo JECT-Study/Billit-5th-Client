@@ -9,7 +9,7 @@ const mapPx = (values) =>
     Object.entries(values).map(([key, value]) => [key, px(value)]),
   );
 
-const suitByWeight = {
+const fontByWeight = {
   normal: tokens.FONT_FAMILY['suit-regular'],
   medium: tokens.FONT_FAMILY['suit-medium'],
   semibold: tokens.FONT_FAMILY['suit-semibold'],
@@ -49,7 +49,7 @@ module.exports = {
     plugin(({ addUtilities }) => {
       addUtilities(
         Object.fromEntries(
-          Object.entries(suitByWeight).map(([weight, family]) => [
+          Object.entries(fontByWeight).map(([weight, family]) => [
             `.font-${weight}`,
             { 'font-family': family },
           ]),

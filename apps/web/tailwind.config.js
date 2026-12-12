@@ -7,7 +7,7 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-suit)', 'sans-serif'],
+        sans: ['var(--font-billit-sans)', 'sans-serif'],
       },
       colors: {
         billit: {

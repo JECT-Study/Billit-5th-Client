@@ -19,8 +19,11 @@ const COLLECTIONS = {
   semantic: 'BILLIT · Color / Semantic v2',
   layout: 'BILLIT · System v2 / Layout',
 };
-// expo-font로 로드한 이름과 일치해야 함 ("SUIT/SemiBold" → "SUIT-SemiBold")
-const fontFamilyName = (family, style) => `${family}-${style}`;
+// expo-font로 로드한 이름과 일치해야 함 ("SUIT/SemiBold" → "BillitSans-SemiBold")
+// SUIT에 빈 한글 글리프가 있어 Noto Sans KR로 채운 BillitSans를 대신 로드한다.
+const FONT_FAMILY_ALIAS = { SUIT: 'BillitSans' };
+const fontFamilyName = (family, style) =>
+  `${FONT_FAMILY_ALIAS[family] ?? family}-${style}`;
 const SHADOW_NAME_MAP = { 'light sh': 'light', blur: 'inner-glow' };
 
 // ─── 이름 규칙 ──────────────────────────────────────────────
