@@ -6,9 +6,6 @@ import {
   SETTLEMENT_STATUS_LABELS,
 } from '@/features/settlement/settlementDisplay';
 
-// 기기 시간대 변환을 검증하려고 한국 시간대로 고정한다.
-process.env.TZ = 'Asia/Seoul';
-
 describe('SETTLEMENT_STATUS_LABELS', () => {
   it('상태마다 라벨이 있다', () => {
     expect(SETTLEMENT_STATUS_LABELS).toEqual({

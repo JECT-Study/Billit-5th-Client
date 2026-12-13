@@ -1,9 +1,6 @@
 import { groupSettlementsByDate } from '@/features/settlement/list/settlementList';
 import type { SettlementSummary } from '@/features/settlement/settlementSchema';
 
-// 한국 시간 자정 전후 묶음을 검증하려고 기기 시간대를 고정한다.
-process.env.TZ = 'Asia/Seoul';
-
 function summary(settlementId: string, createdAt: string): SettlementSummary {
   return {
     settlementId,
