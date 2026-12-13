@@ -23,7 +23,7 @@ type MockSettlement = Omit<SettlementDetail, 'transfers'> & {
   mySendTotals: CurrencyAmount[] | null;
 };
 
-// 여행 목(tripApiMock)의 참여자 ID와 맞춘다. 1: 관리자, 3: 게스트, 99: 여행에서 삭제된 참여자
+// 여행 목(tripApiMock)의 참여자 ID와 맞춘다. 1: 관리자, 3: 게스트, 5: 탈퇴 회원
 const member = (tripId: string, index: number) => `${tripId}-member-${index}`;
 
 function hoursAgo(hours: number) {
@@ -66,7 +66,7 @@ function createOngoingTripSettlements(): MockSettlement[] {
       tripMemberIds: [m(2), m(1), m(3), m(6)],
       transfers: [
         transfer('t-krw-1', m(1), m(2), 'KRW', '120000.00'),
-        transfer('t-krw-2', m(3), m(2), 'KRW', '80000.50'),
+        transfer('t-krw-2', m(3), m(2), 'KRW', '80000.00'),
         transfer('t-krw-3', m(6), m(2), 'KRW', '45000.00'),
       ],
       mySendTotals: [{ currency: 'KRW', amount: '120000.00' }],
@@ -89,11 +89,11 @@ function createOngoingTripSettlements(): MockSettlement[] {
       transfers: [
         transfer('t-cur-1', m(5), m(1), 'USD', '44.00'),
         transfer('t-cur-2', m(1), m(2), 'JPY', '500.00'),
-        transfer('t-cur-3', m(1), m(2), 'KRW', '40000.50'),
+        transfer('t-cur-3', m(1), m(2), 'KRW', '40000.00'),
       ],
       mySendTotals: [
         { currency: 'JPY', amount: '500.00' },
-        { currency: 'KRW', amount: '40000.50' },
+        { currency: 'KRW', amount: '40000.00' },
       ],
     },
     {
@@ -114,7 +114,7 @@ function createOngoingTripSettlements(): MockSettlement[] {
       mySendTotals: [],
     },
     {
-      // 일부 기록이 삭제된 정산. 여행에서 삭제된 참여자도 포함한다.
+      // 일부 기록이 삭제된 정산. 서버처럼 탈퇴 회원의 송금 관계는 지워져 있다.
       settlementId: 'settlement-deleted-records',
       tripId,
       status: 'COMPLETED',
@@ -123,9 +123,8 @@ function createOngoingTripSettlements(): MockSettlement[] {
       createdAt: hoursAgo(30),
       totals: [{ currency: 'KRW', amount: '150000.00' }],
       hasDeletedRecords: true,
-      tripMemberIds: [m(1), m(99), m(2)],
+      tripMemberIds: [m(1), m(5), m(2)],
       transfers: [
-        transfer('t-del-1', m(99), m(1), 'KRW', '50000.00', hoursAgo(20)),
         transfer('t-del-2', m(2), m(1), 'KRW', '50000.00', hoursAgo(10)),
       ],
       mySendTotals: null,
@@ -206,6 +205,11 @@ function toCents(amount: string) {
   return parseDecimal(amount) ?? 0n;
 }
 
+// 원화는 원 단위로 내려온다고 가정하고, 나눗셈으로 생긴 소수점을 버린다.
+function toWholeWon(cents: bigint) {
+  return cents - (cents % 100n);
+}
+
 function toSignedAmount(cents: bigint) {
   return cents < 0n ? `-${decimalString(-cents)}` : decimalString(cents);
 }
@@ -238,7 +242,10 @@ function toMockBalances(
           transfers,
           (item) => item.senderTripMemberId === tripMemberId,
         );
-      const share = toCents(amount) / memberCount;
+      const share =
+        currency === 'KRW'
+          ? toWholeWon(toCents(amount) / memberCount)
+          : toCents(amount) / memberCount;
       const paid = share + balance;
       return {
         tripMemberId,
@@ -267,11 +274,16 @@ function toMockExpenses(
         (settlement.expenseCount - currencyIndex) / settlement.totals.length,
       ),
     );
-    const amountCents = toCents(total?.amount ?? '0.00') / sameCurrencyCount;
+    const isKrwValue = isUnified || currency === 'KRW';
+    const roundKrw = (cents: bigint) =>
+      isKrwValue ? toWholeWon(cents) : cents;
+    const amountCents = roundKrw(
+      toCents(total?.amount ?? '0.00') / sameCurrencyCount,
+    );
     const isUsdInUnified = isUnified && index % 2 === 1;
     const isNotShared =
       settlement.expenseCount > 1 && index === settlement.expenseCount - 1;
-    const shareCents = isNotShared ? 0n : amountCents / memberCount;
+    const shareCents = isNotShared ? 0n : roundKrw(amountCents / memberCount);
     const rate = currency === 'KRW' ? 1n : MOCK_USD_RATE;
     return {
       expenseId: `${settlement.settlementId}-expense-${index + 1}`,
