@@ -8,6 +8,9 @@ export const SETTLEMENT_CANCEL_NOT_ALLOWED_MESSAGE =
 export const SETTLEMENT_CANCELED_MESSAGE = '정산 1건이 취소되었어요.';
 const SETTLEMENT_CANCEL_FAILED_MESSAGE =
   '정산을 취소하지 못했어요. 다시 시도해주세요.';
+// 임시 문구(디자이너 확인 전): 서버 명세의 "일부 기록이 삭제됐다고 안내" 요구에 맞춘 문구다.
+export const SETTLEMENT_DELETED_RECORDS_NOTICE =
+  '탈퇴한 참여자의 기록이 일부 삭제된 정산이에요.';
 const DELETED_PARTICIPANT_LABEL = '(삭제된 참여자)';
 
 export function canCancelSettlement(

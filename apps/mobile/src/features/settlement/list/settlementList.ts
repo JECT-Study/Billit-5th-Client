@@ -4,18 +4,20 @@ import {
   getSettlementLocalDate,
 } from '@/features/settlement/settlementDisplay';
 
-export type SettlementDateGroup = {
+export type SettlementDateGroup<
+  T extends SettlementSummary = SettlementSummary,
+> = {
   key: string;
   date: string;
   title: string;
-  settlements: SettlementSummary[];
+  settlements: T[];
 };
 
 // 서버가 createdAt 최신순으로 주므로 받은 순서를 유지한 채 연속된 날짜끼리만 묶는다.
-export function groupSettlementsByDate(
-  settlements: SettlementSummary[],
-): SettlementDateGroup[] {
-  const groups: SettlementDateGroup[] = [];
+export function groupSettlementsByDate<T extends SettlementSummary>(
+  settlements: T[],
+): SettlementDateGroup<T>[] {
+  const groups: SettlementDateGroup<T>[] = [];
   for (const settlement of settlements) {
     const date = getSettlementLocalDate(settlement.createdAt);
     const lastGroup = groups.at(-1);

@@ -114,6 +114,16 @@ export const settlementListResponseSchema = z.object({
   data: z.array(settlementSummarySchema),
   page: tripListPageSchema,
 });
+export const statementSummarySchema = settlementSummarySchema.extend({
+  tripName: z.string(),
+  tripStartDate: z.iso.date(),
+  tripEndDate: z.iso.date(),
+  tripMemberId: z.string(),
+});
+export const statementListResponseSchema = z.object({
+  data: z.array(statementSummarySchema),
+  page: tripListPageSchema,
+});
 export const settlementStatementSchema = settlementBaseSchema.extend({
   tripName: z.string(),
   hasDeletedRecords: z.boolean(),
@@ -168,6 +178,8 @@ export type SettlementSummary = z.infer<typeof settlementSummarySchema>;
 export type SettlementListResponse = z.infer<
   typeof settlementListResponseSchema
 >;
+export type StatementSummary = z.infer<typeof statementSummarySchema>;
+export type StatementListResponse = z.infer<typeof statementListResponseSchema>;
 export type SettlementStatement = z.infer<typeof settlementStatementSchema>;
 export type SettlementCancellation = z.infer<
   typeof settlementCancellationSchema

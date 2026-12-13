@@ -7,6 +7,9 @@ export const settlementKeys = {
   lists: () => [...settlementKeys.all, 'list'] as const,
   list: (tripId: string, status?: SettlementStatus) =>
     [...settlementKeys.lists(), tripId, status ?? 'ALL'] as const,
+  myLists: () => [...settlementKeys.all, 'my-list'] as const,
+  myList: (tripId: string, status?: SettlementStatus) =>
+    [...settlementKeys.myLists(), tripId, status ?? 'ALL'] as const,
   detail: (tripId: string, settlementId: string) =>
     [...settlementKeys.all, 'detail', tripId, settlementId] as const,
   statements: (tripId: string, settlementId: string) =>

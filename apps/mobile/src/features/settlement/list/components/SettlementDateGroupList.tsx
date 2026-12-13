@@ -1,15 +1,17 @@
-import { router } from 'expo-router';
+import type {
+  InfiniteData,
+  UseInfiniteQueryResult,
+} from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 import { View } from 'react-native';
 
-import { useTripSettlementsQuery } from '@/features/settlement/hooks/useTripSettlementsQuery';
 import { SettlementDateGroupCard } from '@/features/settlement/list/components/SettlementDateGroupCard';
 import {
   SettlementListSkeleton,
   SettlementRowSkeleton,
 } from '@/features/settlement/list/components/SettlementListSkeleton';
 import { groupSettlementsByDate } from '@/features/settlement/list/settlementList';
-import type { SettlementStatus } from '@/features/settlement/settlementSchema';
+import type { SettlementSummary } from '@/features/settlement/settlementSchema';
 import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
 import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
@@ -17,22 +19,21 @@ import { Text } from '@/shared/ui/Text';
 
 const LOAD_FAILED_MESSAGE = '정산 내역을 불러오지 못했어요.';
 
-type SettlementDateGroupListProps = {
-  tripId: string;
-  status: SettlementStatus | undefined;
+type SettlementDateGroupListProps<T extends SettlementSummary> = {
+  query: UseInfiniteQueryResult<InfiniteData<{ data: T[] }>>;
+  onPressSettlement: (settlement: T) => void;
   emptyMessage: string;
   // 바깥 ScrollView가 끝에 닿을 때마다 1씩 늘어난다.
   scrollEndCount: number;
 };
 
 // 바깥 ScrollView 안에 그려지므로 FlatList 대신 map으로 그린다(중첩 VirtualizedList 방지).
-export function SettlementDateGroupList({
-  tripId,
-  status,
+export function SettlementDateGroupList<T extends SettlementSummary>({
+  query,
+  onPressSettlement,
   emptyMessage,
   scrollEndCount,
-}: SettlementDateGroupListProps) {
-  const query = useTripSettlementsQuery(tripId, status);
+}: SettlementDateGroupListProps<T>) {
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
   const isSkeletonVisible = useSkeletonVisible(query.isPending);
   useRefetchOnScreenFocus(query.refetch);
@@ -53,10 +54,10 @@ export function SettlementDateGroupList({
   }, [scrollEndCount, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   function handlePressSettlement(settlementId: string) {
-    router.push({
-      pathname: '/trips/[tripId]/settlements/[settlementId]',
-      params: { tripId, settlementId },
-    });
+    const settlement = groups
+      ?.flatMap((group) => group.settlements)
+      .find((item) => item.settlementId === settlementId);
+    if (settlement) onPressSettlement(settlement);
   }
 
   function handleRetry() {

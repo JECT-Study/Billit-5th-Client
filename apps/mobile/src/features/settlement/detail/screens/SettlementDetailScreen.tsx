@@ -12,6 +12,7 @@ import {
   getCancelSettlementErrorMessage,
   getSettlementParticipants,
   SETTLEMENT_CANCEL_NOT_ALLOWED_MESSAGE,
+  SETTLEMENT_DELETED_RECORDS_NOTICE,
 } from '@/features/settlement/detail/settlementDetail';
 import { useCancelSettlementMutation } from '@/features/settlement/hooks/useCancelSettlementMutation';
 import { useSettlementQuery } from '@/features/settlement/hooks/useSettlementQuery';
@@ -150,6 +151,11 @@ export function SettlementDetailScreen({
             totals={detail.totals}
             expenseCount={detail.expenseCount}
           />
+          {detail.hasDeletedRecords ? (
+            <Text className="text-caption-1 text-muted font-medium">
+              {SETTLEMENT_DELETED_RECORDS_NOTICE}
+            </Text>
+          ) : null}
           <View>
             {participants.map((participant) => (
               <SettlementParticipantRow

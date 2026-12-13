@@ -9,8 +9,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SettlementFilterChips } from '@/features/settlement/components/SettlementFilterChips';
-import { useTripSettlementsQuery } from '@/features/settlement/hooks/useTripSettlementsQuery';
-import { SettlementDateGroupList } from '@/features/settlement/list/components/SettlementDateGroupList';
+import { useMySettlementStatementsQuery } from '@/features/settlement/hooks/useMySettlementStatementsQuery';
+import { MySettlementList } from '@/features/settlement/list/components/MySettlementList';
 import type { SettlementStatus } from '@/features/settlement/settlementSchema';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import { TripHomeHeader } from '@/features/trip/list/components/TripHomeHeader';
@@ -20,18 +20,18 @@ import { Text } from '@/shared/ui/Text';
 const EMPTY_MESSAGE = '아직 정산 내용이 없어요.';
 const SCROLL_END_THRESHOLD = 200;
 
-type TripSettlementListScreenProps = {
+type MySettlementListScreenProps = {
   tripId: string;
 };
 
-export function TripSettlementListScreen({
+export function MySettlementListScreen({
   tripId,
-}: TripSettlementListScreenProps) {
+}: MySettlementListScreenProps) {
   const [status, setStatus] = useState<SettlementStatus | undefined>(undefined);
   const [scrollEndCount, setScrollEndCount] = useState(0);
   const [isManualRefresh, setIsManualRefresh] = useState(false);
   const tripQuery = useTripQuery(tripId);
-  const settlementsQuery = useTripSettlementsQuery(tripId, status);
+  const settlementsQuery = useMySettlementStatementsQuery(tripId, status);
 
   function handlePressNotification() {
     // TODO: 알림 화면이 생기면 이동
@@ -90,7 +90,7 @@ export function TripSettlementListScreen({
         <View className="mt-16">
           <SettlementFilterChips value={status} onChange={handleChangeStatus} />
         </View>
-        <SettlementDateGroupList
+        <MySettlementList
           tripId={tripId}
           status={status}
           emptyMessage={EMPTY_MESSAGE}

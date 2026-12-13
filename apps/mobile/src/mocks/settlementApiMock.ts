@@ -7,8 +7,10 @@ import type {
   SettlementStatus,
   SettlementSummary,
   SettlementTransfer,
+  StatementSummary,
 } from '@/features/settlement/settlementSchema';
 import { apiClient } from '@/lib/api';
+import { findMockTrip } from '@/mocks/tripApiMock';
 import { toApiError, toResponse } from '@/mocks/mockHttp';
 
 type MockSettlement = Omit<SettlementDetail, 'transfers'> & {
@@ -122,6 +124,20 @@ function createOngoingTripSettlements(): MockSettlement[] {
         transfer('t-del-2', m(2), m(1), 'KRW', '50000.00', hoursAgo(10)),
       ],
       mySendTotals: null,
+    },
+    {
+      // 내가 포함되지 않은 정산. 여행방 탭에는 보이고 내 정산 목록에는 없다.
+      settlementId: 'settlement-without-me',
+      tripId,
+      status: 'IN_PROGRESS',
+      settlementMethod: 'KRW_UNIFIED',
+      expenseCount: 2,
+      createdAt: hoursAgo(32),
+      totals: [{ currency: 'KRW', amount: '90000.00' }],
+      hasDeletedRecords: false,
+      tripMemberIds: [m(2), m(5)],
+      transfers: [transfer('t-other-1', m(5), m(2), 'KRW', '45000.00')],
+      mySendTotals: [],
     },
     {
       settlementId: 'settlement-canceled',
@@ -244,6 +260,48 @@ function handleListSettlements(
   });
 }
 
+// 목에서는 각 여행의 첫 참여자(관리자)를 나로 본다.
+function getMyTripMemberId(tripId: string) {
+  return member(tripId, 1);
+}
+
+function handleListMySettlements(config: InternalAxiosRequestConfig) {
+  const tripId = config.params?.tripId as string | undefined;
+  const page = Number(config.params?.page ?? 0);
+  const size = Number(config.params?.size ?? 20);
+  const status = config.params?.status as SettlementStatus | undefined;
+  const items = mockSettlements
+    .filter(
+      (item) =>
+        (tripId === undefined || item.tripId === tripId) &&
+        item.tripMemberIds.includes(getMyTripMemberId(item.tripId)) &&
+        (status === undefined || item.status === status),
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const start = page * size;
+
+  return toResponse(config, {
+    data: items.slice(start, start + size).map(toStatementSummary),
+    page: {
+      page,
+      size,
+      totalElements: items.length,
+      hasNext: start + size < items.length,
+    },
+  });
+}
+
+function toStatementSummary(settlement: MockSettlement): StatementSummary {
+  const trip = findMockTrip(settlement.tripId);
+  return {
+    ...toSummary(settlement),
+    tripName: trip?.name ?? '',
+    tripStartDate: trip?.startDate ?? '',
+    tripEndDate: trip?.endDate ?? '',
+    tripMemberId: getMyTripMemberId(settlement.tripId),
+  };
+}
+
 function handleCancel(
   config: InternalAxiosRequestConfig,
   settlement: MockSettlement,
@@ -300,6 +358,7 @@ function handleReceive(
   });
 }
 
+const myListPath = '/api/v1/me/settlement-statements';
 const listPathPattern = /^\/api\/v1\/trips\/([^/]+)\/settlements$/;
 const detailPathPattern = /^\/api\/v1\/trips\/([^/]+)\/settlements\/([^/]+)$/;
 const statementPathPattern =
@@ -315,6 +374,8 @@ function decodeMatch(match: RegExpMatchArray) {
 
 const settlementMockAdapter: AxiosAdapter = async (config) => {
   const url = config.url ?? '';
+
+  if (url === myListPath) return handleListMySettlements(config);
 
   const listMatch = url.match(listPathPattern);
   if (listMatch) {
@@ -363,6 +424,7 @@ function isSettlementRequest(config: InternalAxiosRequestConfig) {
 
   if (method === 'get') {
     return (
+      url === myListPath ||
       listPathPattern.test(url) ||
       detailPathPattern.test(url) ||
       statementPathPattern.test(url)

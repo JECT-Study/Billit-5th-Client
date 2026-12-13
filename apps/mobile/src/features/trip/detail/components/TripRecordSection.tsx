@@ -11,7 +11,7 @@ import {
   type TripRecordTab,
 } from '@/features/trip/detail/components/TripRecordTabs';
 import { SettlementFilterChips } from '@/features/settlement/components/SettlementFilterChips';
-import { SettlementDateGroupList } from '@/features/settlement/list/components/SettlementDateGroupList';
+import { TripSettlementList } from '@/features/settlement/list/components/TripSettlementList';
 import type { SettlementStatus } from '@/features/settlement/settlementSchema';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import {
@@ -190,7 +190,7 @@ export function TripRecordSection({
       {tab === 'EXPENSE' ? (
         renderExpenses()
       ) : (
-        <SettlementDateGroupList
+        <TripSettlementList
           tripId={trip.tripId}
           status={settlementStatus}
           emptyMessage={EMPTY_MESSAGES.SETTLEMENT}

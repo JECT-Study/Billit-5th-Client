@@ -10,6 +10,7 @@ import {
   settlementDetailSchema,
   settlementListResponseSchema,
   settlementStatementSchema,
+  statementListResponseSchema,
   type Preparation,
   type SettlementMethod,
   type SettlementStatus,
@@ -120,6 +121,26 @@ export async function getTripSettlements({
     params: { page, size, ...toSettlementStatusQuery(status) },
   });
   return settlementListResponseSchema.parse(response.data);
+}
+type MySettlementStatementsParams = {
+  tripId: string;
+  status?: SettlementStatus;
+  page?: number;
+  size?: number;
+};
+
+// TODO: 서버에 tripId 필터가 추가되면 실제 응답으로 확인한다. 지금 서버는 tripId를 무시하고 모든 여행을 돌려준다.
+export async function getMySettlementStatements({
+  tripId,
+  status,
+  page = 0,
+  size = 20,
+}: MySettlementStatementsParams) {
+  const response = await apiClient.get<unknown>(
+    '/api/v1/me/settlement-statements',
+    { params: { tripId, page, size, ...toSettlementStatusQuery(status) } },
+  );
+  return statementListResponseSchema.parse(response.data);
 }
 export async function getSettlementStatement(
   tripId: string,

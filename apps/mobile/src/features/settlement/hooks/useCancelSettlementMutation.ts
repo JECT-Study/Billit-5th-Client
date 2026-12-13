@@ -13,6 +13,9 @@ export function useCancelSettlementMutation(tripId: string) {
     onSuccess: (_, settlementId) => {
       void queryClient.invalidateQueries({ queryKey: settlementKeys.lists() });
       void queryClient.invalidateQueries({
+        queryKey: settlementKeys.myLists(),
+      });
+      void queryClient.invalidateQueries({
         queryKey: settlementKeys.detail(tripId, settlementId),
       });
       void queryClient.invalidateQueries({

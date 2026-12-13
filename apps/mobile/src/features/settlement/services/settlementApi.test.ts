@@ -7,6 +7,7 @@ import {
   extendPreparation,
   getPreparation,
   cancelSettlement,
+  getMySettlementStatements,
   getSettlementDetail,
   getSettlementStatement,
   getTripSettlements,
@@ -326,4 +327,34 @@ it('송금을 받았다고 확인한다', async () => {
   await expect(receiveTransfer('123', '900', '7001')).resolves.toEqual(
     confirmation,
   );
+});
+
+it('내 정산 목록을 여행과 상태로 조회한다', async () => {
+  const item = {
+    settlementId: '900',
+    tripId: '123',
+    tripName: '오사카 여행',
+    tripStartDate: '2026-11-01',
+    tripEndDate: '2026-11-05',
+    status: 'IN_PROGRESS',
+    settlementMethod: 'KRW_UNIFIED',
+    expenseCount: 2,
+    createdAt: '2026-11-05T03:04:00Z',
+    totals: [{ currency: 'KRW', amount: '12000.00' }],
+    tripMemberId: '11',
+    mySendTotals: [],
+  };
+  const page = { page: 0, size: 20, totalElements: 1, hasNext: false };
+  server.use(
+    http.get(`${apiBaseUrl}/api/v1/me/settlement-statements`, ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      expect(params.get('tripId')).toBe('123');
+      expect(params.get('status')).toBe('IN_PROGRESS');
+      expect(params.get('page')).toBe('0');
+      return HttpResponse.json({ data: [item], page });
+    }),
+  );
+  await expect(
+    getMySettlementStatements({ tripId: '123', status: 'IN_PROGRESS' }),
+  ).resolves.toEqual({ data: [item], page });
 });
