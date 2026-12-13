@@ -12,6 +12,7 @@ type GradientBackgroundProps = {
   startOpacity?: number;
   endColor?: string;
   endOpacity?: number;
+  endOffset?: number;
 };
 
 /** 부모를 가득 채우는 세로(위→아래) 그라데이션. 부모의 첫 번째 자식으로 둔다. */
@@ -20,6 +21,7 @@ export function GradientBackground({
   startOpacity = 1,
   endColor = GRADIENT_END_COLOR,
   endOpacity = 1,
+  endOffset = 1,
 }: GradientBackgroundProps) {
   const gradientId = `gradient-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
@@ -33,7 +35,11 @@ export function GradientBackground({
               stopColor={startColor}
               stopOpacity={startOpacity}
             />
-            <Stop offset="1" stopColor={endColor} stopOpacity={endOpacity} />
+            <Stop
+              offset={endOffset}
+              stopColor={endColor}
+              stopOpacity={endOpacity}
+            />
           </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />

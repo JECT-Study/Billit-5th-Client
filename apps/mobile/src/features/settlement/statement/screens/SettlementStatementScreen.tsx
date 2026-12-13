@@ -1,7 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 
 import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
 import { useReceiveTransferMutation } from '@/features/settlement/hooks/useReceiveTransferMutation';
@@ -36,10 +39,14 @@ import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus'
 import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { GradientBackground } from '@/shared/ui/GradientBackground';
 import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
+import { COLORS } from '@/theme/theme.generated';
 
 const TITLE = '내 정산서';
+const BOTTOM_OVERLAY_HEIGHT = 126;
+
 type StatementToast = {
   message: string;
   variant: 'standard' | 'compact';
@@ -93,6 +100,7 @@ export function SettlementStatementScreen({
   const [toast, setToast] = useState<StatementToast | null>(null);
   const [isPermissionDialogVisible, setIsPermissionDialogVisible] =
     useState(false);
+  const insets = useSafeAreaInsets();
   const {
     contentRef,
     isBusy: isCapturing,
@@ -256,10 +264,7 @@ export function SettlementStatementScreen({
   }
 
   return (
-    <SafeAreaView
-      edges={['top', 'left', 'right', 'bottom']}
-      className="bg-gray-1 flex-1"
-    >
+    <SafeAreaView edges={['top', 'left', 'right']} className="bg-gray-1 flex-1">
       <StatementNavigationHeader
         title={TITLE}
         onPressBack={handlePressBack}
@@ -268,13 +273,31 @@ export function SettlementStatementScreen({
       <ScrollView
         ref={contentRef}
         className="flex-1"
-        contentContainerClassName="bg-gray-1 grow px-24 pb-24 pt-20"
+        contentContainerClassName="bg-gray-1 grow px-24 pt-20"
+        contentContainerStyle={{
+          paddingBottom: statement
+            ? BOTTOM_OVERLAY_HEIGHT + insets.bottom
+            : 24 + insets.bottom,
+        }}
         showsVerticalScrollIndicator={false}
       >
         {renderContent()}
       </ScrollView>
       {statement ? (
-        <View className="flex-row gap-12 px-24 pb-8 pt-8">
+        <View
+          pointerEvents="box-none"
+          className="absolute bottom-0 left-0 right-0 flex-row items-end gap-12 px-24"
+          style={{
+            height: BOTTOM_OVERLAY_HEIGHT + insets.bottom,
+            paddingBottom: insets.bottom + 8,
+          }}
+        >
+          <GradientBackground
+            startColor={COLORS.white}
+            startOpacity={0}
+            endColor={COLORS.white}
+            endOffset={0.65}
+          />
           <Button
             label="공유"
             variant="light"
