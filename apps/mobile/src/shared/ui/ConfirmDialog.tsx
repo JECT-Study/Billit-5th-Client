@@ -49,21 +49,16 @@ export function ConfirmDialog({
           {title}
         </Text>
         {Array.isArray(description) ? (
-          // 목록 전체를 내용 너비로 줄여 가운데 두어야 글머리가 문구 바로 옆에 붙음
-          <View className="mt-[22px] gap-8 self-center">
+          // 글머리를 별도 칸에 두면 항목 길이에 따라 문구와 떨어져 보여서 첫 줄 앞에 붙여 함께 가운데 정렬함
+          <View className="mt-[22px] gap-8">
             {description.map((item) => (
-              <View key={item} className="flex-row">
-                <Text
-                  accessible={false}
-                  importantForAccessibility="no"
-                  className="text-primary text-body-2 w-[22px] text-center font-semibold"
-                >
-                  •
-                </Text>
-                <Text className="text-primary text-body-2 shrink grow text-center font-semibold">
-                  {item}
-                </Text>
-              </View>
+              <Text
+                key={item}
+                accessibilityLabel={item}
+                className="text-primary text-body-2 text-center font-semibold"
+              >
+                {`•  ${item}`}
+              </Text>
             ))}
           </View>
         ) : (

@@ -52,10 +52,10 @@ describe('ConfirmDialog', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it('배열 설명은 항목마다 글머리를 붙여 보여준다', () => {
+  it('배열 설명은 항목마다 첫 줄 앞에 글머리를 붙여 보여준다', () => {
     const { texts } = renderDialog({ description: ['첫 항목', '둘째 항목'] });
 
-    expect(texts).toEqual(['제목', '•', '첫 항목', '•', '둘째 항목']);
+    expect(texts).toEqual(['제목', '•  첫 항목', '•  둘째 항목']);
   });
 
   it('확인 라벨이 없으면 취소 버튼 하나만 둔다', () => {
