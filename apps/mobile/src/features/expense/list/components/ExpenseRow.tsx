@@ -27,7 +27,7 @@ export function ExpenseRow({ expense, onPressIn, onPress }: ExpenseRowProps) {
       accessibilityLabel={`${expense.name}, ${amount}`}
       onPressIn={handlePressIn}
       onPress={handlePress}
-      className="border-gray-2 flex-row items-center justify-between gap-12 border-b py-12"
+      className="flex-row items-center justify-between gap-12 py-12"
     >
       <Text
         numberOfLines={1}
