@@ -13,8 +13,11 @@ import { SettlementStatementSummary } from '@/features/settlement/statement/comp
 import { StatementCurrencyChips } from '@/features/settlement/statement/components/StatementCurrencyChips';
 import { StatementCurrencySection } from '@/features/settlement/statement/components/StatementCurrencySection';
 import { StatementDeletedNotice } from '@/features/settlement/statement/components/StatementDeletedNotice';
+import { StatementPhotoPermissionDialog } from '@/features/settlement/statement/components/StatementPhotoPermissionDialog';
 import { StatementErrorView } from '@/features/settlement/statement/components/StatementErrorView';
 import { StatementNavigationHeader } from '@/features/settlement/statement/components/StatementNavigationHeader';
+import { useStatementCapture } from '@/features/settlement/statement/hooks/useStatementCapture';
+import type { StatementImageResult } from '@/features/settlement/statement/services/statementImage';
 import {
   getReceiveCheckState,
   getReceiveTransferErrorMessage,
@@ -37,6 +40,24 @@ import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 
 const TITLE = '내 정산서';
+type StatementToast = {
+  message: string;
+  variant: 'standard' | 'compact';
+};
+const IMAGE_RESULT_TOASTS: Record<
+  Exclude<StatementImageResult, 'shared' | 'permissionDenied'>,
+  StatementToast
+> = {
+  saved: { message: '이미지를 저장했어요', variant: 'compact' },
+  shareUnavailable: {
+    message: '이 기기에서는 이미지를 공유할 수 없어요.',
+    variant: 'standard',
+  },
+  failed: {
+    message: '이미지를 만들지 못했어요. 다시 시도해주세요.',
+    variant: 'standard',
+  },
+};
 const RECEIVE_DIALOG_DESCRIPTION = [
   '받은 사람이 Billit을 사용하고 있을 경우,\n받은 사람의 정산서에 표시돼요.',
   '되돌릴 수 없으니, 실제로 송금받은\n경우에만 눌러주세요.',
@@ -66,7 +87,15 @@ export function SettlementStatementScreen({
   const receiveMutation = useReceiveTransferMutation(tripId, settlementId);
   const [pendingTransfer, setPendingTransfer] =
     useState<SettlementTransfer | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<StatementToast | null>(null);
+  const [isPermissionDialogVisible, setIsPermissionDialogVisible] =
+    useState(false);
+  const {
+    contentRef,
+    isBusy: isCapturing,
+    save: saveImage,
+    share: shareImage,
+  } = useStatementCapture();
   const statement = statementQuery.data;
   const myTripMemberId = tripQuery.data
     ? findMyTripMemberId(tripQuery.data.participants, currentMemberId)
@@ -104,14 +133,17 @@ export function SettlementStatementScreen({
       },
       onError: (error) => {
         setPendingTransfer(null);
-        setToastMessage(getReceiveTransferErrorMessage(error));
+        setToast({
+          message: getReceiveTransferErrorMessage(error),
+          variant: 'standard',
+        });
         if (isReceiptConflictError(error)) void statementQuery.refetch();
       },
     });
   }
 
   function handleDismissToast() {
-    setToastMessage(null);
+    setToast(null);
   }
 
   function handlePressExpenses() {
@@ -122,9 +154,26 @@ export function SettlementStatementScreen({
     });
   }
 
-  function handlePressShare() {}
+  function showImageResult(result: StatementImageResult | null) {
+    if (result === null || result === 'shared') return;
+    if (result === 'permissionDenied') {
+      setIsPermissionDialogVisible(true);
+      return;
+    }
+    setToast(IMAGE_RESULT_TOASTS[result]);
+  }
 
-  function handlePressSave() {}
+  async function handlePressShare() {
+    showImageResult(await shareImage());
+  }
+
+  async function handlePressSave() {
+    showImageResult(await saveImage());
+  }
+
+  function handleClosePermissionDialog() {
+    setIsPermissionDialogVisible(false);
+  }
 
   function renderContent() {
     if (statementQuery.isPending || isSkeletonVisible) {
@@ -213,8 +262,9 @@ export function SettlementStatementScreen({
         onPressClose={handlePressBack}
       />
       <ScrollView
+        ref={contentRef}
         className="flex-1"
-        contentContainerClassName="grow px-24 pb-24 pt-20"
+        contentContainerClassName="bg-gray-1 grow px-24 pb-24 pt-20"
         showsVerticalScrollIndicator={false}
       >
         {renderContent()}
@@ -225,11 +275,13 @@ export function SettlementStatementScreen({
             label="공유"
             variant="light"
             onPress={handlePressShare}
+            isDisabled={isCapturing}
             className="flex-1"
           />
           <Button
             label="이미지로 저장"
             onPress={handlePressSave}
+            isDisabled={isCapturing}
             className="flex-1"
           />
         </View>
@@ -245,8 +297,16 @@ export function SettlementStatementScreen({
         onConfirm={handleConfirmReceive}
         isConfirming={receiveMutation.isPending}
       />
-      {toastMessage ? (
-        <Toast message={toastMessage} onDismiss={handleDismissToast} />
+      <StatementPhotoPermissionDialog
+        visible={isPermissionDialogVisible}
+        onClose={handleClosePermissionDialog}
+      />
+      {toast ? (
+        <Toast
+          message={toast.message}
+          variant={toast.variant}
+          onDismiss={handleDismissToast}
+        />
       ) : null}
     </SafeAreaView>
   );
