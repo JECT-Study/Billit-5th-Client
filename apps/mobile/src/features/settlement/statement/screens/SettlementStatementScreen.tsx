@@ -3,28 +3,47 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
+import { useReceiveTransferMutation } from '@/features/settlement/hooks/useReceiveTransferMutation';
 import { useSettlementStatementQuery } from '@/features/settlement/hooks/useSettlementStatementQuery';
+import type { SettlementTransfer } from '@/features/settlement/settlementSchema';
+import { ReceivedCheck } from '@/features/settlement/statement/components/ReceivedCheck';
 import { SettlementStatementSkeleton } from '@/features/settlement/statement/components/SettlementStatementSkeleton';
 import { SettlementStatementSummary } from '@/features/settlement/statement/components/SettlementStatementSummary';
 import { StatementCurrencyChips } from '@/features/settlement/statement/components/StatementCurrencyChips';
 import { StatementCurrencySection } from '@/features/settlement/statement/components/StatementCurrencySection';
 import { StatementDeletedNotice } from '@/features/settlement/statement/components/StatementDeletedNotice';
 import {
+  getReceiveCheckState,
+  getReceiveTransferErrorMessage,
+  isReceiptConflictError,
+} from '@/features/settlement/statement/settlementReceipt';
+import {
   buildStatementSections,
   filterStatementSections,
+  findMyTripMemberId,
   getStatementCurrencies,
+  isMyStatement,
 } from '@/features/settlement/statement/settlementStatement';
+import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import { parseApiError } from '@/lib/apiError';
 import type { Currency } from '@/shared/currency';
+import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
 import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { CloseSmIcon } from '@/shared/ui/icons';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Text } from '@/shared/ui/Text';
+import { Toast } from '@/shared/ui/Toast';
 
 const TITLE = '내 정산서';
 const NOT_FOUND_MESSAGE = '정산서를 찾을 수 없어요.';
 const LOAD_FAILED_MESSAGE = '정산서를 불러오지 못했어요.';
+const RECEIVE_DIALOG_DESCRIPTION = [
+  '받은 사람이 Billit을 사용하고 있을 경우,\n받은 사람의 정산서에 표시돼요.',
+  '되돌릴 수 없으니, 실제로 송금받은\n경우에만 눌러주세요.',
+];
 
 type SettlementStatementScreenProps = {
   tripId: string;
@@ -45,8 +64,19 @@ export function SettlementStatementScreen({
   const [selectedCurrency, setSelectedCurrency] = useState<Currency | null>(
     null,
   );
+  const tripQuery = useTripQuery(tripId);
+  const currentMemberId = useCurrentMemberId(tripQuery.data);
+  const receiveMutation = useReceiveTransferMutation(tripId, settlementId);
+  const [pendingTransfer, setPendingTransfer] =
+    useState<SettlementTransfer | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const statement = statementQuery.data;
+  const myTripMemberId = tripQuery.data
+    ? findMyTripMemberId(tripQuery.data.participants, currentMemberId)
+    : null;
   const isSkeletonVisible = useSkeletonVisible(statementQuery.isPending);
+
+  useRefetchOnScreenFocus(statementQuery.refetch);
 
   function handlePressBack() {
     if (router.canGoBack()) router.back();
@@ -59,6 +89,32 @@ export function SettlementStatementScreen({
 
   function handleRetry() {
     void statementQuery.refetch();
+  }
+
+  function handlePressReceive(transfer: SettlementTransfer) {
+    setPendingTransfer(transfer);
+  }
+
+  function handleCloseReceiveDialog() {
+    setPendingTransfer(null);
+  }
+
+  function handleConfirmReceive() {
+    if (!pendingTransfer) return;
+    receiveMutation.mutate(pendingTransfer.transferId, {
+      onSuccess: () => {
+        setPendingTransfer(null);
+      },
+      onError: (error) => {
+        setPendingTransfer(null);
+        setToastMessage(getReceiveTransferErrorMessage(error));
+        if (isReceiptConflictError(error)) void statementQuery.refetch();
+      },
+    });
+  }
+
+  function handleDismissToast() {
+    setToastMessage(null);
   }
 
   function handlePressShare() {}
@@ -93,6 +149,19 @@ export function SettlementStatementScreen({
       selectedCurrency !== null && currencies.includes(selectedCurrency)
         ? selectedCurrency
         : null;
+    const renderReceiveFooter = isMyStatement(statement, myTripMemberId)
+      ? (transfer: SettlementTransfer) => (
+          <ReceivedCheck
+            transfer={transfer}
+            state={getReceiveCheckState({
+              transfer,
+              statement,
+              myTripMemberId,
+            })}
+            onPress={handlePressReceive}
+          />
+        )
+      : undefined;
     const sections = filterStatementSections(
       buildStatementSections(statement),
       isByCurrency ? visibleCurrency : null,
@@ -115,6 +184,7 @@ export function SettlementStatementScreen({
                 section={section}
                 statement={statement}
                 hasHeading={isByCurrency}
+                renderReceiveFooter={renderReceiveFooter}
               />
             ))}
             {statement.hasDeletedRecords ? <StatementDeletedNotice /> : null}
@@ -173,6 +243,20 @@ export function SettlementStatementScreen({
             className="flex-1"
           />
         </View>
+      ) : null}
+      <ConfirmDialog
+        visible={pendingTransfer !== null}
+        title="‘받았어요’로 표시할까요?"
+        description={RECEIVE_DIALOG_DESCRIPTION}
+        cancelLabel="아니오"
+        confirmLabel="네"
+        confirmVariant="primary"
+        onCancel={handleCloseReceiveDialog}
+        onConfirm={handleConfirmReceive}
+        isConfirming={receiveMutation.isPending}
+      />
+      {toastMessage ? (
+        <Toast message={toastMessage} onDismiss={handleDismissToast} />
       ) : null}
     </SafeAreaView>
   );
