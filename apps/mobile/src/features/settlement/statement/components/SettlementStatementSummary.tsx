@@ -23,6 +23,7 @@ export function SettlementStatementSummary({
       <View className="shrink gap-4">
         <Text
           accessibilityRole="header"
+          lineBreakStrategyIOS="hangul-word"
           className="text-title-3 text-strong font-bold"
         >
           {statement.tripName}
