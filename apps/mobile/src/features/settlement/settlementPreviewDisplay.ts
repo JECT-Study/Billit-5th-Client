@@ -1,3 +1,4 @@
+import { formatParticipantNickname } from '@/features/trip/detail/tripDetailDisplay';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 import type { SettlementPreview } from '@/features/settlement/settlementSchema';
 import type { Currency } from '@/shared/currency';
@@ -39,8 +40,8 @@ export function formatSettlementParticipantName(
   isMe: boolean,
 ) {
   if (!participant) return '알 수 없는 참여자';
-  if (participant.participantStatus === 'WITHDRAWN') return '탈퇴한 사용자';
-  return `${participant.tripNickname}${isMe ? ' (나)' : ''}`;
+  const nickname = formatParticipantNickname(participant);
+  return isMe ? `${nickname} (나)` : nickname;
 }
 
 export function getParticipantLabel(

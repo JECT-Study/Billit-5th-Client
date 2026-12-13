@@ -86,7 +86,7 @@ function statement(
       },
       {
         tripMemberId: 'm-4',
-        tripNickname: '떠난이',
+        tripNickname: '탈퇴한 사용자 1',
         participantStatus: 'WITHDRAWN',
       },
     ],
@@ -272,8 +272,10 @@ describe('getStatementParticipantLabel', () => {
     const value = statement();
     expect(getStatementParticipantLabel(value, 'm-1')).toBe('김예은 (나)');
     expect(getStatementParticipantLabel(value, 'm-2')).toBe('박민호');
-    expect(getStatementParticipantLabel(value, 'm-3')).toBe('나뭇잎');
-    expect(getStatementParticipantLabel(value, 'm-4')).toBe('탈퇴한 사용자');
+    expect(getStatementParticipantLabel(value, 'm-3')).toBe(
+      '나뭇잎 (나간 사용자)',
+    );
+    expect(getStatementParticipantLabel(value, 'm-4')).toBe('탈퇴한 사용자 1');
     expect(getStatementParticipantLabel(value, 'm-9')).toBe(
       '알 수 없는 참여자',
     );
