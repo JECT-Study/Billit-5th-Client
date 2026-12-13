@@ -33,13 +33,21 @@ export function formatSettlementAmount(amount: string) {
   return formatSettlementKrw(amount).slice(0, -1);
 }
 
+export function formatSettlementParticipantName(
+  participant:
+    Pick<Participant, 'tripNickname' | 'participantStatus'> | undefined,
+  isMe: boolean,
+) {
+  if (!participant) return '알 수 없는 참여자';
+  if (participant.participantStatus === 'WITHDRAWN') return '탈퇴한 사용자';
+  return `${participant.tripNickname}${isMe ? ' (나)' : ''}`;
+}
+
 export function getParticipantLabel(
   participant: Participant | undefined,
   currentMemberId: string | null,
 ) {
-  if (!participant) return '알 수 없는 참여자';
-  if (participant.participantStatus === 'WITHDRAWN') return '탈퇴한 사용자';
   const isMe =
-    currentMemberId !== null && participant.memberId === currentMemberId;
-  return `${participant.tripNickname}${isMe ? ' (나)' : ''}`;
+    currentMemberId !== null && participant?.memberId === currentMemberId;
+  return formatSettlementParticipantName(participant, isMe);
 }

@@ -254,6 +254,12 @@ function getMockTripDetail(trip: MockTrip) {
   return detail;
 }
 
+/** 정산서 목에서 참여자 닉네임과 상태를 맞춘다. */
+export function findMockTripParticipants(tripId: string) {
+  const trip = findMockTrip(tripId);
+  return trip ? getMockTripDetail(trip).participants : [];
+}
+
 function toTripSummary(trip: MockTrip): TripSummary {
   const { myShareAmountKrw: _, ...rest } = trip;
   return {

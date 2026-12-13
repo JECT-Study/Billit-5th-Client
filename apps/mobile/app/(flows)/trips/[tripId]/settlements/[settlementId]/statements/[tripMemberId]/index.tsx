@@ -1,5 +1,18 @@
-import { SettlementComingSoonScreen } from '@/features/settlement';
+import { useLocalSearchParams } from 'expo-router';
+
+import { SettlementStatementScreen } from '@/features/settlement';
 
 export default function SettlementStatementRoute() {
-  return <SettlementComingSoonScreen title="정산서" />;
+  const { tripId, settlementId, tripMemberId } = useLocalSearchParams<{
+    tripId: string;
+    settlementId: string;
+    tripMemberId: string;
+  }>();
+  return (
+    <SettlementStatementScreen
+      tripId={tripId}
+      settlementId={settlementId}
+      tripMemberId={tripMemberId}
+    />
+  );
 }
