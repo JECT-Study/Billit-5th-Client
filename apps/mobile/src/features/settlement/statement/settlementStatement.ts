@@ -160,5 +160,9 @@ export function formatStatementCurrencyLabel(currency: Currency) {
 }
 
 export function formatStatementDate(createdAt: string) {
-  return `정산일: ${getSettlementLocalDate(createdAt).split('-').join('.')}`;
+  return `정산일: ${formatStatementPaidDate(getSettlementLocalDate(createdAt))}`;
+}
+
+export function formatStatementPaidDate(paidDate: string) {
+  return paidDate.split('-').join('.');
 }

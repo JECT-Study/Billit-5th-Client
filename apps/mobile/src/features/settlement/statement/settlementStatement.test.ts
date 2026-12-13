@@ -8,6 +8,7 @@ import {
   findMyTripMemberId,
   formatStatementAmount,
   formatStatementDate,
+  formatStatementPaidDate,
   getStatementCurrencies,
   getStatementParticipantLabel,
   isMyStatement,
@@ -316,6 +317,10 @@ describe('표시 함수', () => {
   it('원화와 외화 금액을 표시한다', () => {
     expect(formatStatementAmount('KRW', '6789000.00')).toBe('6,789,000원');
     expect(formatStatementAmount('USD', '0.00')).toBe('$0');
+  });
+
+  it('결제일을 점으로 구분해 표시한다', () => {
+    expect(formatStatementPaidDate('2026-10-20')).toBe('2026.10.20');
   });
 
   it('정산일을 기기 시간대 날짜로 표시한다', () => {

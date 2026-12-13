@@ -7,12 +7,8 @@ import type {
 } from '@/features/settlement/settlementSchema';
 import { SettlementStatementTotalCard } from '@/features/settlement/statement/components/SettlementStatementTotalCard';
 import { TransferSummaryCard } from '@/features/settlement/statement/components/TransferSummaryCard';
-import {
-  formatStatementCurrencyLabel,
-  type StatementSection,
-} from '@/features/settlement/statement/settlementStatement';
-import { CurrencyFlag } from '@/shared/ui/CurrencyFlag';
-import { Text } from '@/shared/ui/Text';
+import { StatementCurrencyHeading } from '@/features/settlement/statement/components/StatementCurrencyHeading';
+import type { StatementSection } from '@/features/settlement/statement/settlementStatement';
 
 type StatementCurrencySectionProps = {
   section: StatementSection;
@@ -31,14 +27,7 @@ export function StatementCurrencySection({
     <View className="gap-18">
       <View>
         {hasHeading ? (
-          <View className="flex-row items-center gap-6 px-4 py-8">
-            <View className="h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-white">
-              <CurrencyFlag currency={section.currency} />
-            </View>
-            <Text className="text-body-1 text-strong font-semibold">
-              {`${formatStatementCurrencyLabel(section.currency)} 정산`}
-            </Text>
-          </View>
+          <StatementCurrencyHeading currency={section.currency} />
         ) : null}
         <SettlementStatementTotalCard section={section} />
       </View>
