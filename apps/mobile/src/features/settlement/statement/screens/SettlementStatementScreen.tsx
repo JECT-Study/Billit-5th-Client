@@ -45,7 +45,10 @@ type StatementToast = {
   variant: 'standard' | 'compact';
 };
 const IMAGE_RESULT_TOASTS: Record<
-  Exclude<StatementImageResult, 'shared' | 'permissionDenied'>,
+  Exclude<
+    StatementImageResult,
+    'shared' | 'permissionDenied' | 'permissionBlocked'
+  >,
   StatementToast
 > = {
   saved: { message: '이미지를 저장했어요', variant: 'compact' },
@@ -155,8 +158,9 @@ export function SettlementStatementScreen({
   }
 
   function showImageResult(result: StatementImageResult | null) {
-    if (result === null || result === 'shared') return;
-    if (result === 'permissionDenied') {
+    if (result === null || result === 'shared' || result === 'permissionDenied')
+      return;
+    if (result === 'permissionBlocked') {
       setIsPermissionDialogVisible(true);
       return;
     }

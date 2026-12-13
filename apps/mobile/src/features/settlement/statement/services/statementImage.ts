@@ -2,7 +2,12 @@ import * as MediaLibrary from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
 
 export type StatementImageResult =
-  'saved' | 'shared' | 'permissionDenied' | 'shareUnavailable' | 'failed';
+  | 'saved'
+  | 'shared'
+  | 'permissionDenied'
+  | 'permissionBlocked'
+  | 'shareUnavailable'
+  | 'failed';
 
 type CaptureStatement = () => Promise<string>;
 
@@ -11,7 +16,9 @@ export async function saveStatementImage(
 ): Promise<StatementImageResult> {
   try {
     const permission = await MediaLibrary.requestPermissionsAsync(true);
-    if (!permission.granted) return 'permissionDenied';
+    if (!permission.granted) {
+      return permission.canAskAgain ? 'permissionDenied' : 'permissionBlocked';
+    }
     const uri = await capture();
     await MediaLibrary.Asset.create(uri);
     return 'saved';

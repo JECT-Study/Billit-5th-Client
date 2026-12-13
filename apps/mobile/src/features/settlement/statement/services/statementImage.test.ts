@@ -22,8 +22,8 @@ const isSharingAvailable = jest.mocked(Sharing.isAvailableAsync);
 const share = jest.mocked(Sharing.shareAsync);
 const IMAGE_URI = 'file:///tmp/statement.png';
 
-function permission(granted: boolean) {
-  return { granted } as Awaited<
+function permission(granted: boolean, canAskAgain = true) {
+  return { granted, canAskAgain } as Awaited<
     ReturnType<typeof MediaLibrary.requestPermissionsAsync>
   >;
 }
@@ -40,6 +40,14 @@ describe('saveStatementImage', () => {
     await expect(saveStatementImage(capture)).resolves.toBe('saved');
     expect(requestPermissions).toHaveBeenCalledWith(true);
     expect(createAsset).toHaveBeenCalledWith(IMAGE_URI);
+  });
+
+  it('다시 물어볼 수 없게 거부된 상태면 설정 안내가 필요함을 알린다', async () => {
+    requestPermissions.mockResolvedValue(permission(false, false));
+
+    await expect(saveStatementImage(jest.fn())).resolves.toBe(
+      'permissionBlocked',
+    );
   });
 
   it('권한을 거부하면 캡처하지 않고 권한 거부를 알린다', async () => {
