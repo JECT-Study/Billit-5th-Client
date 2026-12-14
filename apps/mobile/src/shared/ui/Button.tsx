@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { Pressable } from 'react-native';
+import { ActivityIndicator, Pressable } from 'react-native';
 
 import type { IconProps } from '@/shared/ui/icons';
 import { Text } from '@/shared/ui/Text';
@@ -30,6 +30,7 @@ type ButtonProps = {
   variant?: ButtonVariant;
   size?: ButtonSize;
   isDisabled?: boolean;
+  isLoading?: boolean;
   // 글자 오른쪽에 붙는 아이콘. 색은 variant에 맞춰 넣어 준다.
   icon?: ComponentType<IconProps>;
   className?: string;
@@ -141,12 +142,14 @@ export function Button({
   variant = 'primary',
   size = 'large',
   isDisabled = false,
+  isLoading = false,
   icon: Icon,
   className,
 }: ButtonProps) {
-  const variantStyle = isDisabled ? DISABLED_STYLE : VARIANT_STYLES[variant];
+  const isUnavailable = isDisabled || isLoading;
+  const variantStyle = isUnavailable ? DISABLED_STYLE : VARIANT_STYLES[variant];
   const sizeClassNames = getSizeClassNames(variant, size, Icon !== undefined);
-  const labelColorClassName = isDisabled
+  const labelColorClassName = isUnavailable
     ? DISABLED_STYLE.labelClassName
     : getLabelClassName(variant, size);
 
@@ -158,8 +161,8 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: isDisabled }}
-      disabled={isDisabled}
+      accessibilityState={{ disabled: isUnavailable, busy: isLoading }}
+      disabled={isUnavailable}
       onPress={handlePress}
       className={`flex-row items-center justify-center ${sizeClassNames.container} ${variantStyle.containerClassName} ${className ?? ''}`}
       style={
@@ -168,12 +171,17 @@ export function Button({
           : undefined
       }
     >
+      {isLoading ? (
+        <ActivityIndicator size="small" color={DISABLED_STYLE.iconColor} />
+      ) : null}
       <Text
         className={`${sizeClassNames.label} ${labelColorClassName} ${variantStyle.fontClassName ?? 'font-semibold'}`}
       >
         {label}
       </Text>
-      {Icon ? <Icon size={24} color={variantStyle.iconColor} /> : null}
+      {Icon && !isLoading ? (
+        <Icon size={24} color={variantStyle.iconColor} />
+      ) : null}
     </Pressable>
   );
 }

@@ -13,7 +13,7 @@ export function useCreateTripMutation() {
     retry: false,
     onSuccess: (_trip, { request }) => {
       trackEvent('create_trip', { participant_count: request.memberCapacity });
-      return queryClient.invalidateQueries({ queryKey: tripKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: tripKeys.lists() });
     },
   });
 }

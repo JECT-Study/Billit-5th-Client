@@ -15,6 +15,7 @@ type TripMemberCapacityFieldProps = {
   isDisabled?: boolean;
   // 화면 아래쪽에 있으면 메뉴가 잘리지 않게 위로 연다.
   menuPlacement?: 'below' | 'above';
+  showLabel?: boolean;
 };
 
 const MEMBER_COUNT_OPTIONS = Array.from({ length: 10 }, (_, index) => ({
@@ -23,6 +24,7 @@ const MEMBER_COUNT_OPTIONS = Array.from({ length: 10 }, (_, index) => ({
 }));
 
 const BELOW_MIN_VALUE_MESSAGE = '현재 참여 인원보다 적게 줄일 수 없어요';
+const MEMBER_MENU_MAX_HEIGHT = 360;
 
 export function TripMemberCapacityField({
   value,
@@ -31,6 +33,7 @@ export function TripMemberCapacityField({
   minValue = 1,
   isDisabled = false,
   menuPlacement = 'below',
+  showLabel = true,
 }: TripMemberCapacityFieldProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // 고른 값은 그대로 보여주고, 최솟값보다 작으면 문구로 알린다.
@@ -48,7 +51,9 @@ export function TripMemberCapacityField({
 
   return (
     <View className="z-10 gap-10">
-      <Text className="text-secondary text-label-1 font-medium">{label}</Text>
+      {showLabel ? (
+        <Text className="text-secondary text-label-1 font-medium">{label}</Text>
+      ) : null}
       <DropdownField
         label={value ? `${value}명` : '인원 선택'}
         accessibilityLabel="동행자 수 선택"
@@ -65,12 +70,13 @@ export function TripMemberCapacityField({
       ) : null}
       {isMenuOpen && !isDisabled ? (
         <View
-          className={`absolute right-0 w-[149px] ${menuPlacement === 'above' ? 'bottom-[56px]' : 'top-[64px]'}`}
+          className={`absolute right-0 w-[149px] ${menuPlacement === 'above' ? 'bottom-[56px]' : showLabel ? 'top-[64px]' : 'top-[44px]'}`}
         >
           <DropdownMenu
             options={MEMBER_COUNT_OPTIONS}
             selectedValue={value ? String(value) : undefined}
             onSelect={handleSelect}
+            maxHeight={MEMBER_MENU_MAX_HEIGHT}
           />
         </View>
       ) : null}

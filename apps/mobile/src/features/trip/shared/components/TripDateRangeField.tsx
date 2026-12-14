@@ -14,6 +14,7 @@ type TripDateRangeFieldProps = {
   startDate: string;
   endDate: string;
   onSelectDate: (target: DateTarget, date: string) => void;
+  showLabel?: boolean;
 };
 
 function getTodayDateString() {
@@ -28,6 +29,7 @@ export function TripDateRangeField({
   startDate,
   endDate,
   onSelectDate,
+  showLabel = true,
 }: TripDateRangeFieldProps) {
   const dateRangeRef = useRef<View>(null);
   const [pickerTarget, setPickerTarget] = useState<DateTarget | null>(null);
@@ -69,7 +71,11 @@ export function TripDateRangeField({
 
   return (
     <View className="gap-10">
-      <Text className="text-secondary text-label-1 font-medium">여행 기간</Text>
+      {showLabel ? (
+        <Text className="text-secondary text-label-1 font-medium">
+          여행 기간
+        </Text>
+      ) : null}
       <View ref={dateRangeRef} collapsable={false}>
         <DropdownDateRange
           startDate={startDate}

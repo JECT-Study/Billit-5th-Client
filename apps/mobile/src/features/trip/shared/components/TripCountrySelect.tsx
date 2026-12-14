@@ -15,6 +15,7 @@ type TripCountrySelectProps = {
   onChangeCustomCountryName: (value: string) => void;
   // 「기타」를 새로 골랐을 때만 바로 입력하게 한다. 이미 저장된 기타 국가를 열 때는 끈다.
   isCustomInputAutoFocused?: boolean;
+  showLabel?: boolean;
 };
 
 const CUSTOM_COUNTRY_MAX_LENGTH = 10;
@@ -25,6 +26,7 @@ export function TripCountrySelect({
   onSelectCountry,
   onChangeCustomCountryName,
   isCustomInputAutoFocused = true,
+  showLabel = true,
 }: TripCountrySelectProps) {
   const [isCustomFocused, setIsCustomFocused] = useState(false);
 
@@ -42,9 +44,11 @@ export function TripCountrySelect({
 
   return (
     <View className="gap-10">
-      <Text className="text-secondary text-label-1 font-medium">
-        어디로 떠나시나요?
-      </Text>
+      {showLabel ? (
+        <Text className="text-secondary text-label-1 font-medium">
+          어디로 떠나시나요?
+        </Text>
+      ) : null}
       <View className="flex-row flex-wrap gap-10">
         {TRIP_COUNTRIES.map((country) => {
           const isSelected = country.code === countryCode;

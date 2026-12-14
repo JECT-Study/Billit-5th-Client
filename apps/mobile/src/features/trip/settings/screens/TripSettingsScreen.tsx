@@ -47,6 +47,7 @@ import { isTripUpdateDraftValid } from '@/features/trip/settings/tripUpdateSchem
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
+import { Text } from '@/shared/ui/Text';
 import { TextField } from '@/shared/ui/TextField';
 import { Toast } from '@/shared/ui/Toast';
 import { COLORS } from '@/theme/theme.generated';
@@ -246,7 +247,7 @@ function TripSettingsForm({ trip }: TripSettingsFormProps) {
 
         <ScrollView
           className="flex-1"
-          contentContainerClassName="gap-24 px-24 pb-24 pt-24"
+          contentContainerClassName="gap-32 px-24 pb-32 pt-24"
           keyboardShouldPersistTaps="handled"
         >
           <TextField
@@ -265,17 +266,23 @@ function TripSettingsForm({ trip }: TripSettingsFormProps) {
             onChangeCustomCountryName={handleChangeCustomCountryName}
             isCustomInputAutoFocused={trip.countryCode !== 'ETC'}
           />
-          <TripCurrencyField
-            value={draft.baseCurrency}
-            onChange={handleChangeCurrency}
-          />
+          <View className="gap-10">
+            <Text className="text-secondary text-label-1 font-medium">
+              기본 통화
+            </Text>
+            <TripCurrencyField
+              value={draft.baseCurrency}
+              onChange={handleChangeCurrency}
+              variant="compact"
+            />
+          </View>
           <TripDateRangeField
             startDate={draft.startDate}
             endDate={draft.endDate}
             onSelectDate={handleSelectDate}
           />
           <TripMemberCapacityField
-            label="여행 총인원 (생성자 포함)"
+            label="본인 포함 참여자"
             value={
               canChangeCapacity ? draft.memberCapacity : trip.memberCapacity
             }
