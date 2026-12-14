@@ -157,6 +157,9 @@ export function ExpenseCreateScreen({
   const [name, handleChangeName] = useState('');
   const [toastSequence, setToastSequence] = useState(0);
   const [toastMessage, setToastMessage] = useState('');
+  const [toastVariant, setToastVariant] = useState<'standard' | 'compact'>(
+    'standard',
+  );
   const [amount, handleChangeAmount] = useState('');
   const [discount, handleChangeDiscount] = useState('');
   const [payment, setPayment] = useState('현금');
@@ -280,11 +283,9 @@ export function ExpenseCreateScreen({
         participantIds: effectiveParticipants,
       })
     ) {
-      setToastMessage('필수 입력란을 채워주세요!');
-      setToastSequence((current) => current + 1);
+      showToast('필수 입력란을 채워주세요!');
     } else if (splitType === 'BY_ITEM' && itemResult && !itemResult.valid) {
-      setToastMessage('품목 정보와 금액을 확인해주세요.');
-      setToastSequence((current) => current + 1);
+      showToast('품목 정보와 금액을 확인해주세요.');
     }
     if (
       !isValid ||
@@ -323,8 +324,12 @@ export function ExpenseCreateScreen({
     });
   }
 
-  function showToast(message: string) {
+  function showToast(
+    message: string,
+    variant: 'standard' | 'compact' = 'standard',
+  ) {
     setToastMessage(message);
+    setToastVariant(variant);
     setToastSequence((current) => current + 1);
   }
 
@@ -337,7 +342,7 @@ export function ExpenseCreateScreen({
     handleChangeAmount(values.amount ?? '');
     handleChangeDiscount(values.discount ?? '');
     handleReplaceItems(toReceiptItems(items, randomUUID));
-    showToast('영수증 내용을 불러왔어요. 확인 후 수정해주세요.');
+    showToast('영수증 내용을 불러왔어요. 확인 후 수정해주세요.', 'compact');
   }
 
   useEffect(() => {
@@ -387,8 +392,7 @@ export function ExpenseCreateScreen({
     setToastSequence(0);
   }
   function handleReviewRejected(message: string) {
-    setToastMessage(message);
-    setToastSequence((current) => current + 1);
+    showToast(message);
     router.back();
   }
   function handleDone() {
@@ -660,6 +664,7 @@ export function ExpenseCreateScreen({
         <Toast
           key={toastSequence}
           message={toastMessage}
+          variant={toastVariant}
           onDismiss={handleDismissToast}
         />
       ) : null}
