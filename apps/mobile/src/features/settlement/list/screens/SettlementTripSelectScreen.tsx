@@ -4,7 +4,6 @@ import { FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { usePrefetchTrip } from '@/features/trip/hooks/usePrefetchTrip';
-import { TripHomeHeader } from '@/features/trip/list/components/TripHomeHeader';
 import { TripListItem } from '@/features/trip/list/components/TripListItem';
 import { TripListItemSkeleton } from '@/features/trip/list/components/TripListItemSkeleton';
 import { useTripListQuery } from '@/features/trip/list/hooks/useTripListQuery';
@@ -13,6 +12,7 @@ import type { TripListItem as TripListItemData } from '@/features/trip/list/trip
 import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
 import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
+import { LogoHeader } from '@/shared/ui/LogoHeader';
 import { Text } from '@/shared/ui/Text';
 
 const SKELETON_KEYS = ['first', 'second', 'third'] as const;
@@ -113,7 +113,7 @@ export function SettlementTripSelectScreen() {
       edges={['top', 'left', 'right']}
       className="bg-surface-default flex-1"
     >
-      <TripHomeHeader onPressNotification={handlePressNotification} />
+      <LogoHeader onPressNotification={handlePressNotification} />
       <FlatList
         data={isSkeletonVisible ? [] : trips}
         keyExtractor={(trip) => trip.tripId}

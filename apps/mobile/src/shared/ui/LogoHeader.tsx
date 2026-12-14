@@ -4,17 +4,16 @@ import { BellIcon } from '@/shared/ui/icons';
 import { Text } from '@/shared/ui/Text';
 import { COLORS } from '@/theme/theme.generated';
 
-type TripHomeHeaderProps = {
+type LogoHeaderProps = {
   onPressNotification: () => void;
 };
 
-export function TripHomeHeader({ onPressNotification }: TripHomeHeaderProps) {
+export function LogoHeader({ onPressNotification }: LogoHeaderProps) {
   function handlePressNotification() {
     onPressNotification();
   }
 
   return (
-    // Figma: Navigation / Header, Type=logo (2260:17396)
     // 종 아이콘(22)이 오른쪽 24에 오도록 누르는 영역 44 + 오른쪽 여백 13
     <View className="h-48 flex-row items-center justify-between pl-24 pr-[13px]">
       {/* 헤더용 로고 에셋이 아직 없어 텍스트로 표시 */}

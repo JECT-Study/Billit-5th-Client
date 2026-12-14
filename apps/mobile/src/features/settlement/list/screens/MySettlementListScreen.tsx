@@ -13,7 +13,7 @@ import { useMySettlementStatementsQuery } from '@/features/settlement/hooks/useM
 import { MySettlementList } from '@/features/settlement/list/components/MySettlementList';
 import type { SettlementStatus } from '@/features/settlement/settlementSchema';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
-import { TripHomeHeader } from '@/features/trip/list/components/TripHomeHeader';
+import { LogoHeader } from '@/shared/ui/LogoHeader';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Text } from '@/shared/ui/Text';
 
@@ -62,7 +62,7 @@ export function MySettlementListScreen({
       edges={['top', 'left', 'right']}
       className="bg-surface-default flex-1"
     >
-      <TripHomeHeader onPressNotification={handlePressNotification} />
+      <LogoHeader onPressNotification={handlePressNotification} />
       <ScrollView
         className="flex-1"
         contentContainerClassName="grow px-24 pb-24 pt-30"

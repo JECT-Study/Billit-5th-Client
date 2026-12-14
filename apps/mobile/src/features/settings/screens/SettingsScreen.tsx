@@ -18,7 +18,7 @@ import {
   RoundHeartBrokenIcon,
   WonIcon,
 } from '@/shared/ui/icons';
-import { ScreenHeader } from '@/shared/ui/ScreenHeader';
+import { LogoHeader } from '@/shared/ui/LogoHeader';
 import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 
@@ -30,6 +30,10 @@ export function SettingsScreen() {
   const [isLogoutDialogVisible, setIsLogoutDialogVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const appVersion = formatAppVersion(Constants.expoConfig?.version);
+
+  function handlePressNotification() {
+    // TODO: 알림 화면이 생기면 이동
+  }
 
   function handlePressTripList() {
     router.push('/my/trips');
@@ -72,7 +76,7 @@ export function SettingsScreen() {
       edges={['top', 'left', 'right']}
       className="bg-surface-default flex-1"
     >
-      <ScreenHeader title="마이" />
+      <LogoHeader onPressNotification={handlePressNotification} />
       <ScrollView contentContainerClassName="pb-40 pt-20">
         <SettingsProfileCard profile={profileQuery.data} />
         <View className="bg-gray-2 mt-16 h-6" />
