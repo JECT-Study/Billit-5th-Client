@@ -10,6 +10,7 @@ export default function FlowLayout() {
       <Stack.Screen name="trips/[tripId]/settlements/new" />
       <Stack.Screen name="trips/[tripId]/settlements/[settlementId]/index" />
       <Stack.Screen name="trips/[tripId]/settlements/[settlementId]/statements/[tripMemberId]/index" />
+      <Stack.Screen name="trips/[tripId]/settlements/[settlementId]/statements/[tripMemberId]/expenses" />
       <Stack.Screen name="trips/[tripId]/expenses/[expenseId]/index" />
       <Stack.Screen name="trips/[tripId]/expenses/[expenseId]/edit" />
     </Stack>

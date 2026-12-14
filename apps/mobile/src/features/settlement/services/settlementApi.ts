@@ -129,7 +129,6 @@ type MySettlementStatementsParams = {
   size?: number;
 };
 
-// TODO: 서버에 tripId 필터가 추가되면 실제 응답으로 확인한다. 지금 서버는 tripId를 무시하고 모든 여행을 돌려준다.
 export async function getMySettlementStatements({
   tripId,
   status,

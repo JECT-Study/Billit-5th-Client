@@ -277,7 +277,7 @@ export function SettlementPreparationFlowProvider({
     confirmedRef.current(detail);
     router.replace({
       pathname: '/trips/[tripId]/settlements/new/complete',
-      params: { tripId: trip.tripId },
+      params: { tripId: trip.tripId, settlementId: detail.settlementId },
     });
   }
   async function reconcileConfirmation() {

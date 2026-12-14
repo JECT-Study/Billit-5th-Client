@@ -1,5 +1,7 @@
 import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios';
 
+import { getAccessToken } from '@/features/auth/services/authStorage';
+import { getMemberIdFromAccessToken } from '@/features/expense/creation/currentMember';
 import type {
   TripListFilter,
   TripListItem,
@@ -254,6 +256,12 @@ function getMockTripDetail(trip: MockTrip) {
   return detail;
 }
 
+/** 정산서 목에서 참여자 닉네임과 상태를 맞춘다. */
+export function findMockTripParticipants(tripId: string) {
+  const trip = findMockTrip(tripId);
+  return trip ? getMockTripDetail(trip).participants : [];
+}
+
 function toTripSummary(trip: MockTrip): TripSummary {
   const { myShareAmountKrw: _, ...rest } = trip;
   return {
@@ -263,11 +271,28 @@ function toTripSummary(trip: MockTrip): TripSummary {
   };
 }
 
-function toTripDetail(trip: MockTrip): TripDetail {
+// 로그인은 실제 서버 토큰을 쓰므로, 첫 참여자를 로그인한 회원으로 내려줘야 화면이 "나"를 찾을 수 있다.
+function toTripDetail(
+  trip: MockTrip,
+  currentMemberId: string | null = null,
+): TripDetail {
+  const myTripMemberId = `${trip.tripId}-member-1`;
   return {
     ...toTripSummary(trip),
-    participants: getMockTripDetail(trip).participants,
+    participants: getMockTripDetail(trip).participants.map((participant) =>
+      currentMemberId !== null && participant.tripMemberId === myTripMemberId
+        ? { ...participant, memberId: currentMemberId }
+        : participant,
+    ),
   };
+}
+
+async function getCurrentMockMemberId() {
+  try {
+    return getMemberIdFromAccessToken(await getAccessToken());
+  } catch {
+    return null;
+  }
 }
 
 const createdTripsByIdempotencyKey = new Map<string, TripSummary>();
@@ -438,7 +463,7 @@ function handleDeleteTrip(config: InternalAxiosRequestConfig, trip: MockTrip) {
   return toResponse(config, undefined, 204);
 }
 
-function handleTripDetailRequest(
+async function handleTripDetailRequest(
   config: InternalAxiosRequestConfig,
   tripId: string,
 ) {
@@ -453,7 +478,11 @@ function handleTripDetailRequest(
       '여행을 찾을 수 없습니다.',
     );
   }
-  if (method === 'get') return toResponse(config, { data: toTripDetail(trip) });
+  if (method === 'get') {
+    return toResponse(config, {
+      data: toTripDetail(trip, await getCurrentMockMemberId()),
+    });
+  }
 
   if (trip.myRole !== 'ADMIN') {
     throw toApiError(

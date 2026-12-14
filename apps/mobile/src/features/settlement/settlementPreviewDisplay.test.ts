@@ -74,13 +74,20 @@ describe('getParticipantLabel', () => {
     expect(getParticipantLabel(participant, null)).toBe('김예은');
   });
 
-  it('탈퇴했거나 없는 참여자는 대체 문구를 쓴다', () => {
+  it('탈퇴·나간 참여자는 여행방 표시 규칙을 따르고 없는 참여자는 대체 문구를 쓴다', () => {
     expect(
       getParticipantLabel(
-        { ...participant, participantStatus: 'WITHDRAWN' },
-        '10',
+        {
+          ...participant,
+          tripNickname: '탈퇴한 사용자 1',
+          participantStatus: 'WITHDRAWN',
+        },
+        '11',
       ),
-    ).toBe('탈퇴한 사용자');
+    ).toBe('탈퇴한 사용자 1');
+    expect(
+      getParticipantLabel({ ...participant, participantStatus: 'LEFT' }, '11'),
+    ).toBe('김예은 (나간 사용자)');
     expect(getParticipantLabel(undefined, '10')).toBe('알 수 없는 참여자');
   });
 });

@@ -9,8 +9,13 @@ import type {
   SettlementTransfer,
   StatementSummary,
 } from '@/features/settlement/settlementSchema';
+import {
+  decimalString,
+  parseDecimal,
+} from '@/features/expense/shared/expenseCalculation';
+import { getSettlementLocalDate } from '@/features/settlement/settlementDisplay';
 import { apiClient } from '@/lib/api';
-import { findMockTrip } from '@/mocks/tripApiMock';
+import { findMockTrip, findMockTripParticipants } from '@/mocks/tripApiMock';
 import { toApiError, toResponse } from '@/mocks/mockHttp';
 
 type MockSettlement = Omit<SettlementDetail, 'transfers'> & {
@@ -18,7 +23,7 @@ type MockSettlement = Omit<SettlementDetail, 'transfers'> & {
   mySendTotals: CurrencyAmount[] | null;
 };
 
-// 여행 목(tripApiMock)의 참여자 ID와 맞춘다. 1: 관리자, 3: 게스트, 99: 여행에서 삭제된 참여자
+// 여행 목(tripApiMock)의 참여자 ID와 맞춘다. 1: 관리자, 3: 게스트, 5: 탈퇴 회원
 const member = (tripId: string, index: number) => `${tripId}-member-${index}`;
 
 function hoursAgo(hours: number) {
@@ -61,13 +66,13 @@ function createOngoingTripSettlements(): MockSettlement[] {
       tripMemberIds: [m(2), m(1), m(3), m(6)],
       transfers: [
         transfer('t-krw-1', m(1), m(2), 'KRW', '120000.00'),
-        transfer('t-krw-2', m(3), m(2), 'KRW', '80000.50'),
+        transfer('t-krw-2', m(3), m(2), 'KRW', '80000.00'),
         transfer('t-krw-3', m(6), m(2), 'KRW', '45000.00'),
       ],
       mySendTotals: [{ currency: 'KRW', amount: '120000.00' }],
     },
     {
-      // 통화별 정산(통화 3개), 같은 날짜 두 번째
+      // 통화별 정산(통화 3개), 같은 날짜 두 번째. 탈퇴한 참여자(5)가 나에게 보낼 송금이 있다.
       settlementId: 'settlement-by-currency',
       tripId,
       status: 'IN_PROGRESS',
@@ -75,20 +80,20 @@ function createOngoingTripSettlements(): MockSettlement[] {
       expenseCount: 7,
       createdAt: hoursAgo(2),
       totals: [
-        { currency: 'EUR', amount: '120.50' },
-        { currency: 'JPY', amount: '1000.00' },
         { currency: 'USD', amount: '88.00' },
+        { currency: 'JPY', amount: '1000.00' },
+        { currency: 'KRW', amount: '120000.00' },
       ],
       hasDeletedRecords: false,
       tripMemberIds: [m(1), m(2), m(5)],
       transfers: [
-        transfer('t-cur-1', m(1), m(2), 'EUR', '40.17'),
+        transfer('t-cur-1', m(5), m(1), 'USD', '44.00'),
         transfer('t-cur-2', m(1), m(2), 'JPY', '500.00'),
-        transfer('t-cur-3', m(5), m(1), 'USD', '44.00'),
+        transfer('t-cur-3', m(1), m(2), 'KRW', '40000.00'),
       ],
       mySendTotals: [
-        { currency: 'EUR', amount: '40.17' },
         { currency: 'JPY', amount: '500.00' },
+        { currency: 'KRW', amount: '40000.00' },
       ],
     },
     {
@@ -109,7 +114,7 @@ function createOngoingTripSettlements(): MockSettlement[] {
       mySendTotals: [],
     },
     {
-      // 일부 기록이 삭제된 정산. 여행에서 삭제된 참여자도 포함한다.
+      // 일부 기록이 삭제된 정산. 서버처럼 탈퇴 회원의 송금 관계는 지워져 있다.
       settlementId: 'settlement-deleted-records',
       tripId,
       status: 'COMPLETED',
@@ -118,9 +123,8 @@ function createOngoingTripSettlements(): MockSettlement[] {
       createdAt: hoursAgo(30),
       totals: [{ currency: 'KRW', amount: '150000.00' }],
       hasDeletedRecords: true,
-      tripMemberIds: [m(1), m(99), m(2)],
+      tripMemberIds: [m(1), m(5), m(2)],
       transfers: [
-        transfer('t-del-1', m(99), m(1), 'KRW', '50000.00', hoursAgo(20)),
         transfer('t-del-2', m(2), m(1), 'KRW', '50000.00', hoursAgo(10)),
       ],
       mySendTotals: null,
@@ -195,22 +199,155 @@ function toDetail(settlement: MockSettlement): SettlementDetail {
   return detail;
 }
 
+const MOCK_USD_RATE = 1400n;
+
+function toCents(amount: string) {
+  return parseDecimal(amount) ?? 0n;
+}
+
+// 원화는 원 단위로 내려온다고 가정하고, 나눗셈으로 생긴 소수점을 버린다.
+function toWholeWon(cents: bigint) {
+  return cents - (cents % 100n);
+}
+
+function toSignedAmount(cents: bigint) {
+  return cents < 0n ? `-${decimalString(-cents)}` : decimalString(cents);
+}
+
+function sumTransfers(
+  transfers: SettlementTransfer[],
+  predicate: (item: SettlementTransfer) => boolean,
+) {
+  return transfers
+    .filter(predicate)
+    .reduce((sum, item) => sum + toCents(item.amount), 0n);
+}
+
+// 잔액은 송금에서 거꾸로 계산하고, 부담액은 인원수로 나눠 목 화면에 그럴듯한 값을 채운다.
+function toMockBalances(
+  settlement: MockSettlement,
+): SettlementStatement['balances'] {
+  const memberCount = BigInt(settlement.tripMemberIds.length);
+  return settlement.totals.flatMap(({ currency, amount }) =>
+    settlement.tripMemberIds.map((tripMemberId) => {
+      const transfers = settlement.transfers.filter(
+        (item) => item.currency === currency,
+      );
+      const balance =
+        sumTransfers(
+          transfers,
+          (item) => item.receiverTripMemberId === tripMemberId,
+        ) -
+        sumTransfers(
+          transfers,
+          (item) => item.senderTripMemberId === tripMemberId,
+        );
+      const share =
+        currency === 'KRW'
+          ? toWholeWon(toCents(amount) / memberCount)
+          : toCents(amount) / memberCount;
+      const paid = share + balance;
+      return {
+        tripMemberId,
+        currency,
+        paidAmount: decimalString(paid > 0n ? paid : 0n),
+        shareAmount: decimalString(share),
+        balance: toSignedAmount(balance),
+      };
+    }),
+  );
+}
+
+// 원화 통합 정산은 달러 지출을 섞어 환율과 외화 금액이 보이게 하고, 마지막 지출은 정산서 주인이 부담하지 않은 지출로 둔다.
+function toMockExpenses(
+  settlement: MockSettlement,
+): SettlementStatement['expenses'] {
+  const isUnified = settlement.settlementMethod === 'KRW_UNIFIED';
+  const memberCount = BigInt(settlement.tripMemberIds.length);
+  const names = ['숙소 예약', '저녁 식사', '택시', '박물관 입장권', '카페'];
+  return Array.from({ length: settlement.expenseCount }, (_, index) => {
+    const total = settlement.totals[index % settlement.totals.length];
+    const currency = total?.currency ?? 'KRW';
+    const currencyIndex = index % settlement.totals.length;
+    const sameCurrencyCount = BigInt(
+      Math.ceil(
+        (settlement.expenseCount - currencyIndex) / settlement.totals.length,
+      ),
+    );
+    const isKrwValue = isUnified || currency === 'KRW';
+    const roundKrw = (cents: bigint) =>
+      isKrwValue ? toWholeWon(cents) : cents;
+    const amountCents = roundKrw(
+      toCents(total?.amount ?? '0.00') / sameCurrencyCount,
+    );
+    const isUsdInUnified = isUnified && index % 2 === 1;
+    const isNotShared =
+      settlement.expenseCount > 1 && index === settlement.expenseCount - 1;
+    const shareCents = isNotShared ? 0n : roundKrw(amountCents / memberCount);
+    const rate = currency === 'KRW' ? 1n : MOCK_USD_RATE;
+    return {
+      expenseId: `${settlement.settlementId}-expense-${index + 1}`,
+      name: names[index % names.length] ?? '지출',
+      paidDate: getSettlementLocalDate(settlement.createdAt),
+      paymentMethod:
+        (['CARD', 'CASH', 'TRAVEL_CARD'] as const)[index % 3] ?? 'CARD',
+      currency: isUsdInUnified ? 'USD' : currency,
+      exchangeRate: isUsdInUnified
+        ? decimalString(MOCK_USD_RATE * 100n)
+        : decimalString(rate * 100n),
+      amount: isUsdInUnified
+        ? decimalString(amountCents / MOCK_USD_RATE)
+        : decimalString(amountCents),
+      shareAmount: isUsdInUnified
+        ? decimalString(shareCents / MOCK_USD_RATE)
+        : decimalString(shareCents),
+      amountKrw: decimalString(isUnified ? amountCents : amountCents * rate),
+      shareAmountKrw: decimalString(isUnified ? shareCents : shareCents * rate),
+      payerTripMemberId: settlement.tripMemberIds[0] ?? '',
+    };
+  });
+}
+
+function toStatementParticipants(
+  settlement: MockSettlement,
+): SettlementStatement['participants'] {
+  const participants = findMockTripParticipants(settlement.tripId);
+  return settlement.tripMemberIds.map((tripMemberId) => {
+    const participant = participants.find(
+      (item) => item.tripMemberId === tripMemberId,
+    );
+    // 여행에서 지워진 참여자는 서버가 탈퇴 참여자로 내려준다고 보고 맞춘다.
+    return participant
+      ? {
+          tripMemberId,
+          tripNickname: participant.tripNickname,
+          participantStatus: participant.participantStatus,
+        }
+      : {
+          tripMemberId,
+          tripNickname: '탈퇴한 사용자',
+          participantStatus: 'WITHDRAWN',
+        };
+  });
+}
+
 function toStatement(
   settlement: MockSettlement,
   tripMemberId: string,
 ): SettlementStatement {
-  const { mySendTotals: _, tripMemberIds, ...rest } = settlement;
+  const { mySendTotals: _, tripMemberIds: _ids, ...rest } = settlement;
   return {
     ...rest,
-    tripName: '샌프란시스코 10박 12일 여행',
+    tripName: findMockTrip(settlement.tripId)?.name ?? '',
     tripMemberId,
-    participants: tripMemberIds.map((id, index) => ({
-      tripMemberId: id,
-      tripNickname: `참여자 ${index + 1}`,
-      participantStatus: 'MEMBER',
-    })),
-    balances: [],
-    expenses: [],
+    participants: toStatementParticipants(settlement),
+    balances: toMockBalances(settlement),
+    transfers: settlement.transfers.filter(
+      (item) =>
+        item.senderTripMemberId === tripMemberId ||
+        item.receiverTripMemberId === tripMemberId,
+    ),
+    expenses: toMockExpenses(settlement),
   };
 }
 
