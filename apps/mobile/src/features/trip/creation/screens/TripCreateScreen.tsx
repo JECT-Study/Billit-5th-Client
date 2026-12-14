@@ -43,15 +43,13 @@ import { Text } from '@/shared/ui/Text';
 import { TextField } from '@/shared/ui/TextField';
 import { Toast } from '@/shared/ui/Toast';
 
-// 여행명 → 국가 → 통화 → 기간 → 동행자는 단계가 늘수록 새 입력 항목이 위에 쌓이고,
-// 마지막 닉네임 단계는 닉네임만 보여준다
-const LAST_STEP = 5;
+const LAST_STEP = 6;
 const NICKNAME_STEP = 5;
 const REQUIRED_INPUT_MESSAGE = '필수 입력란을 채워주세요!';
 
 export function TripCreateScreen() {
   const [draft, setDraft] = useState<TripCreationDraft>(INITIAL_TRIP_DRAFT);
-  const [step, setStep] = useState<TripCreationStep>(0);
+  const [step, setStep] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isRequiredErrorShown, setIsRequiredErrorShown] = useState(false);
   const createTripMutation = useCreateTripMutation();
@@ -67,7 +65,7 @@ export function TripCreateScreen() {
   const isLastStep = step === LAST_STEP;
   const isStepValid = isLastStep
     ? tripCreationSchema.safeParse(draft).success
-    : validateTripCreationStep(draft, step) === null;
+    : validateTripCreationStep(draft, step as TripCreationStep) === null;
 
   function updateDraft(patch: Partial<TripCreationDraft>) {
     setDraft((current) => ({ ...current, ...patch }));
@@ -80,7 +78,8 @@ export function TripCreateScreen() {
       return;
     }
     setIsRequiredErrorShown(false);
-    setStep((current) => (current - 1) as TripCreationStep);
+    Keyboard.dismiss();
+    setStep((current) => current - 1);
   }, [step, createTripMutation.isPending]);
 
   useFocusEffect(
@@ -101,7 +100,7 @@ export function TripCreateScreen() {
     if (isSubmittingRef.current) return;
     if (!isStepValid) {
       // 비어 있으면 공통 토스트로 알리고, 형식이 틀린 경우는 입력창 아래 문구가 이미 보인다
-      if (isTripStepInputEmpty(draft, step)) {
+      if (isLastStep || isTripStepInputEmpty(draft, step as TripCreationStep)) {
         setIsRequiredErrorShown(true);
         setToastMessage(REQUIRED_INPUT_MESSAGE);
       }
@@ -119,6 +118,7 @@ export function TripCreateScreen() {
       );
       attemptRef.current = attempt;
       isSubmittingRef.current = true;
+      Keyboard.dismiss();
 
       try {
         const trip = await createTripMutation.mutateAsync({
@@ -141,9 +141,9 @@ export function TripCreateScreen() {
       }
       return;
     }
-    if (step === 0) Keyboard.dismiss();
+    Keyboard.dismiss();
     setIsRequiredErrorShown(false);
-    setStep((current) => (current + 1) as TripCreationStep);
+    setStep((current) => current + 1);
   }
 
   function handleDismissToast() {
@@ -161,6 +161,7 @@ export function TripCreateScreen() {
   }
 
   function handleSelectCountry(code: TripCountryCode) {
+    if (code === draft.countryCode) return;
     const country = TRIP_COUNTRIES.find((item) => item.code === code);
     updateDraft({
       countryCode: code,
@@ -208,29 +209,40 @@ export function TripCreateScreen() {
         />
         <View className="px-24">
           <StepIndicator
-            stepCount={LAST_STEP + 1}
-            currentStepIndex={step}
+            stepCount={6}
+            currentStepIndex={Math.min(step, NICKNAME_STEP)}
             className="mt-12"
           />
         </View>
 
         <ScrollView
           className="flex-1"
-          contentContainerClassName="gap-24 px-24 pb-24 pt-24"
+          contentContainerClassName="gap-32 px-24 pb-32 pt-24"
           keyboardShouldPersistTaps="handled"
+          pointerEvents={createTripMutation.isPending ? 'none' : 'auto'}
+          accessibilityElementsHidden={createTripMutation.isPending}
+          importantForAccessibility={
+            createTripMutation.isPending ? 'no-hide-descendants' : 'auto'
+          }
         >
           {step === NICKNAME_STEP ? (
-            <TextField
-              label="닉네임"
-              value={draft.nickname}
-              placeholder="닉네임을 입력해주세요"
-              maxLength={10}
-              onChangeText={handleChangeNickname}
-              hint="한글, 영문, 숫자 1~10자"
-              errorMessage={nicknameErrorMessage}
-              hasError={isRequiredErrorShown}
-              autoFocus
-            />
+            <>
+              <Text className="text-heading-1 font-semibold text-black">
+                닉네임을 입력해주세요.
+              </Text>
+              <TextField
+                label="닉네임"
+                showLabel={false}
+                value={draft.nickname}
+                placeholder="닉네임을 입력해주세요"
+                maxLength={10}
+                onChangeText={handleChangeNickname}
+                hint="한글, 영문, 숫자 1~10자"
+                errorMessage={nicknameErrorMessage}
+                hasError={isRequiredErrorShown}
+                autoFocus
+              />
+            </>
           ) : null}
 
           {step === 0 ? (
@@ -239,40 +251,65 @@ export function TripCreateScreen() {
             </Text>
           ) : null}
 
-          {step >= 4 && step < NICKNAME_STEP ? (
-            <TripMemberCapacityField
-              value={draft.memberCapacity}
-              onChange={handleSelectMemberCount}
-            />
+          {step === 4 ? (
+            <>
+              <Text className="text-heading-1 font-semibold text-black">
+                {'본인을 포함해, 총 몇 명이\n여행하나요?'}
+              </Text>
+              <TripMemberCapacityField
+                value={draft.memberCapacity}
+                onChange={handleSelectMemberCount}
+                showLabel={false}
+              />
+            </>
           ) : null}
 
-          {step >= 3 && step < NICKNAME_STEP ? (
-            <TripDateRangeField
-              startDate={draft.startDate}
-              endDate={draft.endDate}
-              onSelectDate={handleSelectDate}
-            />
+          {step === 3 ? (
+            <>
+              <Text className="text-heading-1 font-semibold text-black">
+                여행 기간을 선택해주세요.
+              </Text>
+              <TripDateRangeField
+                startDate={draft.startDate}
+                endDate={draft.endDate}
+                onSelectDate={handleSelectDate}
+                showLabel={false}
+              />
+            </>
           ) : null}
 
-          {step >= 2 && step < NICKNAME_STEP ? (
-            <TripCurrencyField
-              value={draft.baseCurrency}
-              onChange={handleChangeCurrency}
-            />
+          {step === 2 ? (
+            <>
+              <Text className="text-heading-1 font-semibold text-black">
+                기본 통화를 선택해주세요.
+              </Text>
+              <TripCurrencyField
+                value={draft.baseCurrency}
+                onChange={handleChangeCurrency}
+                variant="compact"
+              />
+            </>
           ) : null}
 
-          {step >= 1 && step < NICKNAME_STEP ? (
-            <TripCountrySelect
-              countryCode={draft.countryCode}
-              customCountryName={draft.customCountryName}
-              onSelectCountry={handleSelectCountry}
-              onChangeCustomCountryName={handleChangeCustomCountryName}
-            />
+          {step === 1 ? (
+            <>
+              <Text className="text-heading-1 font-semibold text-black">
+                어디로 떠나시나요?
+              </Text>
+              <TripCountrySelect
+                countryCode={draft.countryCode}
+                customCountryName={draft.customCountryName}
+                onSelectCountry={handleSelectCountry}
+                onChangeCustomCountryName={handleChangeCustomCountryName}
+                showLabel={false}
+              />
+            </>
           ) : null}
 
-          {step < NICKNAME_STEP ? (
+          {step === 0 ? (
             <TextField
               label="여행명"
+              showLabel={false}
               value={draft.name}
               placeholder="여행명을 입력해주세요"
               maxLength={15}
@@ -283,6 +320,57 @@ export function TripCreateScreen() {
               autoFocus={step === 0}
             />
           ) : null}
+          {isLastStep ? (
+            <>
+              <Text className="text-heading-1 font-semibold text-black">
+                여행방 미리보기
+              </Text>
+              <TextField
+                label="여행명"
+                value={draft.name}
+                placeholder="여행명을 입력해주세요"
+                maxLength={15}
+                onChangeText={handleChangeName}
+                errorMessage={nameErrorMessage}
+              />
+              <TripCountrySelect
+                countryCode={draft.countryCode}
+                customCountryName={draft.customCountryName}
+                onSelectCountry={handleSelectCountry}
+                onChangeCustomCountryName={handleChangeCustomCountryName}
+                isCustomInputAutoFocused={false}
+              />
+              <View className="gap-10">
+                <Text className="text-secondary text-label-1 font-medium">
+                  기본 통화
+                </Text>
+                <TripCurrencyField
+                  value={draft.baseCurrency}
+                  onChange={handleChangeCurrency}
+                  variant="compact"
+                />
+              </View>
+              <TripDateRangeField
+                startDate={draft.startDate}
+                endDate={draft.endDate}
+                onSelectDate={handleSelectDate}
+              />
+              <TripMemberCapacityField
+                label="본인 포함 참여자"
+                value={draft.memberCapacity}
+                onChange={handleSelectMemberCount}
+                menuPlacement="above"
+              />
+              <TextField
+                label="닉네임"
+                value={draft.nickname}
+                placeholder="닉네임을 입력해주세요"
+                maxLength={10}
+                onChangeText={handleChangeNickname}
+                errorMessage={nicknameErrorMessage}
+              />
+            </>
+          ) : null}
         </ScrollView>
 
         <View className="px-24 pb-8 pt-8">
@@ -292,12 +380,30 @@ export function TripCreateScreen() {
             </Text>
           ) : null}
           {/* 비어 있어도 눌러서 필수 입력 안내를 띄우므로 disabled 대신 같은 모습의 secondary로 보여준다. */}
-          <Button
-            label={isLastStep ? '여행방 만들기' : '다음'}
-            variant={isStepValid ? 'primary' : 'secondary'}
-            onPress={handlePressNext}
-            isDisabled={createTripMutation.isPending}
-          />
+          <View className="flex-row gap-10">
+            {step > 0 ? (
+              <Button
+                label="이전"
+                variant="blue"
+                onPress={handlePressBack}
+                isDisabled={createTripMutation.isPending}
+                className="w-[82px]"
+              />
+            ) : null}
+            <Button
+              label={
+                createTripMutation.isPending
+                  ? '여행방 생성 중...'
+                  : isLastStep
+                    ? '여행방 만들기'
+                    : '다음'
+              }
+              variant={isStepValid ? 'primary' : 'secondary'}
+              onPress={handlePressNext}
+              isLoading={createTripMutation.isPending}
+              className="flex-1"
+            />
+          </View>
         </View>
       </KeyboardAvoidingView>
 
