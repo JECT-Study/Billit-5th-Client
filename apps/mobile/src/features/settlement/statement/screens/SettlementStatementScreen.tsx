@@ -216,22 +216,18 @@ export function SettlementStatementScreen({
         ? selectedCurrency
         : null;
     const renderTransferFooter = isMyStatement(statement, myTripMemberId)
-      ? (transfer: SettlementTransfer) => (
-          <ReceivedCheck
-            transfer={transfer}
-            state={getReceiveCheckState({
-              transfer,
-              statement,
-              myTripMemberId,
-            })}
-            label={
-              transfer.senderTripMemberId === myTripMemberId
-                ? '보냈어요'
-                : '받았어요'
-            }
-            onPress={handlePressReceive}
-          />
-        )
+      ? (transfer: SettlementTransfer) =>
+          transfer.senderTripMemberId === myTripMemberId ? null : (
+            <ReceivedCheck
+              transfer={transfer}
+              state={getReceiveCheckState({
+                transfer,
+                statement,
+                myTripMemberId,
+              })}
+              onPress={handlePressReceive}
+            />
+          )
       : undefined;
     const sections = filterStatementSections(
       buildStatementSections(statement),

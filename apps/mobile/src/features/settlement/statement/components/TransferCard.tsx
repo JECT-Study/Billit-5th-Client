@@ -10,6 +10,7 @@ type TransferCardProps = {
   receiverLabel: string;
   amountLabel: string;
   isReceived?: boolean;
+  badge?: ReactNode;
   footer?: ReactNode;
 };
 
@@ -18,6 +19,7 @@ export function TransferCard({
   receiverLabel,
   amountLabel,
   isReceived = false,
+  badge,
   footer,
 }: TransferCardProps) {
   return (
@@ -26,6 +28,7 @@ export function TransferCard({
         isReceived ? 'border-sky-20 border bg-white' : 'bg-sky-10'
       }`}
     >
+      {badge ? <View className="items-end">{badge}</View> : null}
       <View className="flex-row items-center justify-between gap-8 p-4">
         <View className="shrink flex-row items-center gap-6">
           <Text
