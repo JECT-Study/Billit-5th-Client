@@ -6,7 +6,7 @@ import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 type StatementNavigationHeaderProps = {
   title: string;
   onPressBack: () => void;
-  onPressClose: () => void;
+  onPressClose?: () => void;
 };
 
 export function StatementNavigationHeader({
@@ -19,7 +19,7 @@ export function StatementNavigationHeader({
   }
 
   function handlePressClose() {
-    onPressClose();
+    onPressClose?.();
   }
 
   return (
@@ -27,14 +27,16 @@ export function StatementNavigationHeader({
       title={title}
       onPressBack={handlePressBack}
       right={
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="닫기"
-          onPress={handlePressClose}
-          className="h-[44px] w-[44px] items-center justify-center"
-        >
-          <CloseSmIcon />
-        </Pressable>
+        onPressClose ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="닫기"
+            onPress={handlePressClose}
+            className="h-[44px] w-[44px] items-center justify-center"
+          >
+            <CloseSmIcon />
+          </Pressable>
+        ) : undefined
       }
     />
   );

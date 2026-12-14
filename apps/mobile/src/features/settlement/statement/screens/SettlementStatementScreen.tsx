@@ -265,11 +265,7 @@ export function SettlementStatementScreen({
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="bg-gray-1 flex-1">
-      <StatementNavigationHeader
-        title={TITLE}
-        onPressBack={handlePressBack}
-        onPressClose={handlePressBack}
-      />
+      <StatementNavigationHeader title={TITLE} onPressBack={handlePressBack} />
       <ScrollView
         ref={contentRef}
         className="flex-1"
