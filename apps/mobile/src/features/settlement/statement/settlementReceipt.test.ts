@@ -154,7 +154,7 @@ function apiError(status: number, message?: string) {
     statusText: '',
     headers: {},
     config: {} as never,
-    data: { code: 'RECEIPT_CONFIRMATION_NOT_ALLOWED', message },
+    data: { code: 'SETTLEMENT_RECEIPT_NOT_ALLOWED', message },
   });
 }
 
