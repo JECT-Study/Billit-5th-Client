@@ -1,5 +1,6 @@
 import {
   filterSettlementExpenses,
+  getSelectableSettlementExpenses,
   isSettlementExpenseSelectable,
   isSettlementExpenseVisible,
   toggleSettlementExpense,
@@ -50,4 +51,31 @@ it('진행 중인 내 정산의 지출만 미정산 지출과 함께 유지한�
       'draft-1',
     ),
   ).toBe(false);
+});
+
+it('필터 안에서 수정 중이거나 다른 정산에 묶인 지출을 빼고 선택 가능한 지출만 고른다', () => {
+  const expenses = [
+    { expenseId: '1', paidDate: '2026-11-01', isEditLocked: false },
+    { expenseId: '2', paidDate: '2026-11-02', isEditLocked: true },
+    { expenseId: '3', paidDate: '2026-11-02', isEditLocked: false },
+    {
+      expenseId: '4',
+      paidDate: '2026-11-02',
+      isEditLocked: false,
+      settlementId: 'other',
+    },
+    {
+      expenseId: '5',
+      paidDate: '2026-11-02',
+      isEditLocked: false,
+      settlementId: 'mine',
+    },
+  ] as ExpenseSummary[];
+  expect(
+    getSelectableSettlementExpenses(
+      expenses,
+      { type: 'DATE', date: '2026-11-02' },
+      'mine',
+    ).map(({ expenseId }) => expenseId),
+  ).toEqual(['3', '5']);
 });

@@ -37,6 +37,16 @@ export function filterSettlementExpenses(
   );
 }
 
+export function getSelectableSettlementExpenses(
+  expenses: ExpenseSummary[],
+  filter: TripExpenseFilter,
+  ownPreparationId: string | null,
+) {
+  return filterSettlementExpenses(expenses, filter).filter((expense) =>
+    isSettlementExpenseSelectable(expense, ownPreparationId),
+  );
+}
+
 export function toggleSettlementExpense(
   selected: ReadonlySet<string>,
   expenseId: string,

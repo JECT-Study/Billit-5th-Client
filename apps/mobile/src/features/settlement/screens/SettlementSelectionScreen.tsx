@@ -17,7 +17,7 @@ import {
 } from '@/features/settlement/services/settlementApi';
 import { savePreparation } from '@/features/settlement/services/settlementPreparationStorage';
 import {
-  isSettlementExpenseSelectable,
+  getSelectableSettlementExpenses,
   isSettlementExpenseVisible,
   MAX_SETTLEMENT_EXPENSES,
 } from '@/features/settlement/settlementSelection';
@@ -104,16 +104,48 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     );
     return () => subscription.remove();
   }, []);
-  const selectable = selection.filteredExpenses.filter((expense) =>
-    isSettlementExpenseSelectable(expense, ownPreparationId),
+  const lockCheckingRef = useRef(false);
+  const selectable = getSelectableSettlementExpenses(
+    expenses,
+    selection.filter,
+    ownPreparationId,
   );
   const isAllSelected =
     selectable.length > 0 &&
     selectable.every((expense) => selection.selected.has(expense.expenseId));
 
+  async function refetchVisibleExpenses() {
+    const result = await expensesQuery.refetch();
+    return (result.data ?? []).filter((expense) =>
+      isSettlementExpenseVisible(expense, ownPreparationId),
+    );
+  }
+
+  async function handleLockedExpensePress(expense: ExpenseSummary) {
+    if (lockCheckingRef.current) return;
+    lockCheckingRef.current = true;
+    try {
+      const latest = (await refetchVisibleExpenses()).find(
+        ({ expenseId }) => expenseId === expense.expenseId,
+      );
+      if (!latest) return;
+      if (latest.isEditLocked) {
+        setToast('다른 참여자가 수정 중인 지출 내역이에요.');
+        return;
+      }
+      if (selection.selected.size >= MAX_SETTLEMENT_EXPENSES) {
+        setToast('지출 내역은 최대 512건까지 선택할 수 있어요.');
+        return;
+      }
+      selection.select(latest.expenseId);
+    } finally {
+      lockCheckingRef.current = false;
+    }
+  }
+
   function handleExpensePress(expense: ExpenseSummary) {
     if (expense.isEditLocked) {
-      setToast('다른 참여자가 수정 중인 지출 내역이에요.');
+      void handleLockedExpensePress(expense);
       return;
     }
     if (
@@ -126,12 +158,31 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     selection.toggle(expense);
   }
 
-  function handleToggleAll() {
-    if (!isAllSelected && selectable.length > MAX_SETTLEMENT_EXPENSES) {
-      setToast('지출 내역은 최대 512건까지 선택할 수 있어요.');
+  async function handleToggleAll() {
+    if (isAllSelected) {
+      selection.clear();
       return;
     }
-    selection.toggleAll();
+    if (lockCheckingRef.current) return;
+    lockCheckingRef.current = true;
+    try {
+      const candidates = selection.filteredExpenses.some(
+        (expense) => expense.isEditLocked,
+      )
+        ? getSelectableSettlementExpenses(
+            await refetchVisibleExpenses(),
+            selection.filter,
+            ownPreparationId,
+          )
+        : selectable;
+      if (candidates.length > MAX_SETTLEMENT_EXPENSES) {
+        setToast('지출 내역은 최대 512건까지 선택할 수 있어요.');
+        return;
+      }
+      selection.selectAll(candidates.map(({ expenseId }) => expenseId));
+    } finally {
+      lockCheckingRef.current = false;
+    }
   }
 
   async function handleStart() {
@@ -215,7 +266,7 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
         error={expensesQuery.isError && !expensesQuery.data}
         isSelected={(expense) => selection.selected.has(expense.expenseId)}
         onExpensePress={handleExpensePress}
-        onToggleAll={handleToggleAll}
+        onToggleAll={() => void handleToggleAll()}
         onSelectAllDates={() => selection.changeFilter({ type: 'SELECT_ALL' })}
         onSelectDate={(date) =>
           selection.changeFilter({ type: 'SELECT_DATE', date })
