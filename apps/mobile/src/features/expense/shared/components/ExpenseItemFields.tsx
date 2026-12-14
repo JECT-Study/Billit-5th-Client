@@ -69,6 +69,12 @@ function getUnderlineColor(isError: boolean, isActive: boolean) {
   return isActive ? COLORS['gray-6'] : COLORS['gray-3'];
 }
 
+// 포커스가 없을 때는 말줄임 텍스트를 위에 겹쳐 보여주고 입력란 글자는 숨긴다.
+// iOS는 투명도가 0인 뷰를 터치하지 못하고, 안드로이드는 글자색 transparent가 적용되지 않아
+// 플랫폼마다 숨기는 방법을 다르게 둔다.
+const HIDDEN_NAME_INPUT_STYLE =
+  Platform.OS === 'android' ? { opacity: 0 } : { color: 'transparent' };
+
 export function ExpenseItemFields({
   items,
   participants,
@@ -284,12 +290,9 @@ export function ExpenseItemFields({
                   className="font-medium"
                   style={[
                     EXPENSE_INPUT_TEXT_STYLE,
-                    {
-                      color:
-                        focusedNameId !== item.id && item.name
-                          ? 'transparent'
-                          : COLORS['gray-8'],
-                    },
+                    focusedNameId !== item.id && item.name
+                      ? HIDDEN_NAME_INPUT_STYLE
+                      : { color: COLORS['gray-8'] },
                   ]}
                 />
                 {focusedNameId !== item.id && item.name ? (
