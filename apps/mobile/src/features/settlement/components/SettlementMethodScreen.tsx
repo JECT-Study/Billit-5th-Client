@@ -1,16 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Easing,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-  useWindowDimensions,
-} from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Won from '@/assets/icons/settlement-method-won.svg';
@@ -27,6 +16,7 @@ import type {
   SettlementPreview,
 } from '@/features/settlement/settlementSchema';
 import { Button } from '@/shared/ui/Button';
+import { BottomSheet, type BottomSheetHandle } from '@/shared/ui/BottomSheet';
 import { Checkbox } from '@/shared/ui/Checkbox';
 import { CurrencyFlag } from '@/shared/ui/CurrencyFlag';
 import { GradientText } from '@/shared/ui/GradientText';
@@ -86,50 +76,12 @@ export function SettlementMethodScreen({
     initialMethod ?? null,
   );
   const [isSheetOpen, setSheetOpen] = useState(false);
-  const { height } = useWindowDimensions();
-  const isReducedMotion = useReducedMotion();
-  const [sheetOffset] = useState(() => new Animated.Value(height));
-  const closing = useRef(false);
-  const pendingDismiss = useRef<(() => void) | null>(null);
-
-  useEffect(() => () => sheetOffset.stopAnimation(), [sheetOffset]);
-
-  function handleSheetShow() {
-    Animated.timing(sheetOffset, {
-      toValue: 0,
-      duration: isReducedMotion ? 0 : 240,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }
-
-  function handleSheetDismiss() {
-    const callback = pendingDismiss.current;
-    pendingDismiss.current = null;
-    closing.current = false;
-    callback?.();
-  }
-
-  function closeSheet(afterDismiss?: () => void) {
-    if (closing.current) return;
-    closing.current = true;
-    Animated.timing(sheetOffset, {
-      toValue: height,
-      duration: isReducedMotion ? 0 : 180,
-      easing: Easing.in(Easing.cubic),
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (!finished) return;
-      pendingDismiss.current = afterDismiss ?? null;
-      setSheetOpen(false);
-      if (Platform.OS !== 'ios') requestAnimationFrame(handleSheetDismiss);
-    });
-  }
+  const sheetRef = useRef<BottomSheetHandle>(null);
 
   async function handleStartPreview() {
-    if (!method || busy || closing.current) return;
+    if (!method || busy) return;
     const result = await onPreview(method);
-    closeSheet(result ? () => onPreviewReady(result) : undefined);
+    sheetRef.current?.close(result ? () => onPreviewReady(result) : undefined);
   }
   const options = [
     {
@@ -241,113 +193,93 @@ export function SettlementMethodScreen({
           label="다음"
           isDisabled={!method || !totals || busy}
           onPress={() => {
-            sheetOffset.setValue(height);
             setSheetOpen(true);
           }}
         />
       </View>
-      <Modal
+      <BottomSheet
+        ref={sheetRef}
         visible={isSheetOpen}
-        transparent
-        animationType="none"
-        onShow={handleSheetShow}
-        onDismiss={handleSheetDismiss}
-        onRequestClose={() => {
-          if (!busy) closeSheet();
-        }}
+        onClose={() => setSheetOpen(false)}
+        dismissDisabled={busy}
+        className="rounded-t-24 pt-30 bg-white px-28 pb-32"
       >
-        <View className="flex-1 justify-end bg-black/30">
+        <View className="flex-row items-center justify-between">
+          <Text className="text-heading-1 font-semibold text-black">
+            확인해주세요
+          </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="바텀시트 닫기"
+            accessibilityLabel="닫기"
             disabled={busy}
-            onPress={() => closeSheet()}
-            className="absolute inset-0"
-          />
-          <Animated.View
-            className="rounded-t-24 pt-30 bg-white px-28 pb-32"
-            style={{ transform: [{ translateY: sheetOffset }] }}
+            onPress={() => sheetRef.current?.close()}
           >
-            <View className="flex-row items-center justify-between">
-              <Text className="text-heading-1 font-semibold text-black">
-                확인해주세요
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="닫기"
-                disabled={busy}
-                onPress={() => closeSheet()}
-              >
-                <CloseMdIcon />
-              </Pressable>
-            </View>
-            <View className="mt-24 flex-row px-6">
-              <Text className="text-label-1 text-gray-4 flex-1 font-semibold">
-                결제
-              </Text>
-              <Text className="text-label-1 text-gray-4 flex-1 pl-10 font-semibold">
-                정산
-              </Text>
-            </View>
-            <ScrollView
-              className="max-h-[400px]"
-              contentContainerClassName="gap-6 px-6"
-              showsVerticalScrollIndicator={false}
-            >
-              {totals?.map((total) => (
-                <View key={total.currency} className="flex-row items-center">
-                  <View className="flex-1 gap-6 py-12 pr-6">
-                    <View className="flex-row items-center gap-6">
-                      <CurrencyFlag currency={total.currency} />
-                      <Text className="text-body-2 text-secondary shrink font-medium">
-                        {total.currency} ({CURRENCY_NAMES[total.currency]})
-                      </Text>
-                      <Text className="text-body-2 text-sky-70 font-semibold">
-                        {total.expenseCount}건
-                      </Text>
-                    </View>
-                    <Text className="text-caption-1 font-semibold text-black">
-                      {total.currency === 'KRW'
-                        ? formatSettlementKrw(total.amount)
-                        : `${formatExpenseAmount(total.amount, total.currency)} (${formatSettlementKrw(total.amountKrw)})`}
-                    </Text>
-                  </View>
-                  <View
-                    style={{
-                      width: 1,
-                      height: 60,
-                      flexShrink: 0,
-                      backgroundColor: COLORS['gray-3'],
-                    }}
-                  />
-                  <View className="flex-1 gap-6 py-12 pl-10">
-                    <View className="flex-row items-center gap-6">
-                      <CurrencyFlag
-                        currency={
-                          method === 'KRW_UNIFIED' ? 'KRW' : total.currency
-                        }
-                      />
-                      <Text className="text-body-2 text-sky-60 shrink font-medium">
-                        {method === 'KRW_UNIFIED'
-                          ? 'KRW (원화)'
-                          : `${total.currency} (${CURRENCY_NAMES[total.currency]})`}
-                      </Text>
-                    </View>
-                    <View className="h-16" />
-                  </View>
-                </View>
-              ))}
-            </ScrollView>
-            <View className="pt-18">
-              <Button
-                label="확인 후 정산 시작"
-                isDisabled={!method || busy}
-                onPress={() => void handleStartPreview()}
-              />
-            </View>
-          </Animated.View>
+            <CloseMdIcon />
+          </Pressable>
         </View>
-      </Modal>
+        <View className="mt-24 flex-row px-6">
+          <Text className="text-label-1 text-gray-4 flex-1 font-semibold">
+            결제
+          </Text>
+          <Text className="text-label-1 text-gray-4 flex-1 pl-10 font-semibold">
+            정산
+          </Text>
+        </View>
+        <ScrollView
+          className="max-h-[400px]"
+          contentContainerClassName="gap-6 px-6"
+          showsVerticalScrollIndicator={false}
+        >
+          {totals?.map((total) => (
+            <View key={total.currency} className="flex-row items-center">
+              <View className="flex-1 gap-6 py-12 pr-6">
+                <View className="flex-row items-center gap-6">
+                  <CurrencyFlag currency={total.currency} />
+                  <Text className="text-body-2 text-secondary shrink font-medium">
+                    {total.currency} ({CURRENCY_NAMES[total.currency]})
+                  </Text>
+                  <Text className="text-body-2 text-sky-70 font-semibold">
+                    {total.expenseCount}건
+                  </Text>
+                </View>
+                <Text className="text-caption-1 font-semibold text-black">
+                  {total.currency === 'KRW'
+                    ? formatSettlementKrw(total.amount)
+                    : `${formatExpenseAmount(total.amount, total.currency)} (${formatSettlementKrw(total.amountKrw)})`}
+                </Text>
+              </View>
+              <View
+                style={{
+                  width: 1,
+                  height: 60,
+                  flexShrink: 0,
+                  backgroundColor: COLORS['gray-3'],
+                }}
+              />
+              <View className="flex-1 gap-6 py-12 pl-10">
+                <View className="flex-row items-center gap-6">
+                  <CurrencyFlag
+                    currency={method === 'KRW_UNIFIED' ? 'KRW' : total.currency}
+                  />
+                  <Text className="text-body-2 text-sky-60 shrink font-medium">
+                    {method === 'KRW_UNIFIED'
+                      ? 'KRW (원화)'
+                      : `${total.currency} (${CURRENCY_NAMES[total.currency]})`}
+                  </Text>
+                </View>
+                <View className="h-16" />
+              </View>
+            </View>
+          ))}
+        </ScrollView>
+        <View className="pt-18">
+          <Button
+            label="확인 후 정산 시작"
+            isDisabled={!method || busy}
+            onPress={() => void handleStartPreview()}
+          />
+        </View>
+      </BottomSheet>
     </SafeAreaView>
   );
 }
