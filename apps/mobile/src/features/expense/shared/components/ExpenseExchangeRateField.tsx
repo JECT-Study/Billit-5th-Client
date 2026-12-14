@@ -1,7 +1,10 @@
-import { Pressable, TextInput, View } from 'react-native';
+import { useId } from 'react';
+import { Keyboard, Pressable, TextInput, View } from 'react-native';
 import type { ReferenceExchangeRate } from '@/features/exchangeRate/exchangeRateSchema';
 import { formatMoneyInput } from '@/features/expense/shared/moneyInput';
 import type { Currency } from '@/shared/currency';
+import { EXPENSE_INPUT_TEXT_STYLE } from '@/features/expense/shared/components/expenseInputStyle';
+import { NumericKeyboardAccessory } from '@/features/expense/shared/components/NumericKeyboardAccessory';
 import { CurrencyFlag } from '@/shared/ui/CurrencyFlag';
 import { Text } from '@/shared/ui/Text';
 import { COLORS } from '@/theme/theme.generated';
@@ -40,6 +43,10 @@ export function ExpenseExchangeRateField({
   basisLabel,
   notice,
 }: Props) {
+  const keyboardAccessoryId = useId();
+  function handleNumericSubmit() {
+    Keyboard.dismiss();
+  }
   return (
     <View className="gap-10">
       <View className="flex-row items-center justify-between gap-8">
@@ -67,7 +74,7 @@ export function ExpenseExchangeRateField({
       <View className="h-48 flex-row items-center gap-8">
         <View className="flex-1 flex-row items-center gap-4">
           {currency ? <CurrencyFlag currency={currency} /> : null}
-          <View className="border-sky-30 h-48 flex-1 flex-row items-center border-b px-4">
+          <View className="border-sky-40 h-48 flex-1 flex-row items-center border-b px-4">
             <Text className="text-body-2 text-strong flex-1 font-medium">
               1
             </Text>
@@ -79,7 +86,14 @@ export function ExpenseExchangeRateField({
         <Text className="text-body-2 text-strong">=</Text>
         <View className="flex-1 flex-row items-center gap-4">
           <CurrencyFlag currency="KRW" />
-          <View className="border-sky-30 h-48 flex-1 flex-row items-center border-b px-4">
+          <View
+            className="border-sky-40 h-48 flex-1 flex-row items-center border-b px-4"
+            style={
+              rateError
+                ? { borderBottomColor: COLORS['red-alert-dark'] }
+                : undefined
+            }
+          >
             <TextInput
               accessibilityLabel="원화 환율"
               value={formatMoneyInput(exchangeRate)}
@@ -88,9 +102,13 @@ export function ExpenseExchangeRateField({
               onBlur={handleBlurExchangeRate}
               editable={currency !== 'KRW'}
               keyboardType="decimal-pad"
+              inputAccessoryViewID={keyboardAccessoryId}
+              returnKeyType="done"
+              onSubmitEditing={handleNumericSubmit}
               placeholder="환율"
               placeholderTextColor={COLORS['gray-5']}
-              className="text-strong flex-1 p-0"
+              className="text-strong flex-1 font-medium"
+              style={EXPENSE_INPUT_TEXT_STYLE}
             />
             <Text className="text-caption-1 text-strong">KRW</Text>
           </View>
@@ -125,6 +143,7 @@ export function ExpenseExchangeRateField({
           </Text>
         </Pressable>
       ) : null}
+      <NumericKeyboardAccessory nativeID={keyboardAccessoryId} />
     </View>
   );
 }

@@ -33,7 +33,10 @@ import {
   PREVIOUS_REFERENCE_RATE_NOTICE,
 } from '@/features/expense/shared/components/ExpenseExchangeRateField';
 import { ExpenseInput } from '@/features/expense/shared/components/ExpenseFormFields';
-import { ExpenseItemSection } from '@/features/expense/shared/components/ExpenseItemSection';
+import {
+  ExpenseItemSection,
+  ExpenseRemainderSection,
+} from '@/features/expense/shared/components/ExpenseItemSection';
 import { ExpensePaymentFields } from '@/features/expense/shared/components/ExpensePaymentFields';
 import { getExpenseFormErrors } from '@/features/expense/shared/expenseFormErrors';
 import { validateExpenseItems } from '@/features/expense/shared/expenseItemValidation';
@@ -688,8 +691,15 @@ function ExpenseEditContent({
             </View>
             {isByItem ? (
               <>
+                <ExpenseItemSection
+                  itemForm={itemForm}
+                  participants={participants}
+                  currency={currency}
+                  getName={participantName}
+                  scrollRef={scrollRef}
+                />
                 <ExpenseInput
-                  label="전체 할인 (선택)"
+                  label="전체 할인 금액 (선택)"
                   placeholder="쿠폰 등 전체 할인금액을 입력해주세요"
                   value={discount}
                   onChangeText={handleChangeDiscount}
@@ -697,13 +707,10 @@ function ExpenseEditContent({
                   errorMessage={discountError}
                   prefix={CURRENCY_SYMBOLS[currency]}
                 />
-                <ExpenseItemSection
+                <ExpenseRemainderSection
                   itemForm={itemForm}
                   validation={itemResult}
                   difference={difference}
-                  participants={participants}
-                  currency={currency}
-                  getName={participantName}
                 />
                 <View
                   className="bg-gray-3 h-6"

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Keyboard } from 'react-native';
 
 import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
 import { formatParticipantNickname } from '@/features/trip/detail/tripDetailDisplay';
@@ -51,6 +52,8 @@ export function useExpenseParticipants(
   );
 
   function handleOpenParticipants() {
+    // 입력 중에 시트를 열면 iOS가 시트를 닫은 뒤 그 입력란에 다시 포커스를 준다.
+    Keyboard.dismiss();
     setPendingParticipants(selectedParticipants);
     setIsParticipantSheetOpen(true);
   }
@@ -74,6 +77,7 @@ export function useExpenseParticipants(
     );
   }
   function handleOpenPayer() {
+    Keyboard.dismiss();
     setPendingPayerId(effectivePayerId);
     setIsPayerSheetOpen(true);
   }

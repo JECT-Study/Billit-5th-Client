@@ -13,6 +13,24 @@ export type ExpenseItemInput = {
 
 export const EXPENSE_ITEM_NAME_MAX_LENGTH = 50;
 
+export function getMissingExpenseItemFields(item: ExpenseItemInput) {
+  return {
+    name: !item.name.trim(),
+    amount: !item.amount.trim(),
+    participants: item.participantIds.length === 0,
+  };
+}
+
+export function hasMissingExpenseItemFields(items: ExpenseItemInput[]) {
+  return (
+    items.length === 0 ||
+    items.some((item) => {
+      const missing = getMissingExpenseItemFields(item);
+      return missing.name || missing.amount || missing.participants;
+    })
+  );
+}
+
 export function validateExpenseItem(
   item: ExpenseItemInput,
   currency: Currency | undefined,
