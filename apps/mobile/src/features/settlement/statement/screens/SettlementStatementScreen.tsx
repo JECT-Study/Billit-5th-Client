@@ -222,6 +222,11 @@ export function SettlementStatementScreen({
               statement,
               myTripMemberId,
             })}
+            label={
+              transfer.senderTripMemberId === myTripMemberId
+                ? '보냈어요'
+                : '받았어요'
+            }
             onPress={handlePressReceive}
           />
         )

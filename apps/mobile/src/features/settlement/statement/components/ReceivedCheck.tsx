@@ -18,12 +18,14 @@ const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
 type ReceivedCheckProps = {
   transfer: SettlementTransfer;
   state: ReceiveCheckState;
+  label?: string;
   onPress: (transfer: SettlementTransfer) => void;
 };
 
 export function ReceivedCheck({
   transfer,
   state,
+  label = '받았어요',
   onPress,
 }: ReceivedCheckProps) {
   const isPressable = state === 'receivable';
@@ -35,7 +37,7 @@ export function ReceivedCheck({
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityLabel="받았어요"
+      accessibilityLabel={label}
       accessibilityState={{
         checked: state === 'received',
         disabled: !isPressable,
@@ -55,7 +57,7 @@ export function ReceivedCheck({
       <Text
         className={`text-caption-1 font-semibold ${state === 'disabled' ? 'text-placeholder' : 'text-sky-60'}`}
       >
-        받았어요
+        {label}
       </Text>
     </Pressable>
   );
