@@ -109,6 +109,7 @@ export function ExpenseReviewScreen({
         </Pressable>
       </View>
       <ScrollView
+        className="flex-1"
         contentContainerClassName="px-24 pt-32 pb-24"
         showsVerticalScrollIndicator={false}
       >
