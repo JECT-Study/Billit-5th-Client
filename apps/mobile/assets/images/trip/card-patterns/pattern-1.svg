@@ -1,0 +1,22 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="144" height="144" viewBox="0 0 144 144" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Travel Card / Pattern" clip-path="url(#clip0_0_6)">
+<g id="Union" filter="url(#filter0_d_0_6)">
+<path d="M108.164 30.3818L113.182 35.4L108.164 40.4181L103.145 35.4L108.164 30.3818ZM35.4 103.145L40.4181 108.164L35.4 113.182L30.3818 108.164L35.4 103.145ZM113.182 108.164L108.164 103.145L103.145 108.164L108.164 113.182L113.182 108.164ZM124.473 71.7817L71.7817 19.0909L19.0909 71.7817L71.7817 124.473L124.473 71.7817ZM76.7999 71.7817L71.7817 66.7636L66.7636 71.7817L71.7817 76.7999L76.7999 71.7817ZM40.4181 35.4L35.4 30.3818L30.3818 35.4L35.4 40.4181L40.4181 35.4Z" fill-rule="evenodd" clip-rule="evenodd" fill="#9DDCFF"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_0_6" x="-20.9091" y="-30.9091" width="185.382" height="185.382" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="-10"/>
+<feGaussianBlur stdDeviation="20"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.2 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_6"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_6" result="shape"/>
+</filter>
+<clipPath id="clip0_0_6">
+<rect width="144" height="144" fill="white"/>
+</clipPath>
+</defs>
+</svg>

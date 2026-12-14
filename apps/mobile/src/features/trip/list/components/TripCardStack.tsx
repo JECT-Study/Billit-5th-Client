@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -22,13 +22,11 @@ const SWIPE_DISTANCE = 80;
 const SWIPE_VELOCITY = 0.6;
 // 앞 카드를 이만큼 끌면 뒤 카드가 완전히 앞 자리로 올라온다
 const FULL_PROGRESS_DISTANCE = 140;
-const SWIPE_OUT_DURATION = 320;
-const BACKDROP_ENTRY_DURATION = 100;
+const SWIPE_OUT_DURATION = 220;
+const BACKDROP_SPREAD_DURATION = 200;
 
 type TripCardStackProps = {
   trips: TripListItem[];
-  activeIndex: number;
-  onChangeIndex: (index: number) => void;
   onPressInTrip: (trip: TripListItem) => void;
   onPressTrip: (trip: TripListItem) => void;
 };
@@ -38,46 +36,56 @@ type TripCardStackProps = {
  * - 1장: 카드만 보여준다 (뒤 레이어, 스와이프 없음)
  * - 2장 이상: 앞 카드 뒤에 기울어진 카드 레이어가 깔리고, 옆으로 넘기면
  *   앞 카드가 밀려나면서 뒤 카드가 앞으로 올라온다.
- * - 마지막 카드 다음에는 처음 카드가 새 뒤 레이어로 부드럽게 다시 깔린다.
+ * - 넘긴 뒤에는 새 뒤 레이어가 앞 카드 뒤에서 기울어진 자리로 펼쳐진다.
  */
+// 넘길 때마다 화면 전체가 다시 그려지면 전환이 끊겨 보여서 인덱스는 덱 안에서만 관리한다.
+// 새로고침 때 처음 카드로 돌리려면 부모가 key를 바꿔 다시 마운트한다.
 export function TripCardStack({
   trips,
-  activeIndex,
-  onChangeIndex,
   onPressInTrip,
   onPressTrip,
 }: TripCardStackProps) {
   const { width: screenWidth } = useWindowDimensions();
-  const [dragX] = useState(() => new Animated.Value(0));
+  // 넘길 때 새 인덱스와 함께 새 dragX를 넣어, 새 카드 내용과 가운데 위치가 한 번에 그려지게 한다.
+  // 기존 dragX를 setValue(0)으로 되돌리면 위치가 내용보다 먼저 반영돼 넘긴 카드가 한 프레임 보인다.
+  const [deck, setDeck] = useState(() => ({
+    index: 0,
+    dragX: new Animated.Value(0),
+  }));
+  const { dragX } = deck;
   const [backdropEntry] = useState(() => new Animated.Value(1));
-  const hasMountedRef = useRef(false);
-  const trip = trips[activeIndex];
+  const [swapping] = useState(() => new Animated.Value(0));
+  const isSwappingRef = useRef(false);
   const count = trips.length;
+  const activeIndex = Math.min(deck.index, Math.max(count - 1, 0));
+  const trip = trips[activeIndex];
   const hasStack = count > 1;
-  const nextTrip = trips[(activeIndex + 1) % count];
-  const previousTrip = trips[(activeIndex - 1 + count) % count];
+  const nextTripIndex = (activeIndex + 1) % count;
+  const previousTripIndex = (activeIndex - 1 + count) % count;
+  const nextTrip = trips[nextTripIndex];
+  const previousTrip = trips[previousTripIndex];
 
-  // 새 카드가 앞자리에 그려진 뒤에 끌린 위치를 되돌려야 깜빡임이 없다
-  useLayoutEffect(() => {
-    dragX.setValue(0);
-    if (!hasMountedRef.current) {
-      hasMountedRef.current = true;
-      return;
-    }
-    Animated.timing(backdropEntry, {
-      toValue: 1,
-      duration: BACKDROP_ENTRY_DURATION,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
-    }).start();
-  }, [activeIndex, backdropEntry, dragX]);
+  // 네이티브로 펼치는 중에 다시 그려져도 JS 쪽 값이 따라와 있어야 뒤 레이어가 튀지 않는다
+  useEffect(() => {
+    const id = backdropEntry.addListener(() => {});
+    return () => backdropEntry.removeListener(id);
+  }, [backdropEntry]);
+
+  // 새 dragX는 0이라 뒤 레이어 기울기가 swapping과 무관해졌으므로 여기서 되돌려도 안전하다
+  useEffect(() => {
+    swapping.setValue(0);
+    isSwappingRef.current = false;
+  }, [dragX, swapping]);
 
   const panResponder = useMemo(
     () =>
+      // isSwappingRef는 렌더링이 아니라 제스처 핸들러 안에서만 읽는다.
+      // eslint-disable-next-line react-hooks/refs
       PanResponder.create({
         // 세로 스크롤은 그대로 두고, 가로로 확실히 움직일 때만 가져온다
         onMoveShouldSetPanResponder: (_event, gesture) =>
           hasStack &&
+          !isSwappingRef.current &&
           Math.abs(gesture.dx) > 8 &&
           Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
         onPanResponderTerminationRequest: () => false,
@@ -102,17 +110,29 @@ export function TripCardStack({
             direction > 0
               ? (activeIndex - 1 + count) % count
               : (activeIndex + 1) % count;
+          isSwappingRef.current = true;
+          // 화면 밖으로 나가는 순간 끝내야 인덱스가 늦게 바뀌어 덱이 멈춘 듯 보이지 않는다
           Animated.timing(dragX, {
-            toValue: direction * (screenWidth + CARD_HEIGHT),
+            toValue: direction * screenWidth,
             duration: SWIPE_OUT_DURATION,
             easing: Easing.inOut(Easing.quad),
             useNativeDriver: true,
           }).start(({ finished }) => {
-            if (!finished) return;
-            // 새 앞 카드가 렌더링되기 전 뒤 레이어를 숨겨 둔다.
-            // activeIndex 변경 effect에서 자연스럽게 다시 등장한다.
+            if (!finished) {
+              isSwappingRef.current = false;
+              return;
+            }
+            // 새 카드를 다시 그리는 동안 덱이 멈춰 보이지 않도록, 렌더링을 기다리지 않고
+            // 다음 카드 미리보기 뒤에서 뒤 레이어를 바로 펼친다.
+            swapping.setValue(1);
             backdropEntry.setValue(0);
-            onChangeIndex(nextIndex);
+            Animated.timing(backdropEntry, {
+              toValue: 1,
+              duration: BACKDROP_SPREAD_DURATION,
+              easing: Easing.out(Easing.quad),
+              useNativeDriver: true,
+            }).start();
+            setDeck({ index: nextIndex, dragX: new Animated.Value(0) });
           });
         },
         onPanResponderTerminate: () => {
@@ -124,15 +144,7 @@ export function TripCardStack({
           }).start();
         },
       }),
-    [
-      activeIndex,
-      backdropEntry,
-      count,
-      dragX,
-      hasStack,
-      onChangeIndex,
-      screenWidth,
-    ],
+    [activeIndex, backdropEntry, count, dragX, hasStack, screenWidth, swapping],
   );
 
   if (!trip) return null;
@@ -159,24 +171,23 @@ export function TripCardStack({
     ],
   };
   // 앞 카드를 끌수록 뒤 레이어가 똑바로 서면서 앞자리로 올라온다
-  const backdropStyle = {
-    transform: [
-      {
-        translateX: dragX.interpolate({
-          inputRange: [-FULL_PROGRESS_DISTANCE, 0, FULL_PROGRESS_DISTANCE],
-          outputRange: [0, BACKDROP_OFFSET_X, 0],
-          extrapolate: 'clamp',
-        }),
-      },
-      {
-        rotate: dragX.interpolate({
-          inputRange: [-FULL_PROGRESS_DISTANCE, 0, FULL_PROGRESS_DISTANCE],
-          outputRange: ['0deg', BACKDROP_ROTATION, '0deg'],
-          extrapolate: 'clamp',
-        }),
-      },
-    ],
-  };
+  const dragTilt = dragX.interpolate({
+    inputRange: [-FULL_PROGRESS_DISTANCE, 0, FULL_PROGRESS_DISTANCE],
+    outputRange: [0, 1, 0],
+    extrapolate: 'clamp',
+  });
+  // 넘긴 직후(swapping=1)에는 끌린 위치와 무관하게 backdropEntry만 따른다.
+  // 새 dragX(0)로 다시 그려져도 값이 같아 펼치던 동작이 끊기지 않는다.
+  const backdropTilt = Animated.multiply(
+    Animated.add(dragTilt, swapping).interpolate({
+      inputRange: [0, 1],
+      outputRange: [0, 1],
+      extrapolate: 'clamp',
+    }),
+    backdropEntry,
+  );
+  const backdropStyle = toTiltStyle(backdropTilt);
+  const previewStyle = toTiltStyle(dragTilt);
   // 빈 뒤 카드가 앞으로 올라오는 동안 실제 다음 카드 내용을 겹쳐 보여준다.
   // 앞 카드가 화면 밖으로 나갈 때 상태가 바뀌어도 같은 위치·모양을 유지해 끊기지 않는다.
   const nextCardOpacity = dragX.interpolate({
@@ -189,76 +200,71 @@ export function TripCardStack({
     outputRange: [0, 0.04, 0.34, 0.72, 1],
     extrapolate: 'clamp',
   });
-  const backdropOpacity = dragX.interpolate({
-    inputRange: [-FULL_PROGRESS_DISTANCE, 0, FULL_PROGRESS_DISTANCE],
-    outputRange: [0, 1, 0],
-    extrapolate: 'clamp',
-  });
-  const enteredBackdropOpacity = Animated.multiply(
-    backdropOpacity,
-    backdropEntry,
-  );
-  const backdropEntryOffsetY = backdropEntry.interpolate({
-    inputRange: [0, 1],
-    outputRange: [8, 0],
-  });
 
   return (
-    // 기울어진 뒤 레이어가 위아래로 삐져나오는 만큼 여백을 둔다
-    <View className="overflow-visible py-[14px]" {...panResponder.panHandlers}>
-      <View style={styles.deck}>
-        {hasStack ? (
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.backdrop,
-              backdropStyle,
-              {
-                opacity: enteredBackdropOpacity,
-                transform: [
-                  ...backdropStyle.transform,
-                  { translateY: backdropEntryOffsetY },
-                ],
-              },
-            ]}
-          />
-        ) : null}
-        {hasStack && nextTrip ? (
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.preview,
-              backdropStyle,
-              { opacity: nextCardOpacity },
-            ]}
-          >
-            <TripFeaturedCard trip={nextTrip} />
+    <>
+      {/* 기울어진 뒤 레이어가 위아래로 삐져나오는 만큼 여백을 둔다 */}
+      <View
+        className="overflow-visible py-[14px]"
+        {...panResponder.panHandlers}
+      >
+        <View style={styles.deck}>
+          {hasStack ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.backdrop, backdropStyle]}
+            />
+          ) : null}
+          {hasStack && nextTrip ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.preview,
+                previewStyle,
+                { opacity: nextCardOpacity },
+              ]}
+            >
+              <TripFeaturedCard trip={nextTrip} patternIndex={nextTripIndex} />
+            </Animated.View>
+          ) : null}
+          {hasStack && previousTrip ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.preview,
+                previewStyle,
+                { opacity: previousCardOpacity },
+              ]}
+            >
+              <TripFeaturedCard
+                trip={previousTrip}
+                patternIndex={previousTripIndex}
+              />
+            </Animated.View>
+          ) : null}
+          <Animated.View style={[styles.front, frontStyle]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={trip.name}
+              onPressIn={handlePressInFrontCard}
+              onPress={handlePressFrontCard}
+            >
+              <TripFeaturedCard trip={trip} patternIndex={activeIndex} />
+            </Pressable>
           </Animated.View>
-        ) : null}
-        {hasStack && previousTrip ? (
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.preview,
-              backdropStyle,
-              { opacity: previousCardOpacity },
-            ]}
-          >
-            <TripFeaturedCard trip={previousTrip} />
-          </Animated.View>
-        ) : null}
-        <Animated.View style={[styles.front, frontStyle]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={trip.name}
-            onPressIn={handlePressInFrontCard}
-            onPress={handlePressFrontCard}
-          >
-            <TripFeaturedCard trip={trip} />
-          </Pressable>
-        </Animated.View>
+        </View>
       </View>
-    </View>
+      <View className="mt-[3px] flex-row items-center justify-center gap-6">
+        {trips.map((item, index) => (
+          <View
+            key={item.tripId}
+            className={`rounded-100 h-6 w-6 ${
+              index === activeIndex ? 'bg-black' : 'bg-gray-4'
+            }`}
+          />
+        ))}
+      </View>
+    </>
   );
 }
 
@@ -290,3 +296,22 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
 });
+
+function toTiltStyle(tilt: Animated.AnimatedInterpolation<number>) {
+  return {
+    transform: [
+      {
+        translateX: tilt.interpolate({
+          inputRange: [0, 1],
+          outputRange: [0, BACKDROP_OFFSET_X],
+        }),
+      },
+      {
+        rotate: tilt.interpolate({
+          inputRange: [0, 1],
+          outputRange: ['0deg', BACKDROP_ROTATION],
+        }),
+      },
+    ],
+  };
+}

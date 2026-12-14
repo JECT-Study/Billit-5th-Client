@@ -47,7 +47,6 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
   const [filter, setFilter] = useState<TripListFilter | undefined>(undefined);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const inviteCodeDialogState = useInviteCodeDialogOnSignup();
-  const [activeCarouselIndex, setActiveCarouselIndex] = useState(0);
   const [listSession, setListSession] = useState(() => ({
     today: getTodayIsoDate(),
     id: ++nextListSession,
@@ -65,7 +64,6 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
       id: ++nextListSession,
       isManualRefresh: false,
     });
-    setActiveCarouselIndex(0);
   }, []);
 
   function handlePullToRefresh() {
@@ -74,7 +72,6 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
       id: ++nextListSession,
       isManualRefresh: true,
     });
-    setActiveCarouselIndex(0);
   }
 
   useFocusEffect(
@@ -98,10 +95,6 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
   const ongoingTrips = useMemo(
     () => ongoingTripListQuery.data?.pages.flatMap((page) => page.data) ?? [],
     [ongoingTripListQuery.data],
-  );
-  const activeOngoingTripIndex = Math.min(
-    activeCarouselIndex,
-    Math.max(ongoingTrips.length - 1, 0),
   );
   const isListSkeletonVisible = useSkeletonVisible(tripListQuery.isPending);
   const isOngoingSkeletonVisible = useSkeletonVisible(
@@ -176,10 +169,6 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
     setFilter(nextFilter);
   }
 
-  function handleChangeCardIndex(index: number) {
-    setActiveCarouselIndex(index);
-  }
-
   // 바닥 근처까지 내려오면 다음 페이지를 불러온다
   function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
@@ -237,25 +226,12 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
             <TripCardSkeleton />
           </View>
         ) : ongoingTrips.length > 0 ? (
-          <>
-            <TripCardStack
-              trips={ongoingTrips}
-              activeIndex={activeOngoingTripIndex}
-              onChangeIndex={handleChangeCardIndex}
-              onPressInTrip={handlePressInTrip}
-              onPressTrip={handlePressTrip}
-            />
-            <View className="mt-[3px] flex-row items-center justify-center gap-6">
-              {ongoingTrips.map((trip, index) => (
-                <View
-                  key={trip.tripId}
-                  className={`rounded-100 h-6 w-6 ${
-                    index === activeOngoingTripIndex ? 'bg-black' : 'bg-gray-4'
-                  }`}
-                />
-              ))}
-            </View>
-          </>
+          <TripCardStack
+            key={sessionId}
+            trips={ongoingTrips}
+            onPressInTrip={handlePressInTrip}
+            onPressTrip={handlePressTrip}
+          />
         ) : (
           // 진행중인 여행이 없을 때 상단 생성 CTA를 보여준다.
           <View className="mt-32 gap-10">

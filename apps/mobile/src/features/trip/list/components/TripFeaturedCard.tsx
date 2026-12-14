@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
-import CardUnionSvg from '@/assets/images/trip/card-union.svg';
 import CoinBagSvg from '@/assets/images/trip/coin-bag.svg';
+import { TripCardPattern } from '@/features/trip/list/components/TripCardPattern';
 import type { TripListItem } from '@/features/trip/list/tripListSchema';
 import {
   formatTripDateRange,
@@ -12,26 +12,21 @@ import { SHADOW } from '@/theme/theme.generated';
 
 type TripFeaturedCardProps = {
   trip: TripListItem;
+  patternIndex: number;
 };
 
 // Figma: 여행 목록 상단 진행중 여행 카드 (3227:83947)
 // 뒤에 겹치는 카드 레이어와 넘기는 동작은 TripCardStack이 맡는다.
-export function TripFeaturedCard({ trip }: TripFeaturedCardProps) {
+export function TripFeaturedCard({
+  trip,
+  patternIndex,
+}: TripFeaturedCardProps) {
   return (
     <View
       className="rounded-24 h-[172px] w-full overflow-hidden bg-sky-50"
       style={{ boxShadow: SHADOW['inner-glow'] }}
     >
-      {/* 오른쪽 장식: 110 박스를 45° 돌리고, 190 SVG를 박스 기준으로 맞춘다 */}
-      <View
-        pointerEvents="none"
-        className="absolute right-[9px] top-[54px] h-[110px] w-[110px]"
-        style={{ transform: [{ rotate: '45deg' }] }}
-      >
-        <View className="absolute left-[-40px] top-[-50px]">
-          <CardUnionSvg width={190} height={190} />
-        </View>
-      </View>
+      <TripCardPattern index={patternIndex} />
 
       <View className="absolute left-[22px] top-[18px] gap-8">
         <View className="w-[283px] gap-4">
