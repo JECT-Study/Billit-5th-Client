@@ -44,6 +44,8 @@ import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 import { COLORS } from '@/theme/theme.generated';
 
+const SHARE_NOTICE =
+  '정산서에는 참여자의 닉네임과 송금 금액이 포함돼요.\n공유 대상을 확인해 주세요.';
 const TITLE = '내 정산서';
 const BOTTOM_OVERLAY_HEIGHT = 126;
 
@@ -270,6 +272,9 @@ export function SettlementStatementScreen({
               상세 내역 보기
             </Text>
             를 통해 확인해주세요.
+          </Text>
+          <Text className="text-caption-2 text-secondary font-normal">
+            {SHARE_NOTICE}
           </Text>
         </View>
       </View>
