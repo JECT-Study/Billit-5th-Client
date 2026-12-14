@@ -24,7 +24,10 @@ export function canCancelSettlement(
 
 export function getCancelSettlementErrorMessage(error: unknown) {
   const apiError = parseApiError(error);
-  if (apiError?.status === 409 && apiError.code === 'CANCELLATION_NOT_ALLOWED')
+  if (
+    apiError?.status === 409 &&
+    apiError.code === 'SETTLEMENT_CANCELLATION_NOT_ALLOWED'
+  )
     return SETTLEMENT_CANCEL_NOT_ALLOWED_MESSAGE;
   return apiError?.message ?? SETTLEMENT_CANCEL_FAILED_MESSAGE;
 }

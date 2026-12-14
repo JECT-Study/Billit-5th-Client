@@ -99,7 +99,6 @@ const settlementBaseSchema = z.object({
   createdAt: z.iso.datetime({ offset: true }),
   totals: z.array(currencyAmountSchema),
 });
-// 확정 응답에 hasDeletedRecords가 오는지 확인되지 않아 상세 조회 스키마와 나눠 둔다.
 export const settlementConfirmationSchema = settlementBaseSchema.extend({
   tripMemberIds: z.array(z.string()),
   transfers: z.array(transferSchema),
