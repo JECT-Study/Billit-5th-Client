@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   View,
   type NativeScrollEvent,
@@ -21,6 +22,7 @@ import { TripDetailSkeleton } from '@/features/trip/detail/components/TripDetail
 import { TripDetailHeading } from '@/features/trip/detail/components/TripDetailHeading';
 import { TripRecordSection } from '@/features/trip/detail/components/TripRecordSection';
 import { TripShareSummary } from '@/features/trip/detail/components/TripShareSummary';
+import { useTripDetailRefresh } from '@/features/trip/detail/hooks/useTripDetailRefresh';
 import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
 import { usePrefetchTripExpenses } from '@/features/expense/list/hooks/usePrefetchTripExpenses';
 import {
@@ -155,6 +157,7 @@ function TripDetailContent({
   const hasBottomBar = canAddExpense(trip);
   const [scrollEndCount, setScrollEndCount] = useState(0);
   const isCloseToEndRef = useRef(false);
+  const { isRefreshing, refresh } = useTripDetailRefresh(trip.tripId);
 
   // 끝 근처로 들어오는 순간에만 세어 스크롤 중 같은 페이지를 여러 번 요청하지 않는다.
   function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
@@ -166,6 +169,10 @@ function TripDetailContent({
 
   function handleDismissResultToast() {
     onDismissResultToast?.();
+  }
+
+  function handleRefresh() {
+    refresh();
   }
 
   function handlePressSettings() {
@@ -230,6 +237,9 @@ function TripDetailContent({
         showsVerticalScrollIndicator={false}
         onScroll={handleScroll}
         scrollEventThrottle={16}
+        refreshControl={
+          <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
+        }
       >
         <TripDetailHeading trip={trip} />
         <View className="mt-18">
