@@ -226,7 +226,7 @@ function findSettlement(
     throw toApiError(
       config,
       404,
-      'SETTLEMENT_NOT_FOUND',
+      'COMMON_NOT_FOUND',
       '정산을 찾을 수 없습니다.',
     );
   }
@@ -313,7 +313,7 @@ function handleCancel(
     throw toApiError(
       config,
       409,
-      'CANCELLATION_NOT_ALLOWED',
+      'SETTLEMENT_CANCELLATION_NOT_ALLOWED',
       '정산을 취소할 수 없습니다.',
     );
   }
@@ -339,7 +339,7 @@ function handleReceive(
     throw toApiError(
       config,
       409,
-      'RECEIPT_CONFIRMATION_NOT_ALLOWED',
+      'SETTLEMENT_RECEIPT_NOT_ALLOWED',
       '받음 처리를 할 수 없습니다.',
     );
   }

@@ -62,10 +62,10 @@ function apiError(status: number, code: string, message?: string) {
 }
 
 describe('getCancelSettlementErrorMessage', () => {
-  it('409 CANCELLATION_NOT_ALLOWED는 취소 불가 문구를 보여준다', () => {
+  it('409 SETTLEMENT_CANCELLATION_NOT_ALLOWED는 취소 불가 문구를 보여준다', () => {
     expect(
       getCancelSettlementErrorMessage(
-        apiError(409, 'CANCELLATION_NOT_ALLOWED', '서버 문구'),
+        apiError(409, 'SETTLEMENT_CANCELLATION_NOT_ALLOWED', '서버 문구'),
       ),
     ).toBe(SETTLEMENT_CANCEL_NOT_ALLOWED_MESSAGE);
   });
