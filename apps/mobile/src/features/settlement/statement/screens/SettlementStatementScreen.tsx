@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -100,6 +100,7 @@ export function SettlementStatementScreen({
   const [toast, setToast] = useState<StatementToast | null>(null);
   const [isPermissionDialogVisible, setIsPermissionDialogVisible] =
     useState(false);
+  const [isManualRefresh, setIsManualRefresh] = useState(false);
   const insets = useSafeAreaInsets();
   const {
     contentRef,
@@ -126,6 +127,13 @@ export function SettlementStatementScreen({
 
   function handleRetry() {
     void statementQuery.refetch();
+  }
+
+  function handleRefresh() {
+    setIsManualRefresh(true);
+    void Promise.all([statementQuery.refetch(), tripQuery.refetch()]).finally(
+      () => setIsManualRefresh(false),
+    );
   }
 
   function handlePressReceive(transfer: SettlementTransfer) {
@@ -205,7 +213,7 @@ export function SettlementStatementScreen({
       selectedCurrency !== null && currencies.includes(selectedCurrency)
         ? selectedCurrency
         : null;
-    const renderReceiveFooter = isMyStatement(statement, myTripMemberId)
+    const renderTransferFooter = isMyStatement(statement, myTripMemberId)
       ? (transfer: SettlementTransfer) => (
           <ReceivedCheck
             transfer={transfer}
@@ -240,7 +248,7 @@ export function SettlementStatementScreen({
                 section={section}
                 statement={statement}
                 hasHeading={isByCurrency}
-                renderReceiveFooter={renderReceiveFooter}
+                renderTransferFooter={renderTransferFooter}
               />
             ))}
             {statement.hasDeletedRecords ? <StatementDeletedNotice /> : null}
@@ -275,6 +283,12 @@ export function SettlementStatementScreen({
             ? BOTTOM_OVERLAY_HEIGHT + insets.bottom
             : 24 + insets.bottom,
         }}
+        refreshControl={
+          <RefreshControl
+            refreshing={isManualRefresh}
+            onRefresh={handleRefresh}
+          />
+        }
         showsVerticalScrollIndicator={false}
       >
         {renderContent()}

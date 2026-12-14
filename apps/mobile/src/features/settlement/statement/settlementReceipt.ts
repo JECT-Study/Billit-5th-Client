@@ -29,13 +29,28 @@ export function canReceiveTransfer({
   );
 }
 
-export type ReceiveCheckState = 'received' | 'receivable' | 'disabled';
+function isWaitingForReceipt({
+  transfer,
+  statement,
+  myTripMemberId,
+}: ReceiveTransferInput) {
+  return (
+    isMyStatement(statement, myTripMemberId) &&
+    transfer.senderTripMemberId === myTripMemberId &&
+    transfer.receivedAt === null &&
+    statement.status === 'IN_PROGRESS'
+  );
+}
+
+export type ReceiveCheckState =
+  'received' | 'receivable' | 'waiting' | 'disabled';
 
 export function getReceiveCheckState(
   input: ReceiveTransferInput,
 ): ReceiveCheckState {
   if (input.transfer.receivedAt !== null) return 'received';
-  return canReceiveTransfer(input) ? 'receivable' : 'disabled';
+  if (canReceiveTransfer(input)) return 'receivable';
+  return isWaitingForReceipt(input) ? 'waiting' : 'disabled';
 }
 
 export function applyReceiptConfirmation(

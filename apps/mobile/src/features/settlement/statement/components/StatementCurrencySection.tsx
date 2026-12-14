@@ -14,14 +14,14 @@ type StatementCurrencySectionProps = {
   section: StatementSection;
   statement: Pick<SettlementStatement, 'participants' | 'tripMemberId'>;
   hasHeading: boolean;
-  renderReceiveFooter?: (transfer: SettlementTransfer) => ReactNode;
+  renderTransferFooter?: (transfer: SettlementTransfer) => ReactNode;
 };
 
 export function StatementCurrencySection({
   section,
   statement,
   hasHeading,
-  renderReceiveFooter,
+  renderTransferFooter,
 }: StatementCurrencySectionProps) {
   return (
     <View className="gap-18">
@@ -37,7 +37,7 @@ export function StatementCurrencySection({
         totalAmount={section.receiveTotal}
         transfers={section.receives}
         statement={statement}
-        renderTransferFooter={renderReceiveFooter}
+        renderTransferFooter={renderTransferFooter}
       />
       <TransferSummaryCard
         direction="send"
@@ -45,6 +45,7 @@ export function StatementCurrencySection({
         totalAmount={section.sendTotal}
         transfers={section.sends}
         statement={statement}
+        renderTransferFooter={renderTransferFooter}
       />
     </View>
   );

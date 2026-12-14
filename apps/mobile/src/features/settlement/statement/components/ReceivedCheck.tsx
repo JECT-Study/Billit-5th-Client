@@ -9,6 +9,7 @@ import { COLORS } from '@/theme/theme.generated';
 const BOX_STYLES: Record<ReceiveCheckState, string> = {
   received: 'bg-sky-40',
   receivable: 'border-[0.5px] border-sky-60',
+  waiting: 'border-[0.5px] border-sky-60',
   disabled: 'border-[0.5px] border-gray-4',
 };
 

@@ -112,6 +112,43 @@ describe('getReceiveCheckState', () => {
   });
 });
 
+describe('보낸 사람의 받았어요 표시', () => {
+  const sentTransfer = transfer({
+    senderTripMemberId: 'm-1',
+    receiverTripMemberId: 'm-2',
+  });
+
+  it('상대가 받기 전이면 누를 수 없는 waiting이다', () => {
+    const input = {
+      transfer: sentTransfer,
+      statement: myStatement,
+      myTripMemberId: 'm-1',
+    };
+    expect(canReceiveTransfer(input)).toBe(false);
+    expect(getReceiveCheckState(input)).toBe('waiting');
+  });
+
+  it('상대가 받았으면 received다', () => {
+    expect(
+      getReceiveCheckState({
+        transfer: { ...sentTransfer, receivedAt: '2026-10-28T00:00:00Z' },
+        statement: myStatement,
+        myTripMemberId: 'm-1',
+      }),
+    ).toBe('received');
+  });
+
+  it('정산중이 아니면 disabled다', () => {
+    expect(
+      getReceiveCheckState({
+        transfer: sentTransfer,
+        statement: { ...myStatement, status: 'CANCELED' },
+        myTripMemberId: 'm-1',
+      }),
+    ).toBe('disabled');
+  });
+});
+
 describe('applyReceiptConfirmation', () => {
   const statement = {
     settlementId: 's-1',
