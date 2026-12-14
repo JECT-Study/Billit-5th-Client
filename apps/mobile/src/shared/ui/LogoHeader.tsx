@@ -27,7 +27,7 @@ export function LogoHeader({ onPressNotification }: LogoHeaderProps) {
         accessibilityRole="button"
         accessibilityLabel="알림"
         onPress={handlePressNotification}
-        className="h-48 w-44 items-center justify-center"
+        className="h-48 w-[44px] items-center justify-center"
       >
         <BellIcon size={22} color={COLORS['gray-6']} />
       </Pressable>
