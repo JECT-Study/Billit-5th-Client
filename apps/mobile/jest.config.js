@@ -1,3 +1,6 @@
+// 날짜 표시 테스트가 기기 시간대에 따라 달라지지 않도록 CI(UTC)와 로컬 모두 한국 시간으로 실행한다.
+process.env.TZ = 'Asia/Seoul';
+
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',

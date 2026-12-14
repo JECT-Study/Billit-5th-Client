@@ -4,11 +4,19 @@ import {
   preparationViewSchema,
   preparationLockExpirySchema,
   previewSchema,
+  receiptConfirmationSchema,
+  settlementCancellationSchema,
+  settlementConfirmationSchema,
   settlementDetailSchema,
+  settlementListResponseSchema,
+  settlementStatementSchema,
+  statementListResponseSchema,
   type Preparation,
+  type SettlementMethod,
+  type SettlementStatus,
 } from '@/features/settlement/settlementSchema';
+import { toSettlementStatusQuery } from '@/features/settlement/settlementFilter';
 
-export type SettlementMethod = 'KRW_UNIFIED' | 'BY_CURRENCY';
 export type PreparationInput =
   | { selectionMode: 'EXPLICIT'; expenseIds: string[] }
   | {
@@ -84,7 +92,7 @@ export async function confirmSettlement(
     { settlementMethod: method },
     { headers: headers(preparation.lockToken) },
   );
-  return settlementDetailSchema.parse(response.data.data);
+  return settlementConfirmationSchema.parse(response.data.data);
 }
 export async function getSettlementDetail(
   tripId: string,
@@ -94,4 +102,69 @@ export async function getSettlementDetail(
     base(tripId, settlementId),
   );
   return settlementDetailSchema.parse(response.data.data);
+}
+
+type TripSettlementsParams = {
+  tripId: string;
+  status?: SettlementStatus;
+  page?: number;
+  size?: number;
+};
+
+export async function getTripSettlements({
+  tripId,
+  status,
+  page = 0,
+  size = 20,
+}: TripSettlementsParams) {
+  const response = await apiClient.get<unknown>(base(tripId), {
+    params: { page, size, ...toSettlementStatusQuery(status) },
+  });
+  return settlementListResponseSchema.parse(response.data);
+}
+type MySettlementStatementsParams = {
+  tripId: string;
+  status?: SettlementStatus;
+  page?: number;
+  size?: number;
+};
+
+// TODO: 서버에 tripId 필터가 추가되면 실제 응답으로 확인한다. 지금 서버는 tripId를 무시하고 모든 여행을 돌려준다.
+export async function getMySettlementStatements({
+  tripId,
+  status,
+  page = 0,
+  size = 20,
+}: MySettlementStatementsParams) {
+  const response = await apiClient.get<unknown>(
+    '/api/v1/me/settlement-statements',
+    { params: { tripId, page, size, ...toSettlementStatusQuery(status) } },
+  );
+  return statementListResponseSchema.parse(response.data);
+}
+export async function getSettlementStatement(
+  tripId: string,
+  settlementId: string,
+  tripMemberId: string,
+) {
+  const response = await apiClient.get<{ data: unknown }>(
+    `${base(tripId, settlementId)}/statements/${encodeURIComponent(tripMemberId)}`,
+  );
+  return settlementStatementSchema.parse(response.data.data);
+}
+export async function cancelSettlement(tripId: string, settlementId: string) {
+  const response = await apiClient.post<{ data: unknown }>(
+    `${base(tripId, settlementId)}/cancel`,
+  );
+  return settlementCancellationSchema.parse(response.data.data);
+}
+export async function receiveTransfer(
+  tripId: string,
+  settlementId: string,
+  transferId: string,
+) {
+  const response = await apiClient.post<{ data: unknown }>(
+    `${base(tripId, settlementId)}/transfers/${encodeURIComponent(transferId)}/receipt-confirmation`,
+  );
+  return receiptConfirmationSchema.parse(response.data.data);
 }

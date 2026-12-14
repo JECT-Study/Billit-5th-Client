@@ -7,6 +7,7 @@ import {
   type TripSettingsNotice,
 } from '@/features/trip/settings/tripSettings';
 import { parseApiError } from '@/lib/apiError';
+import { SETTLEMENT_CANCELED_MESSAGE } from '@/features/settlement/detail/settlementDetail';
 
 // 설정 화면과 같은 모양(안내 문구 + 떠날 곳)을 쓴다. 상세 화면은 항상 떠난다.
 export type TripDetailNotice = TripSettingsNotice;
@@ -63,4 +64,12 @@ export function getExpenseResultToastMessage({
   if (expenseEdited === '1') return '지출이 수정되었어요.';
   if (expenseDeleted === '1') return '지출이 삭제되었어요.';
   return null;
+}
+
+export function getSettlementResultToastMessage({
+  settlementCanceled,
+}: {
+  settlementCanceled?: string;
+}) {
+  return settlementCanceled === '1' ? SETTLEMENT_CANCELED_MESSAGE : null;
 }

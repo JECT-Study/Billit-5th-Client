@@ -10,14 +10,15 @@ import {
   TripRecordTabs,
   type TripRecordTab,
 } from '@/features/trip/detail/components/TripRecordTabs';
-import { TripSettlementFilterChips } from '@/features/trip/detail/components/TripSettlementFilterChips';
+import { SettlementFilterChips } from '@/features/settlement/components/SettlementFilterChips';
+import { TripSettlementList } from '@/features/settlement/list/components/TripSettlementList';
+import type { SettlementStatus } from '@/features/settlement/settlementSchema';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import {
   ALL_EXPENSE_FILTER,
   toExpenseDateQuery,
   tripExpenseFilterReducer,
 } from '@/features/trip/detail/tripExpenseFilter';
-import type { TripSettlementStatus } from '@/features/trip/detail/tripSettlementFilter';
 import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
 import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
@@ -46,7 +47,7 @@ export function TripRecordSection({
     ALL_EXPENSE_FILTER,
   );
   const [settlementStatus, setSettlementStatus] = useState<
-    TripSettlementStatus | undefined
+    SettlementStatus | undefined
   >(undefined);
   const expensesQuery = useExpensesQuery(
     trip.tripId,
@@ -69,15 +70,12 @@ export function TripRecordSection({
   useEffect(() => {
     if (scrollEndCount > 0) loadNextPageRef.current();
   }, [scrollEndCount]);
-  // TODO(SETTLE-08): toSettlementStatusQuery(settlementStatus)로 정산 목록을 조회한다.
 
   function handleChangeTab(nextTab: TripRecordTab) {
     setTab(nextTab);
   }
 
-  function handleChangeSettlementStatus(
-    status: TripSettlementStatus | undefined,
-  ) {
+  function handleChangeSettlementStatus(status: SettlementStatus | undefined) {
     setSettlementStatus(status);
   }
 
@@ -173,7 +171,7 @@ export function TripRecordSection({
             onClearRange={handleClearRange}
           />
         ) : (
-          <TripSettlementFilterChips
+          <SettlementFilterChips
             value={settlementStatus}
             onChange={handleChangeSettlementStatus}
           />
@@ -189,7 +187,16 @@ export function TripRecordSection({
           className="mt-12"
         />
       ) : null}
-      {tab === 'EXPENSE' ? renderExpenses() : renderEmpty()}
+      {tab === 'EXPENSE' ? (
+        renderExpenses()
+      ) : (
+        <TripSettlementList
+          tripId={trip.tripId}
+          status={settlementStatus}
+          emptyMessage={EMPTY_MESSAGES.SETTLEMENT}
+          scrollEndCount={scrollEndCount}
+        />
+      )}
     </View>
   );
 }

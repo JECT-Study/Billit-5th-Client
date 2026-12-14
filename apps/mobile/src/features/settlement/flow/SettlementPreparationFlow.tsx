@@ -19,14 +19,14 @@ import {
   confirmSettlement,
   extendPreparation,
   previewSettlement,
-  type SettlementMethod,
 } from '@/features/settlement/services/settlementApi';
 import { clearSavedPreparation } from '@/features/settlement/services/settlementPreparationStorage';
 import { createSettlementLockRenewal } from '@/features/settlement/services/settlementLockRenewal';
 import { checkSettlementConfirmation } from '@/features/settlement/services/settlementRecovery';
 import type {
   Preparation,
-  SettlementDetail,
+  SettlementConfirmation,
+  SettlementMethod,
   SettlementPreview,
 } from '@/features/settlement/settlementSchema';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
@@ -40,7 +40,7 @@ type Props = {
   isRestoredPreparation: boolean;
   initialMethod: SettlementMethod | null;
   onExit: (message?: string, wasCanceled?: boolean) => void;
-  onConfirmed: (detail: SettlementDetail) => void;
+  onConfirmed: (detail: SettlementConfirmation) => void;
   children: ReactNode;
 };
 type Flow = {
@@ -267,7 +267,7 @@ export function SettlementPreparationFlowProvider({
       params: { tripId: trip.tripId },
     });
   }
-  function finishConfirmation(detail: SettlementDetail) {
+  function finishConfirmation(detail: SettlementConfirmation) {
     if (detail.status === 'CANCELED') {
       resetToSelection('이미 취소된 정산이에요.');
       return;

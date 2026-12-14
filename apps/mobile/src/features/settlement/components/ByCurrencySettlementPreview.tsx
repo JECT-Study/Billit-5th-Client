@@ -198,7 +198,7 @@ export function ByCurrencySettlementPreview({
                     {CURRENCY_NAMES[total.currency]} 정산
                   </Text>
                   <Text className="text-caption-1 text-secondary">
-                    총 {total.expenseCount}건
+                    {total.expenseCount}건
                   </Text>
                 </View>
               </View>

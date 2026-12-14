@@ -19,6 +19,7 @@ type TripListItemProps = {
   today: string;
   onPressIn: (trip: TripListItemData) => void;
   onPress: (trip: TripListItemData) => void;
+  isSpentAmountVisible?: boolean;
 };
 
 const CHIP_TONES: Record<TripDisplayStatus, SelectionChipTone> = {
@@ -34,6 +35,7 @@ export function TripListItem({
   today,
   onPressIn,
   onPress,
+  isSpentAmountVisible = true,
 }: TripListItemProps) {
   const status: TripDisplayStatus = trip.scheduleStatus;
   const isOngoing = status === 'ONGOING';
@@ -85,11 +87,13 @@ export function TripListItem({
           ) : null}
         </View>
       </View>
-      <View className="items-end">
-        <Text className="text-caption-2 text-gray-6 font-semibold">
-          {formatTripSpentAmount(trip.myShareAmountKrw)}
-        </Text>
-      </View>
+      {isSpentAmountVisible ? (
+        <View className="items-end">
+          <Text className="text-caption-2 text-gray-6 font-semibold">
+            {formatTripSpentAmount(trip.myShareAmountKrw)}
+          </Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }

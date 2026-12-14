@@ -28,13 +28,16 @@ export function ExpenseList({ tripId, expenses }: ExpenseListProps) {
   }
 
   return (
-    <View className="bg-light-gray rounded-12 p-18 gap-24">
+    <View className="gap-12">
       {groupExpensesByDate(expenses).map((group) => (
-        <View key={group.date} className="gap-6">
+        <View
+          key={group.date}
+          className="bg-light-gray rounded-12 px-18 gap-6 pb-2 pt-10"
+        >
           <Text className="text-caption-2 text-secondary font-medium">
             {group.title}
           </Text>
-          <View className="gap-6">
+          <View>
             {group.expenses.map((expense) => (
               <ExpenseRow
                 key={expense.expenseId}

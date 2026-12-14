@@ -22,8 +22,10 @@ import {
   CURRENCY_NAMES,
   formatSettlementKrw,
 } from '@/features/settlement/settlementPreviewDisplay';
-import type { SettlementMethod } from '@/features/settlement/services/settlementApi';
-import type { SettlementPreview } from '@/features/settlement/settlementSchema';
+import type {
+  SettlementMethod,
+  SettlementPreview,
+} from '@/features/settlement/settlementSchema';
 import { Button } from '@/shared/ui/Button';
 import { Checkbox } from '@/shared/ui/Checkbox';
 import { CurrencyFlag } from '@/shared/ui/CurrencyFlag';
