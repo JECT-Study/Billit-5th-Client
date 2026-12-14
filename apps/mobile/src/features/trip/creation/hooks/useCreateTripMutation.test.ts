@@ -26,20 +26,22 @@ describe('useCreateTripMutation', () => {
     } as never);
   });
 
-  it('여행방 생성에 성공하면 모든 여행 목록 캐시를 갱신한다', async () => {
+  it('여행방 생성에 성공하면 목록 갱신을 기다리지 않고 완료한다', () => {
+    invalidateQueries.mockReturnValue(new Promise(() => {}));
     useCreateTripMutation();
 
     const options = jest.mocked(useMutation).mock.calls[0]?.[0];
     const onSuccess = options?.onSuccess as
-      ((trip: unknown, variables: unknown) => Promise<unknown>) | undefined;
+      ((trip: unknown, variables: unknown) => unknown) | undefined;
 
     expect(options).toMatchObject({ mutationFn: createTrip, retry: false });
 
-    await onSuccess?.(
+    const result = onSuccess?.(
       {},
       { request: { memberCapacity: 4 }, idempotencyKey: 'key' },
     );
 
+    expect(result).toBeUndefined();
     expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: tripKeys.lists(),
     });
