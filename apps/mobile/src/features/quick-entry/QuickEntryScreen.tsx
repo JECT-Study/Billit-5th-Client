@@ -3,8 +3,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ReceiptPermissionDialog } from '@/features/expense/receipt/components/ReceiptPermissionDialog';
-import { ReceiptScanDialog } from '@/features/expense/receipt/components/ReceiptScanDialog';
 import {
   RECEIPT_RECOGNITION_FAILURE_MESSAGE,
   useReceiptRecognition,
@@ -18,7 +16,9 @@ import {
 import type { TripListItem } from '@/features/trip/list/tripListSchema';
 import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
+import { CameraPermissionDialog } from '@/shared/ui/CameraPermissionDialog';
 import { GradientText } from '@/shared/ui/GradientText';
+import { ImageSourceDialog } from '@/shared/ui/ImageSourceDialog';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { AddIcon } from '@/shared/ui/icons';
 import { LogoHeader } from '@/shared/ui/LogoHeader';
@@ -192,7 +192,7 @@ export function QuickEntryScreen() {
           />
         )}
       </View>
-      <ReceiptScanDialog
+      <ImageSourceDialog
         {...scan.scanDialog}
         onClose={() => {
           scan.scanDialog.onClose();
@@ -208,7 +208,7 @@ export function QuickEntryScreen() {
           ) : null
         }
       />
-      <ReceiptPermissionDialog {...scan.permissionDialog} />
+      <CameraPermissionDialog {...scan.permissionDialog} />
       {recognition.isPending ? (
         <View
           accessibilityViewIsModal

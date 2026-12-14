@@ -38,11 +38,13 @@ export function useReceiptScan(
     handleOpen,
     scanDialog: {
       visible: isOpen,
+      title: '스캔 방식을 골라주세요',
       onClose: () => setIsOpen(false),
       onSelect: handleSelect,
     },
     permissionDialog: {
       visible: isPermissionDialogOpen,
+      description: '영수증을 촬영하려면\n설정에서 카메라 접근을 허용해주세요.',
       onClose: () => setIsPermissionDialogOpen(false),
     },
   };
