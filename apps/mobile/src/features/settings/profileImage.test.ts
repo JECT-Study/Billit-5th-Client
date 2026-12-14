@@ -1,3 +1,4 @@
+import { ImageManipulator } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
 import {
@@ -62,3 +63,67 @@ it.each([true, false])(
     expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
   },
 );
+
+function mockManipulator() {
+  const rendered = {
+    saveAsync: jest.fn().mockResolvedValue({ uri: 'file:///compressed.jpg' }),
+    release: jest.fn(),
+  };
+  const context = {
+    resize: jest.fn(),
+    renderAsync: jest.fn().mockResolvedValue(rendered),
+    release: jest.fn(),
+  };
+  jest
+    .mocked(ImageManipulator.manipulate)
+    .mockReturnValue(
+      context as unknown as ReturnType<typeof ImageManipulator.manipulate>,
+    );
+  return { context, rendered };
+}
+
+function mockPickedAsset(width: number, height: number) {
+  jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({
+    canceled: false,
+    assets: [{ uri: 'file:///original.heic', width, height }],
+  } as ImagePicker.ImagePickerResult);
+}
+
+it('큰 사진은 512로 줄이고 JPEG로 저장한 파일을 돌려준다', async () => {
+  const { context, rendered } = mockManipulator();
+  mockPickedAsset(3024, 3024);
+
+  await expect(pickProfileImage('gallery')).resolves.toEqual({
+    status: 'picked',
+    image: {
+      uri: 'file:///compressed.jpg',
+      mimeType: 'image/jpeg',
+      fileName: 'profile.jpg',
+    },
+  });
+  expect(ImageManipulator.manipulate).toHaveBeenCalledWith(
+    'file:///original.heic',
+  );
+  expect(context.resize).toHaveBeenCalledWith({ width: 512 });
+  expect(rendered.saveAsync).toHaveBeenCalledWith({
+    format: 'jpeg',
+    compress: 0.8,
+  });
+  expect(rendered.release).toHaveBeenCalled();
+  expect(context.release).toHaveBeenCalled();
+});
+
+it('작은 사진은 줄이지 않고 JPEG로만 다시 저장한다', async () => {
+  const { context, rendered } = mockManipulator();
+  mockPickedAsset(400, 400);
+
+  await expect(pickProfileImage('gallery')).resolves.toMatchObject({
+    status: 'picked',
+    image: { uri: 'file:///compressed.jpg', mimeType: 'image/jpeg' },
+  });
+  expect(context.resize).not.toHaveBeenCalled();
+  expect(rendered.saveAsync).toHaveBeenCalledWith({
+    format: 'jpeg',
+    compress: 0.8,
+  });
+});
