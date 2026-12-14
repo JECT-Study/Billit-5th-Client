@@ -1,13 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import CreatedGlowSvg from '@/assets/images/trip/created-glow.svg';
 import { TripCreatedRays } from '@/features/trip/creation/components/TripCreatedRays';
+import { CompletionGlow } from '@/shared/ui/CompletionGlow';
 
 // Figma 2260:19811 기준 위치. 세로는 상태바 아래부터, 가로는 화면 가운데부터 잰다.
-// SVG는 블러가 퍼질 여백까지 포함한 크기라 노드 좌표보다 조금 바깥에서 시작한다.
-const GLOW_TOP = 144;
-const GLOW_OFFSET_FROM_CENTER = -303.5;
 const RAYS_TOP = 92;
 const RAYS_OFFSET_FROM_CENTER = -79.8;
 
@@ -17,17 +14,7 @@ export function TripCreatedDecoration() {
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <View
-        style={[
-          styles.layer,
-          {
-            top: insets.top + GLOW_TOP,
-            marginLeft: GLOW_OFFSET_FROM_CENTER,
-          },
-        ]}
-      >
-        <CreatedGlowSvg />
-      </View>
+      <CompletionGlow />
       <View
         style={[
           styles.layer,

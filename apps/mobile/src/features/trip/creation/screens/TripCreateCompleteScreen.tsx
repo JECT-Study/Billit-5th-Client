@@ -4,6 +4,7 @@ import { Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TripCreatedDecoration } from '@/features/trip/creation/components/TripCreatedDecoration';
+import { TripCreatedFanfare } from '@/features/trip/creation/components/TripCreatedFanfare';
 import { useTripInvitationQuery } from '@/features/trip/invitation/hooks/useTripInvitationQuery';
 import {
   canShareInvitation,
@@ -97,7 +98,6 @@ export function TripCreateCompleteScreen() {
           endColor={COLORS['teal-gradient-end']}
         />
       </View>
-      {/* 팡파레 애니메이션 자리 */}
       <View className="flex-1" />
       <View className="px-24 pb-[29px] pt-8">
         <Text className="text-label-1 text-brand-accent mb-[22px] text-center font-semibold">
@@ -122,6 +122,8 @@ export function TripCreateCompleteScreen() {
           />
         </View>
       </View>
+
+      <TripCreatedFanfare />
 
       {visibleToastMessage ? (
         <Toast message={visibleToastMessage} onDismiss={handleDismissToast} />
