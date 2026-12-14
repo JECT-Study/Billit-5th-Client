@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppState,
   type NativeScrollEvent,
@@ -40,6 +40,7 @@ import { COLORS } from '@/theme/theme.generated';
 
 let nextListSession = 0;
 const LIST_SKELETON_KEYS = ['first', 'second', 'third', 'fourth'] as const;
+const MIN_LISTED_TRIPS = 6;
 
 type Props = { onOpenParticipantSheet: (tripId: string) => void };
 
@@ -47,7 +48,6 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
   const [filter, setFilter] = useState<TripListFilter | undefined>(undefined);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const inviteCodeDialogState = useInviteCodeDialogOnSignup();
-  const [activeCarouselIndex, setActiveCarouselIndex] = useState(0);
   const [listSession, setListSession] = useState(() => ({
     today: getTodayIsoDate(),
     id: ++nextListSession,
@@ -65,7 +65,6 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
       id: ++nextListSession,
       isManualRefresh: false,
     });
-    setActiveCarouselIndex(0);
   }, []);
 
   function handlePullToRefresh() {
@@ -74,7 +73,6 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
       id: ++nextListSession,
       isManualRefresh: true,
     });
-    setActiveCarouselIndex(0);
   }
 
   useFocusEffect(
@@ -99,16 +97,37 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
     () => ongoingTripListQuery.data?.pages.flatMap((page) => page.data) ?? [],
     [ongoingTripListQuery.data],
   );
-  const activeOngoingTripIndex = Math.min(
-    activeCarouselIndex,
-    Math.max(ongoingTrips.length - 1, 0),
-  );
   const isListSkeletonVisible = useSkeletonVisible(tripListQuery.isPending);
   const isOngoingSkeletonVisible = useSkeletonVisible(
     ongoingTripListQuery.isPending,
   );
+  // 진행중 여행은 위 카드에서 보여주므로 전체 목록에서는 뺀다
+  const listedTrips = useMemo(
+    () =>
+      filter === undefined
+        ? trips.filter((trip) => trip.scheduleStatus !== 'ONGOING')
+        : trips,
+    [filter, trips],
+  );
   const isEmpty =
     !tripListQuery.isPending && !isListSkeletonVisible && trips.length === 0;
+  const isOnlyOngoingLeft =
+    filter === undefined &&
+    !tripListQuery.isPending &&
+    !tripListQuery.hasNextPage &&
+    trips.length > 0 &&
+    listedTrips.length === 0;
+
+  // 진행중 여행을 빼고 나면 스크롤할 만큼 남지 않을 수 있어, 그때는 다음 페이지를 바로 이어 불러온다
+  const shouldFillList =
+    listedTrips.length < MIN_LISTED_TRIPS &&
+    tripListQuery.hasNextPage &&
+    !tripListQuery.isFetching &&
+    !tripListQuery.isShowingPreviousData;
+  const { fetchNextPage } = tripListQuery;
+  useEffect(() => {
+    if (shouldFillList) void fetchNextPage();
+  }, [shouldFillList, fetchNextPage]);
   // 보여줄 데이터가 아직 없을 때만 스켈레톤을 보인다. 새로고침은 기존 목록 위에 스피너만 돈다.
   // 금방 끝나는 로딩(탭을 처음 누를 때 등)에서는 자리만 잡고 스켈레톤은 띄우지 않는다.
   const isOngoingPending =
@@ -176,10 +195,6 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
     setFilter(nextFilter);
   }
 
-  function handleChangeCardIndex(index: number) {
-    setActiveCarouselIndex(index);
-  }
-
   // 바닥 근처까지 내려오면 다음 페이지를 불러온다
   function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
@@ -237,25 +252,12 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
             <TripCardSkeleton />
           </View>
         ) : ongoingTrips.length > 0 ? (
-          <>
-            <TripCardStack
-              trips={ongoingTrips}
-              activeIndex={activeOngoingTripIndex}
-              onChangeIndex={handleChangeCardIndex}
-              onPressInTrip={handlePressInTrip}
-              onPressTrip={handlePressTrip}
-            />
-            <View className="mt-[3px] flex-row items-center justify-center gap-6">
-              {ongoingTrips.map((trip, index) => (
-                <View
-                  key={trip.tripId}
-                  className={`rounded-100 h-6 w-6 ${
-                    index === activeOngoingTripIndex ? 'bg-black' : 'bg-gray-4'
-                  }`}
-                />
-              ))}
-            </View>
-          </>
+          <TripCardStack
+            key={sessionId}
+            trips={ongoingTrips}
+            onPressInTrip={handlePressInTrip}
+            onPressTrip={handlePressTrip}
+          />
         ) : (
           // 진행중인 여행이 없을 때 상단 생성 CTA를 보여준다.
           <View className="mt-32 gap-10">
@@ -307,7 +309,7 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
               LIST_SKELETON_KEYS.map((key) => (
                 <TripListItemSkeleton key={key} />
               ))
-            : trips.map((trip) => (
+            : listedTrips.map((trip) => (
                 <TripListItem
                   key={trip.tripId}
                   trip={trip}
@@ -318,6 +320,11 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
               ))}
           {tripListQuery.isFetchingNextPage ? <TripListItemSkeleton /> : null}
         </View>
+        {isOnlyOngoingLeft ? (
+          <Text className="text-strong text-body-1 pt-[109px] text-center font-semibold">
+            {'다른 여행방이 없어요.\n진행 중인 여행은 위에서 확인할 수 있어요.'}
+          </Text>
+        ) : null}
       </ScrollView>
 
       {isMenuOpen ? (

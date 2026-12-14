@@ -1,7 +1,9 @@
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SettlementCompleteCelebration } from '@/features/settlement/components/SettlementCompleteCelebration';
 import { Button } from '@/shared/ui/Button';
+import { CompletionGlow } from '@/shared/ui/CompletionGlow';
 import { GradientText } from '@/shared/ui/GradientText';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Text } from '@/shared/ui/Text';
@@ -23,6 +25,7 @@ export function SettlementCompleteScreen({
       edges={['top', 'left', 'right', 'bottom']}
       className="bg-surface-default flex-1"
     >
+      <CompletionGlow />
       <NavigationHeader title="정산 확정" onPressBack={handlePressTrip} />
       <View className="px-24 pt-32">
         <GradientText
@@ -34,7 +37,6 @@ export function SettlementCompleteScreen({
           endColor={COLORS['teal-gradient-end']}
         />
       </View>
-      {/* 팡파레 애니메이션 자리 */}
       <View className="flex-1" />
       <View className="px-24 pb-8 pt-8">
         <Text className="text-label-1 text-brand-accent mb-28 text-center font-semibold">
@@ -58,6 +60,7 @@ export function SettlementCompleteScreen({
           />
         </View>
       </View>
+      <SettlementCompleteCelebration />
     </SafeAreaView>
   );
 }

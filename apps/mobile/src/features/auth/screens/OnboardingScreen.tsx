@@ -39,14 +39,17 @@ const ONBOARDING_STEPS = [
 export function OnboardingScreen() {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const step = ONBOARDING_STEPS[currentStepIndex];
+  const isFirstStep = currentStepIndex === 0;
   const isLastStep = currentStepIndex === ONBOARDING_STEPS.length - 1;
 
-  function handlePressBody() {
-    if (isLastStep) {
-      return;
-    }
+  function handlePressPrevious() {
+    setCurrentStepIndex((stepIndex) => Math.max(stepIndex - 1, 0));
+  }
 
-    setCurrentStepIndex((stepIndex) => stepIndex + 1);
+  function handlePressNext() {
+    setCurrentStepIndex((stepIndex) =>
+      Math.min(stepIndex + 1, ONBOARDING_STEPS.length - 1),
+    );
   }
 
   function handlePressSkip() {
@@ -67,12 +70,7 @@ export function OnboardingScreen() {
         currentStepIndex={currentStepIndex}
         className="mx-24 mt-[29px]"
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="다음 단계"
-        onPress={handlePressBody}
-        className="pt-26 flex-1 px-24"
-      >
+      <View className="pt-26 flex-1 px-24">
         <OnboardingTitle title={step.title} />
         <View
           className="rounded-30 mt-[97px] flex-1 items-center justify-center px-24"
@@ -85,7 +83,23 @@ export function OnboardingScreen() {
             {step.description}
           </Text>
         </View>
-      </Pressable>
+        <View className="absolute inset-0 flex-row">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="이전 단계"
+            disabled={isFirstStep}
+            onPress={handlePressPrevious}
+            className="flex-1"
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="다음 단계"
+            disabled={isLastStep}
+            onPress={handlePressNext}
+            className="flex-1"
+          />
+        </View>
+      </View>
       <View className="px-24 pb-8 pt-[34px]">
         {isLastStep ? (
           <Button label="시작하기" onPress={handlePressFinishSignup} />

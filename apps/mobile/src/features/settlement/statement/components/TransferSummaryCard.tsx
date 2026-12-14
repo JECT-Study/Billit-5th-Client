@@ -11,6 +11,7 @@ import {
   getStatementParticipantLabel,
 } from '@/features/settlement/statement/settlementStatement';
 import type { Currency } from '@/shared/currency';
+import { SelectionChip } from '@/shared/ui/SelectionChip';
 import { Text } from '@/shared/ui/Text';
 
 export type TransferDirection = 'receive' | 'send';
@@ -83,7 +84,14 @@ export function TransferSummaryCard({
                 transfer.currency,
                 transfer.amount,
               )}
-              isReceived={transfer.receivedAt !== null}
+              isReceived={
+                direction === 'receive' && transfer.receivedAt !== null
+              }
+              badge={
+                direction === 'send' && transfer.receivedAt !== null ? (
+                  <SelectionChip label="보냈어요" tone="badge" />
+                ) : null
+              }
               footer={renderTransferFooter?.(transfer)}
             />
           ))}

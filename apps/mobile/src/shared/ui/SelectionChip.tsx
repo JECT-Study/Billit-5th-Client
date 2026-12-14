@@ -4,16 +4,6 @@ import { CheckIcon } from '@/shared/ui/icons';
 import { Text } from '@/shared/ui/Text';
 import { COLORS } from '@/theme/theme.generated';
 
-// Figma: Selection / Chip (2260:16923)
-// - dark: State=default (2260:16924)
-// - disabled: State=disabled (2260:16926)
-// - checked: State=checked (2260:16928). 오른쪽에 체크 아이콘
-// - stroke: State=stroke (2260:16931)
-// - white: State=status (3711:48879), 비로그인 참여자
-// - solid: 진행중 (3227:83911)
-// - light: 초대중 (3227:83922)
-// - subtle: 예정 (3227:83857)
-// - muted: 종료 (3227:83865)
 export type SelectionChipTone =
   | 'dark'
   | 'disabled'
@@ -23,7 +13,8 @@ export type SelectionChipTone =
   | 'solid'
   | 'light'
   | 'subtle'
-  | 'muted';
+  | 'muted'
+  | 'badge';
 
 type SelectionChipProps = {
   label: string;
@@ -36,39 +27,43 @@ const TONE_STYLES: Record<
 > = {
   dark: {
     containerClassName: 'h-32 px-8 bg-gray-8',
-    labelClassName: 'text-caption-1 text-gray-1',
+    labelClassName: 'text-caption-1 text-gray-1 font-semibold',
   },
   disabled: {
     containerClassName: 'h-32 px-10 bg-gray-2',
-    labelClassName: 'text-caption-1 text-gray-5',
+    labelClassName: 'text-caption-1 text-gray-5 font-semibold',
   },
   checked: {
     containerClassName: 'h-28 pl-10 pr-4 bg-sky-40',
-    labelClassName: 'text-caption-2 -mr-2 text-black',
+    labelClassName: 'text-caption-2 -mr-2 text-black font-semibold',
   },
   stroke: {
     containerClassName: 'h-28 px-10 border border-sky-60 bg-white',
-    labelClassName: 'text-caption-2 text-sky-60',
+    labelClassName: 'text-caption-2 text-sky-60 font-semibold',
   },
   white: {
     containerClassName: 'h-26 px-10 bg-white',
-    labelClassName: 'text-caption-2 text-gray-6',
+    labelClassName: 'text-caption-2 text-gray-6 font-semibold',
   },
   solid: {
     containerClassName: 'h-[22px] px-8 bg-sky-50',
-    labelClassName: 'text-caption-2 text-white',
+    labelClassName: 'text-caption-2 text-white font-semibold',
   },
   light: {
     containerClassName: 'h-[22px] px-8 bg-sky-10',
-    labelClassName: 'text-caption-1 text-sky-50',
+    labelClassName: 'text-caption-1 text-sky-50 font-semibold',
   },
   subtle: {
     containerClassName: 'h-[22px] px-8 bg-gray-1',
-    labelClassName: 'text-caption-1 text-gray-6',
+    labelClassName: 'text-caption-1 text-gray-6 font-semibold',
   },
   muted: {
     containerClassName: 'h-[22px] px-10 bg-gray-2',
-    labelClassName: 'text-caption-1 text-gray-5',
+    labelClassName: 'text-caption-1 text-gray-5 font-semibold',
+  },
+  badge: {
+    containerClassName: 'h-[22px] px-8 bg-sky-50',
+    labelClassName: 'text-caption-1 text-white font-medium',
   },
 };
 
@@ -79,9 +74,7 @@ export function SelectionChip({ label, tone }: SelectionChipProps) {
     <View
       className={`rounded-6 flex-row items-center justify-center ${toneStyle.containerClassName}`}
     >
-      <Text className={`font-semibold ${toneStyle.labelClassName}`}>
-        {label}
-      </Text>
+      <Text className={toneStyle.labelClassName}>{label}</Text>
       {tone === 'checked' ? (
         <CheckIcon size={24} color={COLORS['gray-8']} />
       ) : null}

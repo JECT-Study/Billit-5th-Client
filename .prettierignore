@@ -10,3 +10,4 @@ next-env.d.ts
 ios
 android
 apps/mobile/firebase
+apps/mobile/assets/lottie
