@@ -39,9 +39,9 @@ const googleIosUrlScheme = `com.googleusercontent.apps.${googleIosClientId.repla
 
 // iOS 권한 요청 팝업 문구
 const cameraPermission =
-  '영수증을 촬영해 결제 금액과 내역을 자동으로 입력하기 위해 카메라에 접근합니다.';
+  '영수증과 프로필 사진을 촬영하기 위해 카메라에 접근합니다.';
 const photosPermission =
-  '앨범에 저장된 영수증 사진을 선택해 지출 내역에 첨부하기 위해 사진에 접근합니다.';
+  '영수증 사진을 지출 내역에 첨부하거나 프로필 사진으로 설정하기 위해 사진에 접근합니다.';
 const savePhotosPermission =
   '정산 결과 이미지를 사진 앨범에 저장하기 위해 접근합니다.';
 
