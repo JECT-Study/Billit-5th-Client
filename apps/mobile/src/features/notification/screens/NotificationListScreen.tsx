@@ -56,6 +56,7 @@ export function NotificationListScreen() {
   );
   const isNavigatingRef = useRef(false);
   const notifications = notificationsQuery.data;
+  const isAllRead = unreadCountQuery.data === 0;
   const isSkeletonVisible = useSkeletonVisible(notificationsQuery.isPending);
 
   useRefetchOnScreenFocus(refetchAll);
@@ -217,11 +218,13 @@ export function NotificationListScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="모두 읽음"
-          accessibilityState={{ disabled: unreadCountQuery.data === 0 }}
+          accessibilityState={{ disabled: isAllRead }}
           onPress={handlePressReadAll}
           className="p-10"
         >
-          <Text className="text-headline-1 text-sky-70 font-semibold">
+          <Text
+            className={`text-headline-1 font-semibold ${isAllRead ? 'text-gray-6' : 'text-sky-70'}`}
+          >
             모두 읽음
           </Text>
         </Pressable>
