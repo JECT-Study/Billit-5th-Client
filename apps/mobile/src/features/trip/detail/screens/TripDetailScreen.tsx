@@ -33,6 +33,11 @@ import {
   getTripDetailNotice,
   type TripDetailNotice,
 } from '@/features/trip/detail/tripDetail';
+import {
+  parseTripRecordParams,
+  type TripRecordInitialState,
+  type TripRecordParams,
+} from '@/features/trip/detail/tripRecordParams';
 import { isCloseToScrollEnd } from '@/features/trip/detail/tripDetailScroll';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import {
@@ -68,12 +73,14 @@ function handlePressBack() {
 
 type TripDetailScreenProps = {
   tripId: string | undefined;
+  recordParams?: TripRecordParams;
   resultToastMessage?: string | null;
   onDismissResultToast?: () => void;
 };
 
 export function TripDetailScreen({
   tripId,
+  recordParams = {},
   resultToastMessage = null,
   onDismissResultToast,
 }: TripDetailScreenProps) {
@@ -98,6 +105,7 @@ export function TripDetailScreen({
     return (
       <TripDetailContent
         trip={trip}
+        initialRecordState={parseTripRecordParams(recordParams)}
         resultToastMessage={resultToastMessage}
         onDismissResultToast={handleDismissResultToast}
       />
@@ -142,12 +150,14 @@ function TripDetailPlaceholder({
 
 type TripDetailContentProps = {
   trip: TripDetail;
+  initialRecordState: TripRecordInitialState;
   resultToastMessage: string | null;
   onDismissResultToast?: () => void;
 };
 
 function TripDetailContent({
   trip,
+  initialRecordState,
   resultToastMessage,
   onDismissResultToast,
 }: TripDetailContentProps) {
@@ -249,7 +259,11 @@ function TripDetailContent({
           />
         </View>
         <View className="mt-20 flex-1">
-          <TripRecordSection trip={trip} scrollEndCount={scrollEndCount} />
+          <TripRecordSection
+            trip={trip}
+            scrollEndCount={scrollEndCount}
+            initialState={initialRecordState}
+          />
         </View>
       </ScrollView>
 
