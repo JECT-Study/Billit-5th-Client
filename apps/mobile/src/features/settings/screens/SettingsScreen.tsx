@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useLogoutMutation } from '@/features/auth/hooks/useLogoutMutation';
+import { NotificationLogoHeader } from '@/features/notification/components/NotificationLogoHeader';
 import { SettingsMenuRow } from '@/features/settings/components/SettingsMenuRow';
 import { SettingsMenuSection } from '@/features/settings/components/SettingsMenuSection';
 import { SettingsProfileCard } from '@/features/settings/components/SettingsProfileCard';
@@ -21,7 +22,6 @@ import {
   WonIcon,
 } from '@/shared/ui/icons';
 import { ImageSourceDialog } from '@/shared/ui/ImageSourceDialog';
-import { LogoHeader } from '@/shared/ui/LogoHeader';
 import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 
@@ -38,10 +38,6 @@ export function SettingsScreen() {
     setToast({ message, variant: 'standard' }),
   );
   const appVersion = formatAppVersion(Constants.expoConfig?.version);
-
-  function handlePressNotification() {
-    // TODO: 알림 화면이 생기면 이동
-  }
 
   function handlePressTripList() {
     router.push('/my/trips');
@@ -84,7 +80,7 @@ export function SettingsScreen() {
       edges={['top', 'left', 'right']}
       className="bg-surface-default flex-1"
     >
-      <LogoHeader onPressNotification={handlePressNotification} />
+      <NotificationLogoHeader />
       <ScrollView contentContainerClassName="pb-40 pt-20">
         <SettingsProfileCard
           profile={profileQuery.data}

@@ -8,6 +8,7 @@ import {
   useReceiptRecognition,
 } from '@/features/expense/receipt/hooks/useReceiptRecognition';
 import { useReceiptScan } from '@/features/expense/receipt/hooks/useReceiptScan';
+import { NotificationLogoHeader } from '@/features/notification/components/NotificationLogoHeader';
 import { useTripListQuery } from '@/features/trip/list/hooks/useTripListQuery';
 import {
   formatTripDateRange,
@@ -21,7 +22,6 @@ import { GradientText } from '@/shared/ui/GradientText';
 import { ImageSourceDialog } from '@/shared/ui/ImageSourceDialog';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { AddIcon } from '@/shared/ui/icons';
-import { LogoHeader } from '@/shared/ui/LogoHeader';
 import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 import { COLORS } from '@/theme/theme.generated';
@@ -97,10 +97,6 @@ export function QuickEntryScreen() {
     fetchNextPage,
   ]);
 
-  function handlePressNotification() {
-    // TODO: 알림 화면이 생기면 이동
-  }
-
   function handleSelectTrip(trip: TripListItem) {
     if (scan.isPicking || recognition.isPending) return;
     setSelectedTripId(trip.tripId);
@@ -122,7 +118,7 @@ export function QuickEntryScreen() {
       edges={['top', 'left', 'right']}
       className="bg-surface-default flex-1"
     >
-      <LogoHeader onPressNotification={handlePressNotification} />
+      <NotificationLogoHeader />
       <View className="pt-30 flex-1 px-24">
         <GradientText
           text="어디에 지출을 추가할까요?"
