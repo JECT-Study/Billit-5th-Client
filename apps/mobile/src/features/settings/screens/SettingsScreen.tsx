@@ -9,7 +9,9 @@ import { SettingsMenuRow } from '@/features/settings/components/SettingsMenuRow'
 import { SettingsMenuSection } from '@/features/settings/components/SettingsMenuSection';
 import { SettingsProfileCard } from '@/features/settings/components/SettingsProfileCard';
 import { useMyProfileQuery } from '@/features/settings/hooks/useMyProfileQuery';
+import { useProfileImageChange } from '@/features/settings/hooks/useProfileImageChange';
 import { formatAppVersion } from '@/features/settings/settingsDisplay';
+import { CameraPermissionDialog } from '@/shared/ui/CameraPermissionDialog';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import {
   ListUlIcon,
@@ -18,18 +20,28 @@ import {
   RoundHeartBrokenIcon,
   WonIcon,
 } from '@/shared/ui/icons';
-import { ScreenHeader } from '@/shared/ui/ScreenHeader';
+import { ImageSourceDialog } from '@/shared/ui/ImageSourceDialog';
+import { LogoHeader } from '@/shared/ui/LogoHeader';
 import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 
 const WITHDRAWAL_NOT_READY_MESSAGE = '준비 중이에요';
 
+type ToastState = { message: string; variant: 'standard' | 'compact' };
+
 export function SettingsScreen() {
   const profileQuery = useMyProfileQuery();
   const logoutMutation = useLogoutMutation();
   const [isLogoutDialogVisible, setIsLogoutDialogVisible] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const profileImage = useProfileImageChange((message) =>
+    setToast({ message, variant: 'standard' }),
+  );
   const appVersion = formatAppVersion(Constants.expoConfig?.version);
+
+  function handlePressNotification() {
+    // TODO: 알림 화면이 생기면 이동
+  }
 
   function handlePressTripList() {
     router.push('/my/trips');
@@ -60,11 +72,11 @@ export function SettingsScreen() {
 
   // TODO: 탈퇴 API(USER-06·07)가 준비되면 탈퇴 흐름으로 바꾼다.
   function handlePressWithdrawal() {
-    setToastMessage(WITHDRAWAL_NOT_READY_MESSAGE);
+    setToast({ message: WITHDRAWAL_NOT_READY_MESSAGE, variant: 'compact' });
   }
 
   function handleDismissToast() {
-    setToastMessage(null);
+    setToast(null);
   }
 
   return (
@@ -72,9 +84,14 @@ export function SettingsScreen() {
       edges={['top', 'left', 'right']}
       className="bg-surface-default flex-1"
     >
-      <ScreenHeader title="마이" />
+      <LogoHeader onPressNotification={handlePressNotification} />
       <ScrollView contentContainerClassName="pb-40 pt-20">
-        <SettingsProfileCard profile={profileQuery.data} />
+        <SettingsProfileCard
+          profile={profileQuery.data}
+          onPressAvatar={profileImage.handleOpen}
+          isAvatarDisabled={profileImage.isBusy}
+          isAvatarUploading={profileImage.isUploading}
+        />
         <View className="bg-gray-2 mt-16 h-6" />
         <View className="gap-24 px-24 pt-36">
           <SettingsMenuSection title="내 공간">
@@ -126,10 +143,13 @@ export function SettingsScreen() {
         isConfirming={logoutMutation.isPending}
       />
 
-      {toastMessage ? (
+      <ImageSourceDialog {...profileImage.sourceDialog} />
+      <CameraPermissionDialog {...profileImage.permissionDialog} />
+
+      {toast ? (
         <Toast
-          variant="compact"
-          message={toastMessage}
+          variant={toast.variant}
+          message={toast.message}
           onDismiss={handleDismissToast}
         />
       ) : null}

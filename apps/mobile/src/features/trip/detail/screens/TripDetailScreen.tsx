@@ -41,12 +41,12 @@ import {
   canStartSettlement,
 } from '@/features/trip/tripPermission';
 import type { TripSettingsExit } from '@/features/trip/settings/tripSettings';
-import { ReceiptScanDialog } from '@/features/expense/receipt/components/ReceiptScanDialog';
-import { ReceiptPermissionDialog } from '@/features/expense/receipt/components/ReceiptPermissionDialog';
 import { useReceiptScan } from '@/features/expense/receipt/hooks/useReceiptScan';
 import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
 import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
+import { CameraPermissionDialog } from '@/shared/ui/CameraPermissionDialog';
 import { SettingFillIcon } from '@/shared/ui/icons';
+import { ImageSourceDialog } from '@/shared/ui/ImageSourceDialog';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Toast } from '@/shared/ui/Toast';
 
@@ -261,8 +261,8 @@ function TripDetailContent({
           onPressReceiptExpense={scan.handleOpen}
         />
       ) : null}
-      <ReceiptScanDialog {...scan.scanDialog} />
-      <ReceiptPermissionDialog {...scan.permissionDialog} />
+      <ImageSourceDialog {...scan.scanDialog} />
+      <CameraPermissionDialog {...scan.permissionDialog} />
       {scanError ? (
         <Toast message={scanError} onDismiss={() => setScanError(null)} />
       ) : null}

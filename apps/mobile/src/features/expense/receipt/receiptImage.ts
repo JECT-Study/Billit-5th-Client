@@ -2,8 +2,9 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
 import type { ReceiptImage } from '@/features/expense/receipt/services/receiptRecognitionApi';
+import type { ImageSource } from '@/shared/ui/ImageSourceDialog';
 
-export type ReceiptImageSource = 'camera' | 'gallery';
+export type ReceiptImageSource = ImageSource;
 
 export type PickReceiptImageResult =
   | { status: 'picked'; image: ReceiptImage }
