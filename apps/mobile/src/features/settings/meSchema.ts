@@ -11,3 +11,7 @@ export const meSchema = z.object({
 
 export type SocialProvider = z.infer<typeof socialProviderSchema>;
 export type Me = z.infer<typeof meSchema>;
+
+export const profileImageResponseSchema = z.object({
+  profileImageUrl: z.string(),
+});

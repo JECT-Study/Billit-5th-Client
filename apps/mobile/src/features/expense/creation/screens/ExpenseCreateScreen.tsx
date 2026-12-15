@@ -53,8 +53,6 @@ import {
   hasMissingExpenseFields,
   validateExpense,
 } from '@/features/expense/shared/expenseValidation';
-import { ReceiptScanDialog } from '@/features/expense/receipt/components/ReceiptScanDialog';
-import { ReceiptPermissionDialog } from '@/features/expense/receipt/components/ReceiptPermissionDialog';
 import {
   useReceiptRecognition,
   type RecognizedExpense,
@@ -64,9 +62,11 @@ import { toReceiptItems } from '@/features/expense/receipt/receiptFormValues';
 import type { ReceiptSplitType } from '@/features/expense/receipt/services/receiptRecognitionApi';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import { Button } from '@/shared/ui/Button';
+import { CameraPermissionDialog } from '@/shared/ui/CameraPermissionDialog';
 import { DropdownMenu } from '@/shared/ui/DropdownMenu';
 import { DatePicker, toDateString } from '@/shared/ui/DatePicker';
 import { GradientBackground } from '@/shared/ui/GradientBackground';
+import { ImageSourceDialog } from '@/shared/ui/ImageSourceDialog';
 import type { PopoverAnchor } from '@/shared/ui/popoverPosition';
 import { CameraFillIcon, TriangleDownFillIcon } from '@/shared/ui/icons';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
@@ -610,8 +610,8 @@ export function ExpenseCreateScreen({
           onClose={handleCloseDatePicker}
         />
       ) : null}
-      <ReceiptScanDialog {...scan.scanDialog} />
-      <ReceiptPermissionDialog {...scan.permissionDialog} />
+      <ImageSourceDialog {...scan.scanDialog} />
+      <CameraPermissionDialog {...scan.permissionDialog} />
       {isRecognizingReceipt ? (
         <View
           accessibilityViewIsModal

@@ -3,8 +3,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ReceiptPermissionDialog } from '@/features/expense/receipt/components/ReceiptPermissionDialog';
-import { ReceiptScanDialog } from '@/features/expense/receipt/components/ReceiptScanDialog';
 import {
   RECEIPT_RECOGNITION_FAILURE_MESSAGE,
   useReceiptRecognition,
@@ -18,10 +16,12 @@ import {
 import type { TripListItem } from '@/features/trip/list/tripListSchema';
 import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
+import { CameraPermissionDialog } from '@/shared/ui/CameraPermissionDialog';
 import { GradientText } from '@/shared/ui/GradientText';
+import { ImageSourceDialog } from '@/shared/ui/ImageSourceDialog';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { AddIcon } from '@/shared/ui/icons';
-import { NavigationHeader } from '@/shared/ui/NavigationHeader';
+import { LogoHeader } from '@/shared/ui/LogoHeader';
 import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 import { COLORS } from '@/theme/theme.generated';
@@ -97,6 +97,10 @@ export function QuickEntryScreen() {
     fetchNextPage,
   ]);
 
+  function handlePressNotification() {
+    // TODO: 알림 화면이 생기면 이동
+  }
+
   function handleSelectTrip(trip: TripListItem) {
     if (scan.isPicking || recognition.isPending) return;
     setSelectedTripId(trip.tripId);
@@ -118,10 +122,7 @@ export function QuickEntryScreen() {
       edges={['top', 'left', 'right']}
       className="bg-surface-default flex-1"
     >
-      <NavigationHeader
-        title="빠른 입력"
-        onPressBack={() => router.navigate('/trips')}
-      />
+      <LogoHeader onPressNotification={handlePressNotification} />
       <View className="pt-30 flex-1 px-24">
         <GradientText
           text="어디에 지출을 추가할까요?"
@@ -191,7 +192,7 @@ export function QuickEntryScreen() {
           />
         )}
       </View>
-      <ReceiptScanDialog
+      <ImageSourceDialog
         {...scan.scanDialog}
         onClose={() => {
           scan.scanDialog.onClose();
@@ -207,7 +208,7 @@ export function QuickEntryScreen() {
           ) : null
         }
       />
-      <ReceiptPermissionDialog {...scan.permissionDialog} />
+      <CameraPermissionDialog {...scan.permissionDialog} />
       {recognition.isPending ? (
         <View
           accessibilityViewIsModal
