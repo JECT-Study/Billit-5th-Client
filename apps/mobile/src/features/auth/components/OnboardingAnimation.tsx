@@ -7,27 +7,40 @@ const DESIGN_SCREEN_WIDTH = 375;
 const DESIGN_WIDTH = 296;
 const DESIGN_HEIGHT = 434;
 
-const REPLAY_DELAY_MS = 800;
+const PLAY_COUNT = 2;
+const REST_MS = 1000;
 
 type OnboardingAnimationProps = {
   source: AnimationObject;
+  onComplete: () => void;
 };
 
-export function OnboardingAnimation({ source }: OnboardingAnimationProps) {
+export function OnboardingAnimation({
+  source,
+  onComplete,
+}: OnboardingAnimationProps) {
   const { width } = useWindowDimensions();
   const isReducedMotion = useReducedMotion();
   const lottieRef = useRef<LottieView>(null);
-  const replayTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const finishedCountRef = useRef(0);
+  const restTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  useEffect(() => () => clearTimeout(replayTimerRef.current), []);
+  useEffect(() => () => clearTimeout(restTimerRef.current), []);
 
   function handleAnimationFinish(isCancelled: boolean) {
     if (isCancelled || isReducedMotion) return;
 
-    clearTimeout(replayTimerRef.current);
-    replayTimerRef.current = setTimeout(() => {
-      lottieRef.current?.play(source.ip, source.op);
-    }, REPLAY_DELAY_MS);
+    finishedCountRef.current += 1;
+    const hasPlayedAll = finishedCountRef.current >= PLAY_COUNT;
+
+    clearTimeout(restTimerRef.current);
+    restTimerRef.current = setTimeout(() => {
+      if (hasPlayedAll) {
+        onComplete();
+      } else {
+        lottieRef.current?.play(source.ip, source.op);
+      }
+    }, REST_MS);
   }
 
   return (

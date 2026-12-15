@@ -69,7 +69,11 @@ export function OnboardingScreen() {
       <View className="pt-26 flex-1 px-24">
         <OnboardingTitle title={step.title} />
         <View className="mt-[64px] flex-1 items-center">
-          <OnboardingAnimation key={currentStepIndex} source={step.animation} />
+          <OnboardingAnimation
+            key={currentStepIndex}
+            source={step.animation}
+            onComplete={handlePressNext}
+          />
         </View>
         <View className="absolute inset-0 flex-row">
           <Pressable
