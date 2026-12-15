@@ -193,8 +193,9 @@ const config: ExpoConfig = {
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#73CEFF',
-        image: './assets/images/splash-icon.png',
+        // 빈 화면에서 시작하는 Lottie 스플래시와 이어지도록 로고를 비운다. image를 빼면 Android 빌드가 없는 로고 파일을 참조한다.
+        backgroundColor: '#FFFFFF',
+        image: './assets/images/splash-blank.png',
         imageWidth: 120,
       },
     ],

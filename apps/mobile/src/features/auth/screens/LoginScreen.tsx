@@ -7,6 +7,15 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import KakaoLogo from '@/assets/images/login/kakao.svg';
 import BillitLogo from '@/assets/images/login/logo.svg';
+import {
+  LOGIN_BUTTON_GAP,
+  LOGIN_BUTTON_HEIGHT,
+  LOGIN_BUTTONS_BOTTOM_PADDING,
+  LOGIN_LOGO_BOTTOM_OFFSET,
+  LOGIN_LOGO_CAPTION_GAP,
+  LOGIN_LOGO_HEIGHT,
+  LOGIN_LOGO_WIDTH,
+} from '@/shared/loginLogoLayout';
 import { Text } from '@/shared/ui/Text';
 import { Tooltip } from '@/shared/ui/Tooltip';
 import { parseApiError } from '@/lib/apiError';
@@ -103,21 +112,32 @@ export function LoginScreen() {
     <View className="flex-1">
       <BackgroundGradient />
       <SafeAreaView className="flex-1">
-        {/* 로고+문구: 버튼 위 남은 공간의 가운데에서 pb-[98px]만큼 위로 (Figma 로고 위치와 맞춤) */}
-        <View className="flex-1 items-center justify-center gap-[27px] pb-[98px]">
+        {/* 로고+문구: 버튼 위 남은 공간의 가운데에서 LOGIN_LOGO_BOTTOM_OFFSET만큼 위로 (Figma 로고 위치와 맞춤) */}
+        <View
+          className="flex-1 items-center justify-center"
+          style={{
+            gap: LOGIN_LOGO_CAPTION_GAP,
+            paddingBottom: LOGIN_LOGO_BOTTOM_OFFSET,
+          }}
+        >
           <View
             accessible
             accessibilityRole="header"
             accessibilityLabel="Billit"
           >
-            {/* TODO: 로고 애니메이션 추가 예정 (Figma 주석: UI 완료 후) */}
-            <BillitLogo />
+            <BillitLogo width={LOGIN_LOGO_WIDTH} height={LOGIN_LOGO_HEIGHT} />
           </View>
           <Text className="text-label-1 text-sky-60 font-semibold">
             여행 정산을 쉽고 간편하게
           </Text>
         </View>
-        <View className="gap-14 px-16 pb-[29px]">
+        <View
+          className="px-16"
+          style={{
+            gap: LOGIN_BUTTON_GAP,
+            paddingBottom: LOGIN_BUTTONS_BOTTOM_PADDING,
+          }}
+        >
           {VISIBLE_SOCIAL_LOGIN_OPTIONS.map((option) => (
             <SocialLoginButton
               key={option.id}
@@ -184,7 +204,8 @@ function SocialLoginButton({
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={handlePress}
-        className={`h-[54px] flex-row items-center justify-center ${buttonClassName} ${disabled ? 'opacity-50' : ''}`}
+        style={{ height: LOGIN_BUTTON_HEIGHT }}
+        className={`flex-row items-center justify-center ${buttonClassName} ${disabled ? 'opacity-50' : ''}`}
       >
         {logo}
         <Text className={textClassName}>{label}</Text>
