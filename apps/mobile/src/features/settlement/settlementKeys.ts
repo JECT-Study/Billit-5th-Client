@@ -16,4 +16,6 @@ export const settlementKeys = {
     [...settlementKeys.all, 'statement', tripId, settlementId] as const,
   statement: (tripId: string, settlementId: string, tripMemberId: string) =>
     [...settlementKeys.statements(tripId, settlementId), tripMemberId] as const,
+  myStatement: (settlementId: string) =>
+    [...settlementKeys.all, 'my-statement', settlementId] as const,
 };
