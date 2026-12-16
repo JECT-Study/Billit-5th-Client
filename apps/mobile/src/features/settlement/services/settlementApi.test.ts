@@ -7,6 +7,7 @@ import {
   extendPreparation,
   getPreparation,
   cancelSettlement,
+  getMySettlementStatement,
   getMySettlementStatements,
   getSettlementDetail,
   getSettlementStatement,
@@ -249,52 +250,64 @@ describe('정산서 조회', () => {
     await getTripSettlements({ tripId: '123', status: 'CANCELED', page: 2 });
   });
 
+  const statement = {
+    ...summary,
+    tripName: '오사카 여행',
+    hasDeletedRecords: false,
+    tripMemberId: '11',
+    participants: [
+      {
+        tripMemberId: '11',
+        tripNickname: '민서',
+        participantStatus: 'MEMBER',
+      },
+    ],
+    balances: [
+      {
+        tripMemberId: '11',
+        currency: 'USD',
+        paidAmount: '88.00',
+        shareAmount: '44.00',
+        balance: '44.00',
+      },
+    ],
+    transfers: [],
+    expenses: [
+      {
+        expenseId: '101',
+        name: '저녁',
+        paidDate: '2026-11-04',
+        paymentMethod: 'CARD',
+        currency: 'USD',
+        exchangeRate: '1400.00',
+        amount: '88.00',
+        shareAmount: '44.00',
+        amountKrw: '123200.00',
+        shareAmountKrw: '61600.00',
+        payerTripMemberId: '11',
+      },
+    ],
+  };
+  const { mySendTotals: _, ...statementData } = statement;
+
   it('참여자별 정산서를 조회한다', async () => {
-    const statement = {
-      ...summary,
-      tripName: '오사카 여행',
-      hasDeletedRecords: false,
-      tripMemberId: '11',
-      participants: [
-        {
-          tripMemberId: '11',
-          tripNickname: '민서',
-          participantStatus: 'MEMBER',
-        },
-      ],
-      balances: [
-        {
-          tripMemberId: '11',
-          currency: 'USD',
-          paidAmount: '88.00',
-          shareAmount: '44.00',
-          balance: '44.00',
-        },
-      ],
-      transfers: [],
-      expenses: [
-        {
-          expenseId: '101',
-          name: '저녁',
-          paidDate: '2026-11-04',
-          paymentMethod: 'CARD',
-          currency: 'USD',
-          exchangeRate: '1400.00',
-          amount: '88.00',
-          shareAmount: '44.00',
-          amountKrw: '123200.00',
-          shareAmountKrw: '61600.00',
-          payerTripMemberId: '11',
-        },
-      ],
-    };
-    const { mySendTotals: _, ...statementData } = statement;
     server.use(
       http.get(`${base}/900/statements/11`, () =>
         HttpResponse.json({ data: statementData }),
       ),
     );
     await expect(getSettlementStatement('123', '900', '11')).resolves.toEqual(
+      statementData,
+    );
+  });
+
+  it('정산 ID만으로 내 정산서를 조회한다', async () => {
+    server.use(
+      http.get(`${apiBaseUrl}/api/v1/me/settlement-statements/900`, () =>
+        HttpResponse.json({ data: statementData }),
+      ),
+    );
+    await expect(getMySettlementStatement('900')).resolves.toEqual(
       statementData,
     );
   });

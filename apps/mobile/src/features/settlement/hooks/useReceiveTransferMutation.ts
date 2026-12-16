@@ -15,14 +15,19 @@ export function useReceiveTransferMutation(
     mutationFn: (transferId: string) =>
       receiveTransfer(tripId, settlementId, transferId),
     onSuccess: (receipt) => {
-      queryClient.setQueriesData<SettlementStatement>(
-        { queryKey: settlementKeys.statements(tripId, settlementId) },
-        (statement) =>
-          statement ? applyReceiptConfirmation(statement, receipt) : statement,
-      );
-      void queryClient.invalidateQueries({
-        queryKey: settlementKeys.statements(tripId, settlementId),
-      });
+      for (const queryKey of [
+        settlementKeys.statements(tripId, settlementId),
+        settlementKeys.myStatement(settlementId),
+      ]) {
+        queryClient.setQueriesData<SettlementStatement>(
+          { queryKey },
+          (statement) =>
+            statement
+              ? applyReceiptConfirmation(statement, receipt)
+              : statement,
+        );
+        void queryClient.invalidateQueries({ queryKey });
+      }
       void queryClient.invalidateQueries({
         queryKey: settlementKeys.detail(tripId, settlementId),
       });

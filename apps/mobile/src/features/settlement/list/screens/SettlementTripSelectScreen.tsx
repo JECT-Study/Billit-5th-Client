@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { NotificationLogoHeader } from '@/features/notification/components/NotificationLogoHeader';
 import { usePrefetchTrip } from '@/features/trip/hooks/usePrefetchTrip';
 import { TripListItem } from '@/features/trip/list/components/TripListItem';
 import { TripListItemSkeleton } from '@/features/trip/list/components/TripListItemSkeleton';
@@ -12,7 +13,6 @@ import type { TripListItem as TripListItemData } from '@/features/trip/list/trip
 import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
 import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
-import { LogoHeader } from '@/shared/ui/LogoHeader';
 import { Text } from '@/shared/ui/Text';
 
 const SKELETON_KEYS = ['first', 'second', 'third'] as const;
@@ -31,10 +31,6 @@ export function SettlementTripSelectScreen() {
       ),
     [tripListQuery.data],
   );
-
-  function handlePressNotification() {
-    // TODO: 알림 화면이 생기면 이동
-  }
 
   function handlePressInTrip(trip: TripListItemData) {
     prefetchTrip(trip.tripId);
@@ -113,7 +109,7 @@ export function SettlementTripSelectScreen() {
       edges={['top', 'left', 'right']}
       className="bg-surface-default flex-1"
     >
-      <LogoHeader onPressNotification={handlePressNotification} />
+      <NotificationLogoHeader />
       <FlatList
         data={isSkeletonVisible ? [] : trips}
         keyExtractor={(trip) => trip.tripId}

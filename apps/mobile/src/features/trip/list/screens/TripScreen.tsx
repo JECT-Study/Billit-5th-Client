@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { NotificationLogoHeader } from '@/features/notification/components/NotificationLogoHeader';
 import { usePrefetchTrip } from '@/features/trip/hooks/usePrefetchTrip';
 import { InviteCodeDialog } from '@/features/trip/invitation/components/InviteCodeDialog';
 import { TripCardSkeleton } from '@/features/trip/list/components/TripCardSkeleton';
@@ -34,7 +35,6 @@ import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
 import { GradientBackground } from '@/shared/ui/GradientBackground';
 import { MoreIcon } from '@/shared/ui/icons';
-import { LogoHeader } from '@/shared/ui/LogoHeader';
 import { Text } from '@/shared/ui/Text';
 import { COLORS } from '@/theme/theme.generated';
 
@@ -140,10 +140,6 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
   const isFirstLoadingVisible =
     isOngoingSkeletonVisible || isListSkeletonVisible;
 
-  function handlePressNotification() {
-    // TODO: 알림 화면이 생기면 이동
-  }
-
   function handlePressCreateTrip() {
     router.push('/trips/new');
   }
@@ -216,7 +212,7 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
       <SafeAreaView edges={['top', 'left', 'right']} className="flex-1">
         {/* Figma: 여행방 없음 (3037:54776) */}
         <GradientBackground endColor={COLORS['sky-gradient-end']} />
-        <LogoHeader onPressNotification={handlePressNotification} />
+        <NotificationLogoHeader />
         <ScrollView
           contentContainerStyle={{ flexGrow: 1 }}
           refreshControl={
@@ -241,7 +237,7 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1">
       <GradientBackground />
-      <LogoHeader onPressNotification={handlePressNotification} />
+      <NotificationLogoHeader />
       <View
         className="bg-surface-default px-24 pb-8 pt-4"
         style={{ elevation: 1, zIndex: 1 }}

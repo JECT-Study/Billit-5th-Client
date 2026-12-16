@@ -14,9 +14,14 @@ type ResultParams = {
 };
 
 export default function TripDetailRoute() {
-  const { tripId, ...resultParams } = useLocalSearchParams<
-    { tripId?: string } & ResultParams
-  >();
+  const { tripId, recordTab, settlementStatus, ...resultParams } =
+    useLocalSearchParams<
+      {
+        tripId?: string;
+        recordTab?: string;
+        settlementStatus?: string;
+      } & ResultParams
+    >();
   const navigation = useNavigation<{
     setParams: (params: ResultParams) => void;
   }>();
@@ -31,6 +36,7 @@ export default function TripDetailRoute() {
   return (
     <TripDetailScreen
       tripId={tripId}
+      recordParams={{ recordTab, settlementStatus }}
       resultToastMessage={
         getExpenseResultToastMessage(resultParams) ??
         getSettlementResultToastMessage(resultParams)
