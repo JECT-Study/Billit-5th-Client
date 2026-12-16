@@ -6,6 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useLogoutMutation } from '@/features/auth/hooks/useLogoutMutation';
 import { NotificationLogoHeader } from '@/features/notification/components/NotificationLogoHeader';
+import { NotificationPermissionBanner } from '@/features/notification/components/NotificationPermissionBanner';
+import { NotificationSettingsSection } from '@/features/settings/components/NotificationSettingsSection';
 import { SettingsMenuRow } from '@/features/settings/components/SettingsMenuRow';
 import { SettingsMenuSection } from '@/features/settings/components/SettingsMenuSection';
 import { SettingsProfileCard } from '@/features/settings/components/SettingsProfileCard';
@@ -34,10 +36,12 @@ export function SettingsScreen() {
   const logoutMutation = useLogoutMutation();
   const [isLogoutDialogVisible, setIsLogoutDialogVisible] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
-  const profileImage = useProfileImageChange((message) =>
-    setToast({ message, variant: 'standard' }),
-  );
+  const profileImage = useProfileImageChange(handleShowToast);
   const appVersion = formatAppVersion(Constants.expoConfig?.version);
+
+  function handleShowToast(message: string) {
+    setToast({ message, variant: 'standard' });
+  }
 
   function handlePressTripList() {
     router.push('/my/trips');
@@ -81,6 +85,7 @@ export function SettingsScreen() {
       className="bg-surface-default flex-1"
     >
       <NotificationLogoHeader />
+      <NotificationPermissionBanner />
       <ScrollView contentContainerClassName="pb-40 pt-20">
         <SettingsProfileCard
           profile={profileQuery.data}
@@ -107,6 +112,7 @@ export function SettingsScreen() {
               onPress={handlePressExchangeRate}
             />
           </SettingsMenuSection>
+          <NotificationSettingsSection onShowToast={handleShowToast} />
           <SettingsMenuSection title="계정 관리">
             <SettingsMenuRow
               label="로그아웃"

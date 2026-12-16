@@ -10,14 +10,19 @@ import { useEffect, useRef, useState } from 'react';
 import { initAnalytics, useScreenTracking } from '@/lib/analytics';
 import { apiClient } from '@/lib/api';
 import { usePreviewUpdate } from '@/lib/previewUpdate';
+import { setUpPushNotifications } from '@/lib/pushNotifications';
 import { connectQueryFocusToAppState, queryClient } from '@/lib/queryClient';
 import { initSentry } from '@/lib/sentry';
 
 import { onSessionExpired } from '@/features/auth/services/sessionEvents';
 import { attachTokenRefresh } from '@/features/auth/services/tokenRefresh';
+import { PushNotificationHandler } from '@/features/notification/components/PushNotificationHandler';
+import { useNotificationPermissionRequest } from '@/features/notification/hooks/useNotificationPermissionRequest';
+import { usePushTokenRegistration } from '@/features/notification/hooks/usePushTokenRegistration';
 
 initSentry();
 initAnalytics();
+setUpPushNotifications();
 
 // 회원 API가 401이면 토큰을 갱신하고 다시 보낸다
 attachTokenRefresh(apiClient);
@@ -36,11 +41,14 @@ function RootLayout() {
 
   usePreviewUpdate();
   useScreenTracking();
+  usePushTokenRegistration();
 
   const pathname = usePathname();
   const segments = useSegments();
   const hasEnteredTabs = useRef(false);
   const [isMockingReady, setMockingReady] = useState(!isMockApiEnabled);
+  const isReady = (isFontsLoaded || fontLoadError !== null) && isMockingReady;
+  useNotificationPermissionRequest(isReady);
   const isInTabs = segments[0] === '(tabs)';
   // 정산 단계의 안쪽 스택이 스와이프를 처리한다.
   const isSettlementCreation = /^\/trips\/[^/]+\/settlements\/new(?:\/|$)/.test(
@@ -83,12 +91,13 @@ function RootLayout() {
       .finally(() => setMockingReady(true));
   }, []);
 
-  if ((!isFontsLoaded && !fontLoadError) || !isMockingReady) {
+  if (!isReady) {
     return null;
   }
 
   return (
     <QueryClientProvider client={queryClient}>
+      <PushNotificationHandler isInTabs={isInTabs} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(auth)" options={{ gestureEnabled: false }} />
         <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />

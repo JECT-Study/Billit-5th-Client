@@ -13,3 +13,19 @@ export function onSessionExpired(listener: SessionExpiredListener) {
 export function notifySessionExpired() {
   listeners.forEach((listener) => listener());
 }
+
+// 로그인이나 가입으로 토큰을 저장했을 때 알린다
+type SignedInListener = () => void;
+
+const signedInListeners = new Set<SignedInListener>();
+
+export function onSignedIn(listener: SignedInListener) {
+  signedInListeners.add(listener);
+  return () => {
+    signedInListeners.delete(listener);
+  };
+}
+
+export function notifySignedIn() {
+  signedInListeners.forEach((listener) => listener());
+}
