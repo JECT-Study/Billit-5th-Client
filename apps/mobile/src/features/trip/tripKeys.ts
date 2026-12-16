@@ -5,7 +5,8 @@ export const tripKeys = {
   lists: () => [...tripKeys.all, 'list'] as const,
   list: (today: string, filter?: TripListFilter, session = 0) =>
     [...tripKeys.lists(), today, filter ?? 'ALL', session] as const,
-  detail: (tripId: string) => [...tripKeys.all, 'detail', tripId] as const,
+  details: () => [...tripKeys.all, 'detail'] as const,
+  detail: (tripId: string) => [...tripKeys.details(), tripId] as const,
   invitation: (tripId: string) =>
     [...tripKeys.all, 'invitation', tripId] as const,
   leavePreview: (tripId: string) =>

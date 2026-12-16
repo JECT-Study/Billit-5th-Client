@@ -1,9 +1,8 @@
-import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import type { Me } from '@/features/settings/meSchema';
 import { SOCIAL_PROVIDER_LABELS } from '@/features/settings/settingsDisplay';
-import { UserFillIcon } from '@/shared/ui/icons';
+import { ProfileAvatar } from '@/shared/ui/ProfileAvatar';
 import { SelectionChip } from '@/shared/ui/SelectionChip';
 import { Text } from '@/shared/ui/Text';
 import { COLORS } from '@/theme/theme.generated';
@@ -37,18 +36,9 @@ export function SettingsProfileCard({
           disabled={isDisabled}
           onPress={handlePressAvatar}
           hitSlop={6}
-          className="bg-gray-3 h-32 w-32 items-center justify-center overflow-hidden rounded-full"
+          className="h-32 w-32 overflow-hidden rounded-full"
         >
-          {profile?.profileImageUrl ? (
-            <Image
-              source={{ uri: profile.profileImageUrl }}
-              accessibilityIgnoresInvertColors
-              className="h-32 w-32"
-              contentFit="cover"
-            />
-          ) : (
-            <UserFillIcon size={16} color={COLORS.white} />
-          )}
+          <ProfileAvatar imageUrl={profile?.profileImageUrl} size={32} />
           {isAvatarUploading ? (
             <View className="absolute inset-0 items-center justify-center bg-black/40">
               <ActivityIndicator size="small" color={COLORS.white} />
