@@ -9,13 +9,10 @@ import {
 } from '@/features/expense/detail/expenseDetailDisplay';
 import type { ExpenseDetail } from '@/features/expense/expenseSchema';
 import type { Participant } from '@/features/trip/tripDetailSchema';
-import {
-  CaretDownMdIcon,
-  CaretUpMdIcon,
-  UserFillIcon,
-} from '@/shared/ui/icons';
+import { CaretDownMdIcon, CaretUpMdIcon } from '@/shared/ui/icons';
+import { ProfileAvatar } from '@/shared/ui/ProfileAvatar';
 import { Text } from '@/shared/ui/Text';
-import { COLORS, SHADOW } from '@/theme/theme.generated';
+import { SHADOW } from '@/theme/theme.generated';
 
 type ExpenseShareListProps = {
   expense: Pick<
@@ -33,6 +30,9 @@ export function ExpenseShareList({
 }: ExpenseShareListProps) {
   const [isExpanded, setIsExpanded] = useState(true);
   const CaretIcon = isExpanded ? CaretUpMdIcon : CaretDownMdIcon;
+  const participantById = new Map(
+    participants.map((person) => [person.tripMemberId, person]),
+  );
 
   function handleToggle() {
     setIsExpanded((current) => !current);
@@ -60,12 +60,13 @@ export function ExpenseShareList({
               className="border-gray-2 flex-row items-center justify-between border-b px-4 py-8"
             >
               <View className="flex-1 flex-row items-center gap-6 py-2 pr-10">
-                <View
-                  className="bg-gray-3 h-32 w-32 items-center justify-center rounded-full"
-                  style={{ boxShadow: SHADOW['inner-glow'] }}
-                >
-                  <UserFillIcon size={16} color={COLORS.white} />
-                </View>
+                <ProfileAvatar
+                  imageUrl={
+                    participantById.get(share.tripMemberId)?.profileImageUrl
+                  }
+                  size={32}
+                  boxShadow={SHADOW['inner-glow']}
+                />
                 <View className="flex-1 gap-2">
                   <Text
                     numberOfLines={1}

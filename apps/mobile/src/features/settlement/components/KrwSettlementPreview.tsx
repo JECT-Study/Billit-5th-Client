@@ -9,11 +9,8 @@ import {
   getVisibleParticipantExpenses,
 } from '@/features/settlement/settlementPreviewDisplay';
 import type { Participant, TripDetail } from '@/features/trip/tripDetailSchema';
-import {
-  CaretDownMdIcon,
-  CaretUpMdIcon,
-  UserFillIcon,
-} from '@/shared/ui/icons';
+import { CaretDownMdIcon, CaretUpMdIcon } from '@/shared/ui/icons';
+import { ProfileAvatar } from '@/shared/ui/ProfileAvatar';
 import { Text } from '@/shared/ui/Text';
 import { COLORS } from '@/theme/theme.generated';
 
@@ -46,9 +43,11 @@ function BalanceRow({
         className="flex-row items-center justify-between"
       >
         <View className="flex-1 flex-row items-center gap-6">
-          <View className="bg-gray-2 h-28 w-28 items-center justify-center rounded-full">
-            <UserFillIcon size={18} color={COLORS['gray-4']} />
-          </View>
+          <ProfileAvatar
+            imageUrl={participant?.profileImageUrl}
+            size={28}
+            tone="subtle"
+          />
           <Text
             numberOfLines={1}
             className={`text-label-1 shrink font-semibold ${isWithdrawn ? 'text-gray-4' : 'text-black'}`}
