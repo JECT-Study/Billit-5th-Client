@@ -15,6 +15,7 @@ import { initSentry } from '@/lib/sentry';
 
 import { onSessionExpired } from '@/features/auth/services/sessionEvents';
 import { attachTokenRefresh } from '@/features/auth/services/tokenRefresh';
+import { PushNotificationHandler } from '@/features/notification/components/PushNotificationHandler';
 import { useNotificationPermissionRequest } from '@/features/notification/hooks/useNotificationPermissionRequest';
 import { usePushTokenRegistration } from '@/features/notification/hooks/usePushTokenRegistration';
 
@@ -94,6 +95,7 @@ function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <PushNotificationHandler isInTabs={isInTabs} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(auth)" options={{ gestureEnabled: false }} />
         <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />

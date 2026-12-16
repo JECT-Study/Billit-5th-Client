@@ -1,12 +1,12 @@
 import { Platform } from 'react-native';
 
-import { hasStoredSession } from '@/features/auth/services/authStorage';
 import { getNotifications } from '@/features/notification/services/notificationApi';
 import {
   hasConfirmedSettlement,
   hasRequestedPermission,
   savePermissionRequested,
 } from '@/features/notification/services/notificationPermissionStorage';
+import { isSignedIn } from '@/features/notification/services/notificationSession';
 import { registerPushToken } from '@/features/notification/services/pushTokenRegistration';
 import {
   getNotificationPermission,
@@ -37,11 +37,6 @@ export async function getNotificationPermissionState(): Promise<NotificationPerm
   return canShowDialog && !(await hasRequestedPermission())
     ? 'notRequested'
     : 'denied';
-}
-
-async function isSignedIn() {
-  if (__DEV__ && process.env.EXPO_PUBLIC_USE_MOCK_API === 'true') return true;
-  return hasStoredSession();
 }
 
 async function hasReceivedSettlementRequest() {
