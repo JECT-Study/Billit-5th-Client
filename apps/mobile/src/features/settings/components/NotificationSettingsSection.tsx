@@ -13,10 +13,30 @@ import { Text } from '@/shared/ui/Text';
 
 const CHANGE_FAILED_MESSAGE = '알림 설정을 바꾸지 못했어요. 다시 시도해주세요.';
 
-const SETTING_ROWS: { field: NotificationSettingField; label: string }[] = [
-  { field: 'isSettlementPushEnabled', label: '정산 요청 알림' },
-  { field: 'isReceivedPushEnabled', label: '‘받았어요’ 알림' },
-  { field: 'isExpensePushEnabled', label: '지출 등록 알림' },
+type SettingRow = {
+  field: NotificationSettingField;
+  label: string;
+  turnOffDescription: string;
+};
+
+const SETTING_ROWS: SettingRow[] = [
+  {
+    field: 'isSettlementPushEnabled',
+    label: '정산 요청 알림',
+    turnOffDescription: '알림을 끄면 정산 요청을\n앱에서 직접 확인해야 해요.',
+  },
+  {
+    field: 'isReceivedPushEnabled',
+    label: '‘받았어요’ 알림',
+    turnOffDescription:
+      '알림을 끄면 송금 확인 여부를\n앱에서 직접 확인해야 해요.',
+  },
+  {
+    field: 'isExpensePushEnabled',
+    label: '지출 등록 알림',
+    turnOffDescription:
+      '알림을 끄면 새로 등록된 지출을\n앱에서 직접 확인해야 해요.',
+  },
 ];
 
 type NotificationSettingsSectionProps = {
@@ -30,24 +50,28 @@ export function NotificationSettingsSection({
   const updateMutation = useUpdateNotificationSettingMutation(() =>
     onShowToast(CHANGE_FAILED_MESSAGE),
   );
-  const [fieldToTurnOff, setFieldToTurnOff] =
-    useState<NotificationSettingField | null>(null);
+  // 팝업이 사라지는 동안 문구가 비지 않도록 닫은 뒤에도 row를 남긴다.
+  const [turnOffDialog, setTurnOffDialog] = useState<{
+    row: SettingRow;
+    isVisible: boolean;
+  } | null>(null);
   const settings = settingsQuery.data;
   const isLoadFailed = !settings && !settingsQuery.isFetching;
 
-  function handleChange(field: NotificationSettingField, isEnabled: boolean) {
-    if (isEnabled) updateMutation.mutate({ field, isEnabled });
-    else setFieldToTurnOff(field);
+  function handleChange(row: SettingRow, isEnabled: boolean) {
+    if (isEnabled) updateMutation.mutate({ field: row.field, isEnabled });
+    else setTurnOffDialog({ row, isVisible: true });
   }
 
   function handleCancelTurnOff() {
-    setFieldToTurnOff(null);
+    if (!turnOffDialog) return;
+    setTurnOffDialog({ ...turnOffDialog, isVisible: false });
   }
 
   function handleConfirmTurnOff() {
-    if (!fieldToTurnOff) return;
-    updateMutation.mutate({ field: fieldToTurnOff, isEnabled: false });
-    setFieldToTurnOff(null);
+    if (!turnOffDialog?.isVisible) return;
+    updateMutation.mutate({ field: turnOffDialog.row.field, isEnabled: false });
+    setTurnOffDialog({ ...turnOffDialog, isVisible: false });
   }
 
   function handleRetry() {
@@ -64,20 +88,20 @@ export function NotificationSettingsSection({
           <Button label="다시 시도" variant="inline" onPress={handleRetry} />
         </View>
       ) : (
-        SETTING_ROWS.map(({ field, label }) => (
+        SETTING_ROWS.map((row) => (
           <SettingsSwitchRow
-            key={field}
-            label={label}
+            key={row.field}
+            label={row.label}
             icon={BellIcon}
-            isOn={settings?.[field]}
-            onChange={(isOn) => handleChange(field, isOn)}
+            isOn={settings?.[row.field]}
+            onChange={(isOn) => handleChange(row, isOn)}
           />
         ))
       )}
       <ConfirmDialog
-        visible={fieldToTurnOff !== null}
+        visible={turnOffDialog?.isVisible ?? false}
         title="알림을 끌까요?"
-        description={'알림을 끄면 정산 요청을\n앱에서 직접 확인해야 해요.'}
+        description={turnOffDialog?.row.turnOffDescription ?? ''}
         cancelLabel="취소"
         confirmLabel="끄기"
         onCancel={handleCancelTurnOff}

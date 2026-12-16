@@ -112,6 +112,21 @@ it('끌 때는 팝업에서 확인한 뒤에 바꾼다', () => {
   expect(render().dialog.visible).toBe(false);
 });
 
+it.each([
+  [0, '알림을 끄면 정산 요청을\n앱에서 직접 확인해야 해요.'],
+  [1, '알림을 끄면 송금 확인 여부를\n앱에서 직접 확인해야 해요.'],
+  [2, '알림을 끄면 새로 등록된 지출을\n앱에서 직접 확인해야 해요.'],
+])(
+  '%i번째 알림을 끌 때 맞는 설명을 닫힐 때까지 보여준다',
+  (index, description) => {
+    render().rows[index]?.onChange(false);
+    expect(render().dialog.description).toBe(description);
+
+    render().dialog.onCancel();
+    expect(render().dialog).toMatchObject({ visible: false, description });
+  },
+);
+
 it('팝업을 취소하면 바꾸지 않는다', () => {
   render().rows[0]?.onChange(false);
   render().dialog.onCancel();
