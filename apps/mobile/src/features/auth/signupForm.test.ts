@@ -114,29 +114,4 @@ describe('toCompleteRegistrationRequest', () => {
       'ANDROID',
     );
   });
-
-  it('web이면 요청을 만들지 않고 에러를 던진다', () => {
-    setPlatform('web');
-
-    expect(() => toCompleteRegistrationRequest(signupForm(), terms)).toThrow(
-      '가입은 iOS와 Android에서만 진행할 수 있어요.',
-    );
-  });
-
-  it('앱 버전이 없거나 20자를 넘으면 요청을 만들지 않고 에러를 던진다', () => {
-    setAppVersion(null);
-    expect(() => toCompleteRegistrationRequest(signupForm(), terms)).toThrow(
-      '앱 버전을 확인할 수 없어요.',
-    );
-
-    setAppVersion('1'.repeat(20));
-    expect(toCompleteRegistrationRequest(signupForm(), terms).appVersion).toBe(
-      '1'.repeat(20),
-    );
-
-    setAppVersion('1'.repeat(21));
-    expect(() => toCompleteRegistrationRequest(signupForm(), terms)).toThrow(
-      '앱 버전을 확인할 수 없어요.',
-    );
-  });
 });

@@ -1,28 +1,26 @@
 import '@/global.css';
 import '@/shared/ui/cssInterop';
 
-import * as Sentry from '@sentry/react-native';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { router, Stack, usePathname, useSegments } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
 import { SplashOverlay } from '@/shared/ui/SplashOverlay';
-import { initAnalytics, useScreenTracking } from '@/lib/analytics';
+import { useScreenTracking } from '@/lib/analytics';
 import { apiClient } from '@/lib/api';
 import { usePreviewUpdate } from '@/lib/previewUpdate';
 import { setUpPushNotifications } from '@/lib/pushNotifications';
 import { connectQueryFocusToAppState, queryClient } from '@/lib/queryClient';
-import { initSentry } from '@/lib/sentry';
 
 import { onSessionExpired } from '@/features/auth/services/sessionEvents';
 import { attachTokenRefresh } from '@/features/auth/services/tokenRefresh';
 import { PushNotificationHandler } from '@/features/notification/components/PushNotificationHandler';
 import { useNotificationPermissionRequest } from '@/features/notification/hooks/useNotificationPermissionRequest';
 import { usePushTokenRegistration } from '@/features/notification/hooks/usePushTokenRegistration';
+import { startTelemetry } from '@/features/settings/services/telemetryConsent';
 
-initSentry();
-initAnalytics();
+startTelemetry();
 setUpPushNotifications();
 
 // 회원 API가 401이면 토큰을 갱신하고 다시 보낸다
@@ -32,7 +30,7 @@ connectQueryFocusToAppState();
 const isMockApiEnabled =
   __DEV__ && process.env.EXPO_PUBLIC_USE_MOCK_API === 'true';
 
-function RootLayout() {
+export default function RootLayout() {
   const [isFontsLoaded, fontLoadError] = useFonts({
     'BillitSans-Regular': require('../../../packages/fonts/BillitSans-Regular.ttf'),
     'BillitSans-Medium': require('../../../packages/fonts/BillitSans-Medium.ttf'),
@@ -147,5 +145,3 @@ function RootLayout() {
     </>
   );
 }
-
-export default Sentry.wrap(RootLayout);

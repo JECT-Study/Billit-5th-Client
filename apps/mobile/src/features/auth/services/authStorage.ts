@@ -48,6 +48,17 @@ export async function hasStoredSession(): Promise<boolean> {
   return (await getRefreshToken()) !== null;
 }
 
+// 첫 화면을 그리기 전에 확인해야 할 때만 쓴다
+export function hasStoredSessionSync(): boolean {
+  if (Platform.OS === 'web') {
+    return (
+      typeof localStorage !== 'undefined' &&
+      localStorage.getItem(refreshTokenKey) !== null
+    );
+  }
+  return SecureStore.getItem(refreshTokenKey) !== null;
+}
+
 // access는 mobileTokenStorage에, refresh는 별도 키에 저장
 export function getAccessToken() {
   return mobileTokenStorage.getToken();

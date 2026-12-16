@@ -1,8 +1,7 @@
-import Constants from 'expo-constants';
-import { Platform } from 'react-native';
 import { z } from 'zod';
 
-import { MAX_APP_VERSION_LENGTH } from '@/features/auth/constants';
+import { getClientInfo } from '@/lib/clientInfo';
+
 import type { RegistrationTerms } from '@/features/auth/registrationInfoSchema';
 import type { CompleteRegistrationRequest } from '@/features/auth/types';
 
@@ -23,33 +22,12 @@ export type SignupFormValues = z.infer<
   ReturnType<typeof createSignupFormSchema>
 >;
 
-function toRegistrationPlatform(
-  os: typeof Platform.OS,
-): CompleteRegistrationRequest['platform'] {
-  if (os === 'ios') {
-    return 'IOS';
-  }
-  if (os === 'android') {
-    return 'ANDROID';
-  }
-  throw new Error('가입은 iOS와 Android에서만 진행할 수 있어요.');
-}
-
-function readAppVersion() {
-  const appVersion = Constants.expoConfig?.version;
-  if (!appVersion || appVersion.length > MAX_APP_VERSION_LENGTH) {
-    throw new Error('앱 버전을 확인할 수 없어요.');
-  }
-  return appVersion;
-}
-
 export function toCompleteRegistrationRequest(
   form: SignupFormValues,
   terms: readonly RegistrationTerms[],
 ): CompleteRegistrationRequest {
   return {
-    platform: toRegistrationPlatform(Platform.OS),
-    appVersion: readAppVersion(),
+    ...getClientInfo(),
     isAgeEligible: true,
     agreements: terms.map((term) => ({
       termsId: term.termsId,

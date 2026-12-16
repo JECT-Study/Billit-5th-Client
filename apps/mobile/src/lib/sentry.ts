@@ -1,41 +1,153 @@
 import * as Sentry from '@sentry/react-native';
+import * as Application from 'expo-application';
+import { randomUUID } from 'expo-crypto';
+import * as Device from 'expo-device';
+import * as Updates from 'expo-updates';
 
 import { getTelemetryEnvironment } from '@/lib/telemetry';
 
-const HTTP_BREADCRUMB_CATEGORIES = ['xhr', 'fetch'];
+const ERROR_TYPE_PATTERN = /^[A-Za-z_$][\w$]{0,63}$/;
+const BUNDLE_FILE_PATTERN = /^app:\/\/\/[\w.-]+$/;
+const NATIVE_FILES = ['native', '[native code]'];
 
-function removeUrlQuery(url: string) {
-  return url.split(/[?#]/)[0];
+type CollectionSession = { anonymousId: string };
+
+let currentSession: CollectionSession | null = null;
+
+function toSafeFileName(fileName: string | undefined) {
+  if (!fileName) return undefined;
+  return BUNDLE_FILE_PATTERN.test(fileName) || NATIVE_FILES.includes(fileName)
+    ? fileName
+    : undefined;
 }
 
-export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb) {
-  const url = breadcrumb.data?.url;
-  if (
-    !HTTP_BREADCRUMB_CATEGORIES.includes(breadcrumb.category ?? '') ||
-    typeof url !== 'string'
-  ) {
-    return breadcrumb;
-  }
-
+function toSafeFrame(frame: Sentry.StackFrame): Sentry.StackFrame {
   return {
-    ...breadcrumb,
-    data: { ...breadcrumb.data, url: removeUrlQuery(url) },
+    filename: toSafeFileName(frame.filename),
+    function: frame.function,
+    lineno: frame.lineno,
+    colno: frame.colno,
+    in_app: frame.in_app,
   };
 }
 
-export function initSentry() {
+function toSafeException(exception: Sentry.Exception): Sentry.Exception {
+  const { type, mechanism, stacktrace } = exception;
+  return {
+    type: type && ERROR_TYPE_PATTERN.test(type) ? type : 'Error',
+    mechanism: mechanism && {
+      type: mechanism.type,
+      handled: mechanism.handled,
+    },
+    stacktrace: stacktrace && { frames: stacktrace.frames?.map(toSafeFrame) },
+  };
+}
+
+function toSafeDebugMeta(debugMeta: Sentry.Event['debug_meta']) {
+  const images = debugMeta?.images?.flatMap((image) =>
+    image.type === 'sourcemap' && toSafeFileName(image.code_file)
+      ? [
+          {
+            type: image.type,
+            code_file: image.code_file,
+            debug_id: image.debug_id,
+          },
+        ]
+      : [],
+  );
+  return images?.length ? { images } : undefined;
+}
+
+// 새 필드가 생겨도 나가지 않도록, 지우지 않고 허용한 값만으로 이벤트를 새로 만든다.
+// 원본 오류 메시지에는 입력값이나 주소가 섞일 수 있어 담지 않는다.
+function toSafeEvent(
+  event: Sentry.ErrorEvent,
+  session: CollectionSession,
+): Sentry.ErrorEvent {
+  return {
+    type: undefined,
+    event_id: event.event_id,
+    timestamp: event.timestamp,
+    platform: 'javascript',
+    level: event.level,
+    environment: event.environment,
+    release: event.release,
+    dist: event.dist,
+    user: { id: session.anonymousId },
+    exception: { values: event.exception?.values?.map(toSafeException) },
+    debug_meta: toSafeDebugMeta(event.debug_meta),
+    tags: Updates.updateId ? { update_id: Updates.updateId } : undefined,
+    contexts: {
+      app: {
+        app_version: Application.nativeApplicationVersion ?? undefined,
+        app_build: Application.nativeBuildVersion ?? undefined,
+      },
+      device: { model: Device.modelId ?? Device.modelName ?? undefined },
+      os: {
+        name: Device.osName ?? undefined,
+        version: Device.osVersion ?? undefined,
+      },
+    },
+  };
+}
+
+function getRelease() {
+  const { applicationId, nativeApplicationVersion, nativeBuildVersion } =
+    Application;
+  if (!applicationId || !nativeApplicationVersion || !nativeBuildVersion) {
+    return undefined;
+  }
+  return `${applicationId}@${nativeApplicationVersion}+${nativeBuildVersion}`;
+}
+
+function startSentry() {
   const environment = getTelemetryEnvironment();
   const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
-  if (!environment || !dsn) return;
+  if (currentSession || !environment || !dsn) return;
+
+  const session: CollectionSession = { anonymousId: randomUUID() };
+  currentSession = session;
 
   Sentry.init({
     dsn,
     environment,
+    release: getRelease(),
+    dist: Application.nativeBuildVersion ?? undefined,
     sendDefaultPii: false,
+    // 네이티브 이벤트는 beforeSend를 거치지 않고 고정 설치 ID가 붙는다.
+    // TODO: 네이티브에서 개인정보 제거와 동의 철회를 검증한 뒤 켠다.
+    enableNative: false,
+    enableNativeNagger: false,
+    enableAutoSessionTracking: false,
+    sendClientReports: false,
     // 화면에 금액, 이름이 보이므로 첨부하지 않는다
     attachScreenshot: false,
     attachViewHierarchy: false,
-    // 초대 코드 같은 쿼리 값이 에러와 함께 나가지 않게 한다
-    beforeBreadcrumb: scrubBreadcrumb,
+    maxBreadcrumbs: 0,
+    // 기본 통합은 콘솔, 기기, 업데이트 정보를 함께 모으므로 필요한 것만 켠다.
+    defaultIntegrations: false,
+    integrations: [
+      Sentry.reactNativeErrorHandlersIntegration(),
+      Sentry.inboundFiltersIntegration(),
+      Sentry.dedupeIntegration(),
+      Sentry.createReactNativeRewriteFrames(),
+    ],
+    beforeSend: (event, hint) => {
+      // close()는 남은 이벤트를 보낸 뒤에 꺼지므로, 철회 뒤 처리된 이벤트는 여기서 버린다.
+      if (currentSession !== session) return null;
+      hint.attachments = undefined;
+      return toSafeEvent(event, session);
+    },
   });
+}
+
+function stopSentry() {
+  if (!currentSession) return;
+  currentSession = null;
+  void Sentry.close();
+}
+
+export function setSentryEnabled(isEnabled: boolean) {
+  if (isEnabled) startSentry();
+  else stopSentry();
 }

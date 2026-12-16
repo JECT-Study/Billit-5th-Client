@@ -28,8 +28,11 @@ function isNetworkError(error: unknown) {
 }
 
 async function expireSession(): Promise<never> {
-  await clearAuthTokens();
-  notifySessionExpired();
+  try {
+    await clearAuthTokens();
+  } finally {
+    notifySessionExpired();
+  }
   throw new SessionExpiredError();
 }
 

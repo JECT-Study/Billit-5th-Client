@@ -114,6 +114,20 @@ describe('refreshAccessToken', () => {
     unsubscribe();
   });
 
+  it('토큰 삭제가 실패해도 세션 만료를 알린다', async () => {
+    jest.mocked(refreshTokens).mockRejectedValue(httpError(401));
+    jest
+      .mocked(clearAuthTokens)
+      .mockRejectedValueOnce(new Error('SecureStore error'));
+    const listener = jest.fn();
+    const unsubscribe = onSessionExpired(listener);
+
+    await expect(refreshAccessToken()).rejects.toThrow('SecureStore error');
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
+
   it('갱신을 시작할 때의 세션 버전으로 저장을 요청한다', async () => {
     jest.mocked(getSessionVersion).mockReturnValue(3);
     jest.mocked(refreshTokens).mockResolvedValue(newTokens);
