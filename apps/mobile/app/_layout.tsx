@@ -15,6 +15,7 @@ import { initSentry } from '@/lib/sentry';
 
 import { onSessionExpired } from '@/features/auth/services/sessionEvents';
 import { attachTokenRefresh } from '@/features/auth/services/tokenRefresh';
+import { useNotificationPermissionRequest } from '@/features/notification/hooks/useNotificationPermissionRequest';
 import { usePushTokenRegistration } from '@/features/notification/hooks/usePushTokenRegistration';
 
 initSentry();
@@ -43,6 +44,8 @@ function RootLayout() {
   const segments = useSegments();
   const hasEnteredTabs = useRef(false);
   const [isMockingReady, setMockingReady] = useState(!isMockApiEnabled);
+  const isReady = (isFontsLoaded || fontLoadError !== null) && isMockingReady;
+  useNotificationPermissionRequest(isReady);
   const isInTabs = segments[0] === '(tabs)';
   // 정산 단계의 안쪽 스택이 스와이프를 처리한다.
   const isSettlementCreation = /^\/trips\/[^/]+\/settlements\/new(?:\/|$)/.test(
@@ -85,7 +88,7 @@ function RootLayout() {
       .finally(() => setMockingReady(true));
   }, []);
 
-  if ((!isFontsLoaded && !fontLoadError) || !isMockingReady) {
+  if (!isReady) {
     return null;
   }
 
