@@ -221,6 +221,117 @@ describe('동의 목록', () => {
   });
 });
 
+describe('통계와 오류 상세 화면', () => {
+  const OPEN = '앱 이용 통계 및 오류 분석 동의 내용 보기';
+  const USAGE_COLLECTION = '앱 이용 통계 분석 개인정보 수집·이용 동의';
+  const USAGE_TRANSFER = '앱 이용 통계 분석 개인정보 국외 이전 동의';
+  const ERROR_COLLECTION = '앱 오류 분석 개인정보 수집·이용 동의';
+  const ERROR_TRANSFER = '앱 오류 분석 개인정보 국외 이전 동의';
+
+  function pressConsent(label: string) {
+    return press(`${label}, 선택`);
+  }
+
+  it('서비스마다 두 항목을 보여주고 각 문서를 연다', async () => {
+    await renderScreen();
+    await press(OPEN);
+
+    const labels = [
+      USAGE_COLLECTION,
+      USAGE_TRANSFER,
+      ERROR_COLLECTION,
+      ERROR_TRANSFER,
+    ];
+    expect(getCheckboxes()).toEqual(labels.map((label) => `${label}, 선택`));
+    for (const label of labels) await press(`${label} 내용 보기`);
+
+    expect(jest.mocked(openTermsContent).mock.calls).toEqual([
+      [`${BASE_URL}/usage_analytics/v1/collection`],
+      [`${BASE_URL}/usage_analytics/v1/overseas-transfer`],
+      [`${BASE_URL}/error_analytics/v1/collection`],
+      [`${BASE_URL}/error_analytics/v1/overseas-transfer`],
+    ]);
+  });
+
+  it('내려온 서비스만 보여준다', async () => {
+    await renderScreen([allTerms[0], allTerms[2]]);
+    await press('앱 이용 통계 분석 동의 내용 보기');
+
+    expect(getCheckboxes()).toEqual([
+      `${USAGE_COLLECTION}, 선택`,
+      `${USAGE_TRANSFER}, 선택`,
+    ]);
+  });
+
+  it('저장하면 가입 화면에 반영하고, 두 항목을 모두 선택한 서비스만 동의로 보낸다', async () => {
+    await renderScreen();
+    await press(SERVICE);
+    await press(AGE);
+    await press(OPEN);
+    await pressConsent(ERROR_COLLECTION);
+    await pressConsent(ERROR_TRANSFER);
+    await pressConsent(USAGE_COLLECTION);
+    await pressButton('저장하기');
+
+    expect(isChecked(SERVICE)).toBe(true);
+    expect(isChecked(ANALYTICS)).toBe(true);
+    expect(isChecked(ALL)).toBe(false);
+
+    await pressButton('동의하고 회원가입 완료하기');
+    expect(getAgreements()).toEqual({ 1: true, 2: false, 3: false, 4: true });
+  });
+
+  it('한 항목씩만 저장하면 동의로 표시하지 않지만 선택은 남는다', async () => {
+    await renderScreen();
+    await press(OPEN);
+    await pressConsent(USAGE_COLLECTION);
+    await pressButton('저장하기');
+    expect(isChecked(ANALYTICS)).toBe(false);
+
+    await press(OPEN);
+    expect(isChecked(`${USAGE_COLLECTION}, 선택`)).toBe(true);
+    expect(isChecked(`${USAGE_TRANSFER}, 선택`)).toBe(false);
+  });
+
+  it.each([
+    ['헤더', () => press('뒤로 가기')],
+    ['Android', () => act(async () => pressHardwareBack?.())],
+  ])(
+    '%s 뒤로 가기는 변경을 버리고 가입 화면으로 돌아간다',
+    async (_name, goBack) => {
+      await renderScreen();
+      await press(SERVICE);
+      await press(OPEN);
+      await pressConsent(USAGE_COLLECTION);
+      await pressConsent(USAGE_TRANSFER);
+      await goBack();
+
+      expect(router.replace).not.toHaveBeenCalled();
+      expect(isChecked(SERVICE)).toBe(true);
+      expect(isChecked(ANALYTICS)).toBe(false);
+
+      await press(OPEN);
+      expect(isChecked(`${USAGE_COLLECTION}, 선택`)).toBe(false);
+    },
+  );
+
+  it('약관이 개정되면 상세 항목 4개도 초기화한다', async () => {
+    await renderScreen();
+    await press(ALL);
+    mockMutateAsync.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 400, data: { code: 'COMMON_INVALID_REQUEST' } },
+    });
+    mockRefetch.mockResolvedValue({ data: mockQuery.data, error: null });
+    await pressButton('동의하고 회원가입 완료하기');
+
+    await press(OPEN);
+    const labels = getCheckboxes();
+    expect(labels).toHaveLength(4);
+    labels.forEach((label) => expect(isChecked(label)).toBe(false));
+  });
+});
+
 describe('개인정보 처리방침', () => {
   async function pressPrivacyPolicy() {
     await act(async () => {

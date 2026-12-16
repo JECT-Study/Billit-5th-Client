@@ -19,6 +19,7 @@ type SignupAgreementListProps = {
   onToggleAgeEligible: () => void;
   onToggleTerms: (termsId: string) => void;
   onToggleAnalytics: () => void;
+  onPressAnalyticsDetail: () => void;
   onPressTermsDetail: (contentUrl: string) => void;
 };
 
@@ -29,6 +30,7 @@ export function SignupAgreementList({
   onToggleAgeEligible,
   onToggleTerms,
   onToggleAnalytics,
+  onPressAnalyticsDetail,
   onPressTermsDetail,
 }: SignupAgreementListProps) {
   const { service, receipt, analytics, otherRequired, otherOptional } =
@@ -45,6 +47,10 @@ export function SignupAgreementList({
 
   function handleToggleAnalytics() {
     onToggleAnalytics();
+  }
+
+  function handlePressAnalyticsDetail() {
+    onPressAnalyticsDetail();
   }
 
   const handlePressAgeDetail = service
@@ -93,6 +99,7 @@ export function SignupAgreementList({
             isRequired={false}
             isChecked={isAnyAnalyticsAgreed(draft, analytics)}
             onToggle={handleToggleAnalytics}
+            onPressDetail={handlePressAnalyticsDetail}
           />
         )}
         {receipt && renderTermsRow(receipt, '영수증 자동 입력 국외 이전 동의')}
