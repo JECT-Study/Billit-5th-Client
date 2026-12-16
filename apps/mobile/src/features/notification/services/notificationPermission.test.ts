@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 
 import {
   getNotificationPermissionState,
+  isNotificationTurnedOff,
   requestNotificationPermissionIfNeeded,
 } from './notificationPermission';
 import { hasStoredSession } from '@/features/auth/services/authStorage';
@@ -208,5 +209,39 @@ describe('권한 요청', () => {
     mockNotifications('SETTLEMENT_REQUESTED');
     await requestNotificationPermissionIfNeeded();
     expect(requestNotificationPermission).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('기기 알림 꺼짐', () => {
+  it('거부했을 때만 꺼짐으로 본다', async () => {
+    await expect(isNotificationTurnedOff()).resolves.toBe(false);
+    mockPermission('granted');
+    await expect(isNotificationTurnedOff()).resolves.toBe(false);
+    mockPermission('denied');
+    await expect(isNotificationTurnedOff()).resolves.toBe(true);
+  });
+
+  it('웹에서는 확인하지 않는다', async () => {
+    mockDevice('web', 0);
+    await expect(isNotificationTurnedOff()).resolves.toBe(false);
+    expect(getNotificationPermission).not.toHaveBeenCalled();
+  });
+
+  it('권한 창이 떠 있으면 답한 뒤의 상태로 판단한다', async () => {
+    let answer = () => {};
+    jest.mocked(hasConfirmedSettlement).mockResolvedValue(true);
+    jest.mocked(requestNotificationPermission).mockReturnValue(
+      new Promise((resolve) => {
+        answer = () => resolve({ status: 'denied' } as never);
+      }),
+    );
+    const request = requestNotificationPermissionIfNeeded();
+    await new Promise<void>((resolve) => setImmediate(() => resolve()));
+    const result = isNotificationTurnedOff();
+
+    mockPermission('denied');
+    answer();
+    await request;
+    await expect(result).resolves.toBe(true);
   });
 });

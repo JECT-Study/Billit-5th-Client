@@ -76,3 +76,10 @@ export function requestNotificationPermissionIfNeeded(): Promise<void> {
     });
   return pendingRequest;
 }
+
+// 권한 창이 떠 있으면 답하고 기록이 남을 때까지 기다린 뒤 확인한다.
+export async function isNotificationTurnedOff(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  await pendingRequest;
+  return (await getNotificationPermissionState()) === 'denied';
+}
