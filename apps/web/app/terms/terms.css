@@ -1,0 +1,90 @@
+.terms-body {
+  color: #47484c;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.terms-body h1,
+.terms-body h2,
+.terms-body h3 {
+  color: #1a1a1a;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.terms-body h1 {
+  font-size: 24px;
+  margin-bottom: 24px;
+}
+
+.terms-body h2 {
+  font-size: 18px;
+  margin: 32px 0 12px;
+}
+
+.terms-body h3 {
+  font-size: 16px;
+  margin: 24px 0 8px;
+}
+
+.terms-body p,
+.terms-body ul,
+.terms-body ol,
+.terms-body blockquote {
+  margin: 12px 0;
+}
+
+.terms-body ul,
+.terms-body ol {
+  padding-left: 22px;
+}
+
+.terms-body ul {
+  list-style: disc;
+}
+
+.terms-body ol {
+  list-style: decimal;
+}
+
+.terms-body li {
+  margin: 6px 0;
+}
+
+.terms-body a {
+  color: #2d6a8a;
+  text-decoration: underline;
+}
+
+.terms-body hr {
+  border-color: #ebedef;
+  margin: 24px 0;
+}
+
+.terms-table {
+  margin: 16px 0;
+  overflow-x: auto;
+}
+
+.terms-table table {
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 100%;
+}
+
+.terms-table th,
+.terms-table td {
+  border: 1px solid #d8dade;
+  min-width: 120px;
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.terms-table th {
+  background: #f4f5f7;
+  color: #292c2d;
+  font-weight: 600;
+}
