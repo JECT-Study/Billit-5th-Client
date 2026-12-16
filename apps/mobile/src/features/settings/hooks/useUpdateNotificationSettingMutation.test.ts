@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query';
 
 import { useUpdateNotificationSettingMutation } from './useUpdateNotificationSettingMutation';
+import { registerPushToken } from '@/features/notification/services/pushTokenRegistration';
 import { meKeys } from '@/features/settings/meKeys';
 import type { NotificationSettings } from '@/features/settings/notificationSettingsSchema';
 import { updateNotificationSettings } from '@/features/settings/services/notificationSettingsApi';
@@ -18,6 +19,9 @@ jest.mock('@tanstack/react-query', () => ({
   ...jest.requireActual('@tanstack/react-query'),
   useMutation: jest.fn(),
   useQueryClient: jest.fn(),
+}));
+jest.mock('@/features/notification/services/pushTokenRegistration', () => ({
+  registerPushToken: jest.fn(),
 }));
 jest.mock('@/features/settings/services/notificationSettingsApi', () => ({
   updateNotificationSettings: jest.fn(),
@@ -89,6 +93,22 @@ it('응답 전에 바로 반영하고 바뀐 필드만 보낸다', async () => {
   expect(requests.map(({ changes }) => changes)).toEqual([
     { isReceivedPushEnabled: false },
   ]);
+});
+
+it('켜는 데 성공하면 푸시 토큰을 다시 등록하고, 끌 때는 등록하지 않는다', async () => {
+  const { mutate } = useUpdateNotificationSettingMutation(onFail);
+  mutate({ field: 'isReceivedPushEnabled', isEnabled: false });
+  await flush();
+  requests[0]?.succeed({ ...allOn, isReceivedPushEnabled: false });
+  await flush();
+  expect(registerPushToken).not.toHaveBeenCalled();
+
+  mutate({ field: 'isReceivedPushEnabled', isEnabled: true });
+  await flush();
+  expect(registerPushToken).not.toHaveBeenCalled();
+  requests[1]?.succeed(allOn);
+  await flush();
+  expect(registerPushToken).toHaveBeenCalledTimes(1);
 });
 
 it('실패하면 그 토글만 되돌리고 알린다', async () => {

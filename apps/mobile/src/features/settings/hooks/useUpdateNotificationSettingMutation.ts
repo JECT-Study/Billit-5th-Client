@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 
+import { registerPushToken } from '@/features/notification/services/pushTokenRegistration';
 import { meKeys } from '@/features/settings/meKeys';
 import type {
   NotificationSettingField,
@@ -57,6 +58,8 @@ export function useUpdateNotificationSettingMutation(onFail: () => void) {
     },
     onSuccess: (settings, { field }) => {
       savedRef.current[field] = settings[field];
+      // 모두 껐을 때 지워진 토큰을 다시 등록한다.
+      if (settings[field]) void registerPushToken();
     },
     onError: (_error, { field }) => {
       const isSavedOn = savedRef.current[field];

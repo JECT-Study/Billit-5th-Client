@@ -5,6 +5,7 @@ import {
   setRegistrationToken,
 } from '@/features/auth/services/authStorage';
 import { saveRecentLoginProvider } from '@/features/auth/services/recentLoginStorage';
+import { notifySignedIn } from '@/features/auth/services/sessionEvents';
 import {
   requestSocialCredential,
   type SocialProvider,
@@ -32,6 +33,7 @@ export async function loginWithProvider(
       refreshToken: result.refreshToken,
     });
     setRegistrationToken(null);
+    notifySignedIn();
     return 'AUTHENTICATED';
   }
 

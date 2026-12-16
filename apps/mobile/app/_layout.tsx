@@ -15,6 +15,7 @@ import { initSentry } from '@/lib/sentry';
 
 import { onSessionExpired } from '@/features/auth/services/sessionEvents';
 import { attachTokenRefresh } from '@/features/auth/services/tokenRefresh';
+import { usePushTokenRegistration } from '@/features/notification/hooks/usePushTokenRegistration';
 
 initSentry();
 initAnalytics();
@@ -36,6 +37,7 @@ function RootLayout() {
 
   usePreviewUpdate();
   useScreenTracking();
+  usePushTokenRegistration();
 
   const pathname = usePathname();
   const segments = useSegments();
