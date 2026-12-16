@@ -98,6 +98,7 @@ export function ExpenseItemFields({
   const [lengthErrorItemId, setLengthErrorItemId] = useState<string | null>(
     null,
   );
+  const [addAttemptedItemIds, setAddAttemptedItemIds] = useState<string[]>([]);
   const collapseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openingParticipants = useRef(false);
   const wasParticipantSheetOpen = useRef(false);
@@ -107,6 +108,9 @@ export function ExpenseItemFields({
   const addedItemToScroll = useRef<string | null>(null);
   const scrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastItemId = items.at(-1)?.id;
+  const canAddItem = items.every(
+    (item) => validateExpenseItem(item, currency).isValid,
+  );
 
   useEffect(() => {
     if (!shouldFocusAddedItem.current || !lastItemId) return;
@@ -145,6 +149,15 @@ export function ExpenseItemFields({
   }, [scrollAddedItem]);
 
   function handlePressAdd() {
+    if (!canAddItem) {
+      setAddAttemptedItemIds(
+        items
+          .filter((item) => !validateExpenseItem(item, currency).isValid)
+          .map((item) => item.id),
+      );
+      return;
+    }
+    setAddAttemptedItemIds([]);
     shouldFocusAddedItem.current = true;
     handleAdd();
   }
@@ -187,13 +200,16 @@ export function ExpenseItemFields({
       {items.map((item) => {
         const itemValidation = validateExpenseItem(item, currency);
         const missing = getMissingExpenseItemFields(item);
-        const isParticipantError = showRequiredErrors && missing.participants;
+        const shouldShowItemRequiredErrors =
+          showRequiredErrors || addAttemptedItemIds.includes(item.id);
+        const isParticipantError =
+          shouldShowItemRequiredErrors && missing.participants;
         const isNameError =
           lengthErrorItemId === item.id ||
-          (showRequiredErrors && missing.name) ||
+          (shouldShowItemRequiredErrors && missing.name) ||
           (item.name.length > 0 && !itemValidation.isNameValid);
         const isAmountError =
-          (showRequiredErrors && missing.amount) ||
+          (shouldShowItemRequiredErrors && missing.amount) ||
           (Boolean(item.amount) && itemValidation.amount === null);
         const isDiscountError =
           Boolean(item.discount) &&
@@ -306,7 +322,7 @@ export function ExpenseItemFields({
                   </Text>
                 ) : null}
               </View>
-              {isNameError ? (
+              {isNameError && (!missing.name || showRequiredErrors) ? (
                 <Text
                   accessibilityRole="alert"
                   className="text-caption-2 text-red-alert-dark"
@@ -366,7 +382,7 @@ export function ExpenseItemFields({
                   nativeID={`${keyboardAccessoryId}-${item.id}-amount`}
                 />
               </View>
-              {isAmountError ? (
+              {isAmountError && (!missing.amount || showRequiredErrors) ? (
                 <Text
                   accessibilityRole="alert"
                   className="text-caption-2 text-red-alert-dark"
@@ -423,7 +439,7 @@ export function ExpenseItemFields({
                         }
                       />
                     </Pressable>
-                    {isParticipantError ? (
+                    {isParticipantError && showRequiredErrors ? (
                       <Text
                         accessibilityRole="alert"
                         className="text-caption-2 text-red-alert-dark"
@@ -507,9 +523,11 @@ export function ExpenseItemFields({
         <Pressable
           accessibilityRole="button"
           onPress={handlePressAdd}
-          className="rounded-12 border-sky-30 h-[34px] items-center justify-center border"
+          className={`rounded-12 h-[34px] items-center justify-center border ${canAddItem ? 'border-sky-30' : 'border-gray-2'}`}
         >
-          <Text className="text-label-1 text-sky-80 font-medium">
+          <Text
+            className={`text-label-1 font-medium ${canAddItem ? 'text-sky-80' : 'text-secondary'}`}
+          >
             품목 추가하기
           </Text>
         </Pressable>
