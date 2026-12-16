@@ -4,6 +4,7 @@ import { randomUUID } from 'expo-crypto';
 import * as Device from 'expo-device';
 import * as Updates from 'expo-updates';
 
+import { createErrorReport, type ErrorReport } from '@/lib/errorReport';
 import { getTelemetryEnvironment } from '@/lib/telemetry';
 
 const ERROR_TYPE_PATTERN = /^[A-Za-z_$][\w$]{0,63}$/;
@@ -63,6 +64,7 @@ function toSafeDebugMeta(debugMeta: Sentry.Event['debug_meta']) {
 function toSafeEvent(
   event: Sentry.ErrorEvent,
   session: CollectionSession,
+  report: ErrorReport,
 ): Sentry.ErrorEvent {
   return {
     type: undefined,
@@ -76,7 +78,10 @@ function toSafeEvent(
     user: { id: session.anonymousId },
     exception: { values: event.exception?.values?.map(toSafeException) },
     debug_meta: toSafeDebugMeta(event.debug_meta),
-    tags: Updates.updateId ? { update_id: Updates.updateId } : undefined,
+    tags: {
+      ...report.tags,
+      ...(Updates.updateId ? { update_id: Updates.updateId } : {}),
+    },
     contexts: {
       app: {
         app_version: Application.nativeApplicationVersion ?? undefined,
@@ -87,6 +92,9 @@ function toSafeEvent(
         name: Device.osName ?? undefined,
         version: Device.osVersion ?? undefined,
       },
+      ...(report.schemaIssues.length > 0
+        ? { schema: { issues: report.schemaIssues } }
+        : {}),
     },
   };
 }
@@ -135,8 +143,11 @@ function startSentry() {
     beforeSend: (event, hint) => {
       // close()는 남은 이벤트를 보낸 뒤에 꺼지므로, 철회 뒤 처리된 이벤트는 여기서 버린다.
       if (currentSession !== session) return null;
+      // 전역 핸들러로 들어온 오류도 같은 기준으로 거른다.
+      const report = createErrorReport(hint.originalException);
+      if (!report) return null;
       hint.attachments = undefined;
-      return toSafeEvent(event, session);
+      return toSafeEvent(event, session, report);
     },
   });
 }
@@ -150,4 +161,19 @@ function stopSentry() {
 export function setSentryEnabled(isEnabled: boolean) {
   if (isEnabled) startSentry();
   else stopSentry();
+}
+
+// 같은 오류 객체를 여러 번 넘겨도 SDK가 한 번만 보낸다.
+export function reportError(error: unknown) {
+  if (!currentSession) return;
+  const report = createErrorReport(error);
+  if (!report) return;
+  // API 오류는 호출 스택이 같아, 구분값이 없으면 SDK가 다른 API의 오류까지 중복으로 보고 버린다.
+  Sentry.captureException(error, {
+    fingerprint: [
+      '{{ default }}',
+      ...Object.values(report.tags),
+      ...report.schemaIssues,
+    ],
+  });
 }

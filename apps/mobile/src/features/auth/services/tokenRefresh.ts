@@ -1,6 +1,7 @@
 import { isAxiosError, type AxiosInstance } from 'axios';
 
 import { parseApiError } from '@/lib/apiError';
+import { ExpectedError } from '@/lib/expectedError';
 import { refreshTokens } from '@/features/auth/services/authApi';
 import {
   clearAuthTokens,
@@ -17,7 +18,7 @@ declare module 'axios' {
   }
 }
 
-export class SessionExpiredError extends Error {
+export class SessionExpiredError extends ExpectedError {
   constructor() {
     super('로그인이 만료되었습니다.');
   }

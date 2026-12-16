@@ -1,6 +1,10 @@
 import * as Sentry from '@sentry/react-native';
 
-import { setSentryEnabled } from '@/lib/sentry';
+import { AxiosError, type AxiosResponse } from 'axios';
+import { z } from 'zod';
+
+import { SessionExpiredError } from '@/features/auth/services/tokenRefresh';
+import { reportError, setSentryEnabled } from '@/lib/sentry';
 import { getTelemetryEnvironment } from '@/lib/telemetry';
 
 const mockEnvelopes: unknown[] = [];
@@ -254,5 +258,103 @@ describe('전송 내용', () => {
     await captureWithSecrets();
 
     expect(getSentEvents()[0].sdk.settings).toEqual({ infer_ip: 'never' });
+  });
+});
+
+describe('reportError', () => {
+  function httpError(status: number, url: string) {
+    return new AxiosError(
+      'user@billit.kr',
+      AxiosError.ERR_BAD_RESPONSE,
+      {
+        url,
+        method: 'get',
+        params: { code: 'ABC123' },
+        data: '{"amount":48000}',
+        headers: { Authorization: 'Bearer secret-token' },
+      } as never,
+      undefined,
+      { status, data: { message: '단아' }, headers: {} } as AxiosResponse,
+    );
+  }
+
+  it('꺼져 있으면 보내지 않는다', async () => {
+    reportError(new Error('동의 전'));
+    setSentryEnabled(true);
+    setSentryEnabled(false);
+    reportError(new Error('철회 뒤'));
+    await flush();
+
+    expect(mockEnvelopes).toEqual([]);
+  });
+
+  it('API 오류는 고정 경로만 담고 요청과 응답 내용을 보내지 않는다', async () => {
+    setSentryEnabled(true);
+    reportError(httpError(500, '/api/v1/trips/trip-9f3c?code=ABC123'));
+    await flush();
+
+    const [event] = getSentEvents();
+    expect(event.tags).toEqual({
+      http_method: 'GET',
+      http_route: '/api/v1/trips/:tripId',
+      http_status: '500',
+      error_code: 'ERR_BAD_RESPONSE',
+      update_id: 'update-1',
+    });
+    expect(event).not.toHaveProperty('fingerprint');
+    expect(JSON.stringify(mockEnvelopes)).not.toMatch(
+      /user@billit|ABC123|48000|secret-token|trip-9f3c|단아/,
+    );
+  });
+
+  it('스키마 오류는 필드 경로와 오류 코드만 담는다', async () => {
+    setSentryEnabled(true);
+    reportError(
+      z.object({ amount: z.enum(['a']) }).safeParse({ amount: '48000' }).error,
+    );
+    await flush();
+
+    const [event] = getSentEvents();
+    expect(event.contexts?.schema).toEqual({
+      issues: ['amount:invalid_value'],
+    });
+    expect(JSON.stringify(mockEnvelopes)).not.toContain('48000');
+  });
+
+  it('같은 오류는 여러 곳에서 잡혀도 한 번만 보낸다', async () => {
+    setSentryEnabled(true);
+    const error = new Error('중복');
+    reportError(error);
+    reportError(new TypeError('다른 오류'));
+    reportError(error);
+    Sentry.captureException(error);
+    await flush();
+
+    expect(getSentEvents()).toHaveLength(2);
+  });
+
+  it('다른 API에서 연달아 난 오류는 각각 보낸다', async () => {
+    setSentryEnabled(true);
+    ['/api/v1/trips', '/api/v1/me'].forEach((url) =>
+      reportError(httpError(500, url)),
+    );
+    await flush();
+
+    expect(getSentEvents().map((event) => event.tags?.http_route)).toEqual([
+      '/api/v1/trips',
+      '/api/v1/me',
+    ]);
+  });
+
+  it('제외 대상은 전역 핸들러로 들어와도 보내지 않는다', async () => {
+    setSentryEnabled(true);
+    const errors = [httpError(404, '/api/v1/me'), new SessionExpiredError()];
+    errors.forEach((error) => reportError(error));
+    errors.forEach((error) =>
+      Sentry.captureException(error, { originalException: error }),
+    );
+    await flush();
+
+    expect(mockEnvelopes).toEqual([]);
   });
 });

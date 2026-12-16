@@ -24,6 +24,7 @@ import type {
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import { canStartSettlement } from '@/features/trip/tripPermission';
 import { parseApiError } from '@/lib/apiError';
+import { reportError } from '@/lib/sentry';
 import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
@@ -103,6 +104,7 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
           shouldResume.current = true;
           setRestoreStatus('ready');
         } catch (error) {
+          reportError(error);
           if (!isCurrent) return;
           const status = parseApiError(error)?.status;
           if (status === 400 || status === 404 || status === 409) {
@@ -111,7 +113,10 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
               status !== 400 &&
               (await getSettlementDetail(tripId, saved.settlementId)
                 .then((detail) => detail.status !== 'CANCELED')
-                .catch(() => false));
+                .catch((detailError: unknown) => {
+                  reportError(detailError);
+                  return false;
+                }));
             await clearSavedPreparation(tripId, saved.settlementId).catch(
               () => undefined,
             );
@@ -125,7 +130,8 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
             setRestoreStatus('ready');
           } else setRestoreStatus(status === 403 ? 'forbidden' : 'error');
         }
-      } catch {
+      } catch (error) {
+        reportError(error);
         if (isCurrent) setRestoreStatus('error');
       }
     }

@@ -8,6 +8,7 @@ import {
 import { expenseKeys } from '@/features/expense/expenseKeys';
 import { deleteExpense } from '@/features/expense/services/expenseApi';
 import { tripKeys } from '@/features/trip/tripKeys';
+import { reportError } from '@/lib/sentry';
 
 export function useDeleteExpenseMutation(tripId: string, expenseId: string) {
   const queryClient = useQueryClient();
@@ -38,6 +39,7 @@ export function useDeleteExpenseMutation(tripId: string, expenseId: string) {
       refreshAfterDelete();
       return { isDeleted: true };
     } catch (cause) {
+      reportError(cause);
       const outcome = getExpenseDeleteOutcome(cause);
       if (outcome.isDeleted) refreshAfterDelete();
       return outcome;

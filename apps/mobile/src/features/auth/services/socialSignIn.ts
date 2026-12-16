@@ -10,6 +10,7 @@ import { Platform } from 'react-native';
 import { resolveAppleFullName } from '@/features/auth/services/appleFullNameCache';
 import { socialConfig } from '@/features/auth/services/socialConfig';
 import { waitForSocialCleanup } from '@/features/auth/services/socialCleanupGate';
+import { ExpectedError } from '@/lib/expectedError';
 
 export type SocialProvider = 'GOOGLE' | 'KAKAO' | 'APPLE';
 
@@ -22,7 +23,7 @@ export type SocialCredential =
       fullName?: string;
     };
 
-export class SocialLoginCancelledError extends Error {
+export class SocialLoginCancelledError extends ExpectedError {
   constructor() {
     super('소셜 로그인이 취소되었습니다.');
   }

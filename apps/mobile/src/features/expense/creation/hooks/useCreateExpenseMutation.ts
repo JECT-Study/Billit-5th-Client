@@ -13,6 +13,7 @@ import { exchangeRateKeys } from '@/features/exchangeRate/exchangeRateKeys';
 import { requestNotificationPermissionAfterExpenseCreated } from '@/features/notification/services/notificationPermission';
 import { tripKeys } from '@/features/trip/tripKeys';
 import { parseApiError } from '@/lib/apiError';
+import { reportError } from '@/lib/sentry';
 
 export function useCreateExpenseMutation(
   tripId: string,
@@ -56,6 +57,7 @@ export function useCreateExpenseMutation(
     try {
       await submission.submit();
     } catch (cause) {
+      reportError(cause);
       failExpenseTracking(cause);
       const apiError = parseApiError(cause);
       const status = apiError?.status;
