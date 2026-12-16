@@ -1,8 +1,8 @@
 import { formatExpenseAmount } from '@/features/expense/creation/expenseDisplay';
 import { decimalString } from '@/features/expense/shared/expenseCalculation';
-import type {
-  ExpenseItemInput,
+import {
   validateExpenseItems,
+  type ExpenseItemInput,
 } from '@/features/expense/shared/expenseItemValidation';
 import type { validateExpense } from '@/features/expense/shared/expenseValidation';
 import type { Currency } from '@/shared/currency';
@@ -62,16 +62,32 @@ export function getExpenseFormErrors({
       ? '0 이상의 숫자로 입력해주세요. (정수 최대 10자리)'
       : '0 이상의 숫자로 입력해주세요. (정수 최대 10자리, 소수점 최대 2자리)';
   const isByItem = splitType === 'BY_ITEM';
-  const difference = getItemDifference(itemResult, currency);
+  const hasBlankItem = items.some(
+    (item) => !item.amount.trim() && !item.discount.trim(),
+  );
+  const displayItems = hasBlankItem
+    ? items.filter((item) => item.amount.trim() || item.discount.trim())
+    : items;
+  const displayResult =
+    isByItem &&
+    itemResult?.amountStatus === null &&
+    hasBlankItem &&
+    displayItems.length > 0 &&
+    currency &&
+    paidAmount !== null &&
+    discountAmount !== null
+      ? validateExpenseItems(displayItems, currency, paidAmount, discountAmount)
+      : itemResult;
+  const difference = getItemDifference(displayResult, currency);
   const hasItemAmount = items.some((item) => item.amount !== '');
   const amountMismatchError =
-    !isByItem || !hasItemAmount || !itemResult
+    !isByItem || !hasItemAmount || !displayResult
       ? undefined
-      : itemResult.amountStatus === 'excess'
+      : displayResult.amountStatus === 'excess'
         ? `품목별 금액의 총합이 총 금액보다 ${difference} 넘어요.`
-        : itemResult.amountStatus === 'inconsistent'
+        : displayResult.amountStatus === 'inconsistent'
           ? '품목 금액과 전체 할인을 확인해주세요. 총 결제금액과 일치하지 않아요.'
-          : itemResult.amountStatus === 'distributable'
+          : displayResult.amountStatus === 'distributable'
             ? `품목별 금액의 총합이 총 금액보다 ${difference} 적어요.`
             : undefined;
   return {

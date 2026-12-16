@@ -86,6 +86,23 @@ describe('품목별 금액 차이', () => {
     });
   });
 
+  it('빈 품목을 추가해도 입력된 품목의 차액을 보여주고 저장은 막는다', () => {
+    const input = byItem([
+      item('20'),
+      { ...item(''), id: 'new', name: '', participantIds: [] },
+    ]);
+    expect(input.itemResult.valid).toBe(false);
+    expect(getExpenseFormErrors(input)).toMatchObject({
+      amountMismatchError: '품목별 금액의 총합이 총 금액보다 $5 적어요.',
+      difference: '$5',
+    });
+  });
+
+  it('입력한 품목 금액이 유효하지 않으면 차액을 보여주지 않는다', () => {
+    const input = byItem([item('20'), item('1.234'), item('')]);
+    expect(getExpenseFormErrors(input).amountMismatchError).toBeUndefined();
+  });
+
   it('품목 합계가 넘치면 넘친 금액을 안내한다', () => {
     expect(
       getExpenseFormErrors(byItem([item('20'), item('7.50')]))
