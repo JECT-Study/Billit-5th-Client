@@ -10,7 +10,6 @@ import {
 import { AppState } from 'react-native';
 import type { ReactNode } from 'react';
 
-import { saveSettlementConfirmed } from '@/features/notification/services/notificationPermissionStorage';
 import { SettlementMethodScreen } from '@/features/settlement/components/SettlementMethodScreen';
 import { SettlementPreviewScreen } from '@/features/settlement/components/SettlementPreviewScreen';
 import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
@@ -273,7 +272,6 @@ export function SettlementPreparationFlowProvider({
       resetToSelection('이미 취소된 정산이에요.');
       return;
     }
-    void saveSettlementConfirmed().catch(() => undefined);
     active.current = false;
     setConfirmationUncertain(false);
     confirmedRef.current(detail);

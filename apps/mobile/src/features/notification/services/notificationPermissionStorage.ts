@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-const SETTLEMENT_CONFIRMED_KEY = 'billit.hasConfirmedSettlement';
+const EXPENSE_CREATED_KEY = 'billit.hasCreatedExpense';
 const PERMISSION_REQUESTED_KEY = 'billit.hasRequestedNotificationPermission';
 const SAVED_VALUE = 'true';
 
@@ -16,12 +16,12 @@ async function hasFlag(key: string) {
   return (await SecureStore.getItemAsync(key)) === SAVED_VALUE;
 }
 
-export function saveSettlementConfirmed() {
-  return saveFlag(SETTLEMENT_CONFIRMED_KEY);
+export function saveExpenseCreated() {
+  return saveFlag(EXPENSE_CREATED_KEY);
 }
 
-export function hasConfirmedSettlement() {
-  return hasFlag(SETTLEMENT_CONFIRMED_KEY);
+export function hasCreatedExpense() {
+  return hasFlag(EXPENSE_CREATED_KEY);
 }
 
 export function savePermissionRequested() {

@@ -3,13 +3,15 @@ import { Platform } from 'react-native';
 import {
   getNotificationPermissionState,
   isNotificationTurnedOff,
+  requestNotificationPermissionAfterExpenseCreated,
   requestNotificationPermissionIfNeeded,
 } from './notificationPermission';
 import { hasStoredSession } from '@/features/auth/services/authStorage';
 import { getNotifications } from '@/features/notification/services/notificationApi';
 import {
-  hasConfirmedSettlement,
+  hasCreatedExpense,
   hasRequestedPermission,
+  saveExpenseCreated,
   savePermissionRequested,
 } from '@/features/notification/services/notificationPermissionStorage';
 import { registerPushToken } from '@/features/notification/services/pushTokenRegistration';
@@ -27,8 +29,9 @@ jest.mock('@/features/notification/services/notificationApi', () => ({
 jest.mock(
   '@/features/notification/services/notificationPermissionStorage',
   () => ({
-    hasConfirmedSettlement: jest.fn(),
+    hasCreatedExpense: jest.fn(),
     hasRequestedPermission: jest.fn(),
+    saveExpenseCreated: jest.fn(),
     savePermissionRequested: jest.fn(),
   }),
 );
@@ -72,8 +75,9 @@ beforeEach(() => {
   mockPermission('undetermined');
   mockNotifications();
   jest.mocked(hasStoredSession).mockResolvedValue(true);
-  jest.mocked(hasConfirmedSettlement).mockResolvedValue(false);
+  jest.mocked(hasCreatedExpense).mockResolvedValue(false);
   jest.mocked(hasRequestedPermission).mockResolvedValue(false);
+  jest.mocked(saveExpenseCreated).mockResolvedValue(undefined);
   jest
     .mocked(requestNotificationPermission)
     .mockResolvedValue({ status: 'granted' } as never);
@@ -120,8 +124,8 @@ describe('권한 상태', () => {
 });
 
 describe('권한 요청', () => {
-  it('정산을 확정한 적이 있으면 알림을 조회하지 않고 요청한 뒤 토큰을 등록한다', async () => {
-    jest.mocked(hasConfirmedSettlement).mockResolvedValue(true);
+  it('지출을 등록한 적이 있으면 알림을 조회하지 않고 요청한 뒤 토큰을 등록한다', async () => {
+    jest.mocked(hasCreatedExpense).mockResolvedValue(true);
     await requestNotificationPermissionIfNeeded();
 
     expect(getNotifications).not.toHaveBeenCalled();
@@ -130,15 +134,31 @@ describe('권한 요청', () => {
     expect(registerPushToken).toHaveBeenCalledTimes(1);
   });
 
-  it('정산 요청 알림을 받았으면 요청한다', async () => {
-    mockNotifications('EXPENSE_CREATED', 'SETTLEMENT_REQUESTED');
+  it('지출을 등록하면 기록을 남긴 뒤 바로 요청한다', async () => {
+    jest.mocked(saveExpenseCreated).mockImplementation(async () => {
+      jest.mocked(hasCreatedExpense).mockResolvedValue(true);
+    });
+    await requestNotificationPermissionAfterExpenseCreated();
+
+    expect(requestNotificationPermission).toHaveBeenCalledTimes(1);
+  });
+
+  it('지출 등록 기록을 남기지 못해도 오류를 던지지 않는다', async () => {
+    jest.mocked(saveExpenseCreated).mockRejectedValue(new Error('실패'));
+    await expect(
+      requestNotificationPermissionAfterExpenseCreated(),
+    ).resolves.toBeUndefined();
+  });
+
+  it('지출 등록 알림을 받았으면 요청한다', async () => {
+    mockNotifications('SETTLEMENT_REQUESTED', 'EXPENSE_CREATED');
     await requestNotificationPermissionIfNeeded();
 
     expect(requestNotificationPermission).toHaveBeenCalledTimes(1);
   });
 
   it('두 조건에 모두 해당하지 않으면 요청하지 않는다', async () => {
-    mockNotifications('EXPENSE_CREATED', 'SETTLEMENT_CANCELED');
+    mockNotifications('SETTLEMENT_REQUESTED', 'SETTLEMENT_CANCELED');
     await requestNotificationPermissionIfNeeded();
 
     expect(requestNotificationPermission).not.toHaveBeenCalled();
@@ -148,7 +168,7 @@ describe('권한 요청', () => {
   it.each(['granted', 'denied'] as const)(
     '이미 %s면 알림을 조회하거나 요청하지 않는다',
     async (status) => {
-      jest.mocked(hasConfirmedSettlement).mockResolvedValue(true);
+      jest.mocked(hasCreatedExpense).mockResolvedValue(true);
       mockPermission(status);
       await requestNotificationPermissionIfNeeded();
 
@@ -160,7 +180,7 @@ describe('권한 요청', () => {
   it('Android에서 이미 요청한 기기면 다시 묻지 않는다', async () => {
     mockDevice('android', 33);
     mockPermission('denied');
-    jest.mocked(hasConfirmedSettlement).mockResolvedValue(true);
+    jest.mocked(hasCreatedExpense).mockResolvedValue(true);
     jest.mocked(hasRequestedPermission).mockResolvedValue(true);
     await requestNotificationPermissionIfNeeded();
 
@@ -179,7 +199,7 @@ describe('권한 요청', () => {
   });
 
   it('거부하면 기록만 남기고 토큰을 등록하지 않는다', async () => {
-    jest.mocked(hasConfirmedSettlement).mockResolvedValue(true);
+    jest.mocked(hasCreatedExpense).mockResolvedValue(true);
     jest
       .mocked(requestNotificationPermission)
       .mockResolvedValue({ status: 'denied' } as never);
@@ -190,7 +210,7 @@ describe('권한 요청', () => {
   });
 
   it('동시에 여러 번 불려도 한 번만 묻는다', async () => {
-    jest.mocked(hasConfirmedSettlement).mockResolvedValue(true);
+    jest.mocked(hasCreatedExpense).mockResolvedValue(true);
     await Promise.all([
       requestNotificationPermissionIfNeeded(),
       requestNotificationPermissionIfNeeded(),
@@ -206,7 +226,7 @@ describe('권한 요청', () => {
     ).resolves.toBeUndefined();
     expect(requestNotificationPermission).not.toHaveBeenCalled();
 
-    mockNotifications('SETTLEMENT_REQUESTED');
+    mockNotifications('EXPENSE_CREATED');
     await requestNotificationPermissionIfNeeded();
     expect(requestNotificationPermission).toHaveBeenCalledTimes(1);
   });
@@ -229,7 +249,7 @@ describe('기기 알림 꺼짐', () => {
 
   it('권한 창이 떠 있으면 답한 뒤의 상태로 판단한다', async () => {
     let answer = () => {};
-    jest.mocked(hasConfirmedSettlement).mockResolvedValue(true);
+    jest.mocked(hasCreatedExpense).mockResolvedValue(true);
     jest.mocked(requestNotificationPermission).mockReturnValue(
       new Promise((resolve) => {
         answer = () => resolve({ status: 'denied' } as never);

@@ -2,8 +2,9 @@ import { Platform } from 'react-native';
 
 import { getNotifications } from '@/features/notification/services/notificationApi';
 import {
-  hasConfirmedSettlement,
+  hasCreatedExpense,
   hasRequestedPermission,
+  saveExpenseCreated,
   savePermissionRequested,
 } from '@/features/notification/services/notificationPermissionStorage';
 import { isSignedIn } from '@/features/notification/services/notificationSession';
@@ -39,20 +40,16 @@ export async function getNotificationPermissionState(): Promise<NotificationPerm
     : 'denied';
 }
 
-async function hasReceivedSettlementRequest() {
+// 지출 등록 알림은 기록한 사람을 뺀 결제자와 부담자에게만 온다.
+async function isIncludedInExpense() {
   const { data } = await getNotifications({ size: NOTIFICATION_LOOKUP_SIZE });
-  return data.some(({ type }) => type === 'SETTLEMENT_REQUESTED');
+  return data.some(({ type }) => type === 'EXPENSE_CREATED');
 }
 
 async function requestIfNeeded() {
   if (Platform.OS === 'web' || !(await isSignedIn())) return;
   if ((await getNotificationPermissionState()) !== 'notRequested') return;
-  if (
-    !(await hasConfirmedSettlement()) &&
-    !(await hasReceivedSettlementRequest())
-  ) {
-    return;
-  }
+  if (!(await hasCreatedExpense()) && !(await isIncludedInExpense())) return;
 
   const { status } = await requestNotificationPermission();
   await savePermissionRequested();
@@ -70,6 +67,11 @@ export function requestNotificationPermissionIfNeeded(): Promise<void> {
       pendingRequest = null;
     });
   return pendingRequest;
+}
+
+export async function requestNotificationPermissionAfterExpenseCreated() {
+  await saveExpenseCreated().catch(() => undefined);
+  await requestNotificationPermissionIfNeeded();
 }
 
 // 권한 창이 떠 있으면 답하고 기록이 남을 때까지 기다린 뒤 확인한다.
