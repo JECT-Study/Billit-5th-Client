@@ -17,8 +17,8 @@ import {
   CaretDownMdIcon,
   CaretRightSmIcon,
   CaretUpMdIcon,
-  UserFillIcon,
 } from '@/shared/ui/icons';
+import { ProfileAvatar } from '@/shared/ui/ProfileAvatar';
 import { Text } from '@/shared/ui/Text';
 import { COLORS } from '@/theme/theme.generated';
 
@@ -31,10 +31,12 @@ type Props = {
 function CurrencyBalanceRow({
   balance,
   label,
+  profileImageUrl,
   isWithdrawn,
 }: {
   balance: SettlementPreview['balances'][number];
   label: string;
+  profileImageUrl: string | null | undefined;
   isWithdrawn: boolean;
 }) {
   const [isExpanded, setExpanded] = useState(false);
@@ -57,9 +59,7 @@ function CurrencyBalanceRow({
         className="flex-row items-center justify-between px-8 py-10"
       >
         <View className="flex-1 flex-row items-center gap-6">
-          <View className="bg-gray-2 h-28 w-28 items-center justify-center rounded-full">
-            <UserFillIcon size={18} color={COLORS['gray-4']} />
-          </View>
+          <ProfileAvatar imageUrl={profileImageUrl} size={28} tone="subtle" />
           <Text
             numberOfLines={1}
             className={`text-label-1 shrink font-semibold ${isWithdrawn ? 'text-gray-4' : 'text-black'}`}
@@ -219,6 +219,9 @@ export function ByCurrencySettlementPreview({
                   key={balance.tripMemberId}
                   balance={balance}
                   label={label(balance.tripMemberId)}
+                  profileImageUrl={
+                    participantById.get(balance.tripMemberId)?.profileImageUrl
+                  }
                   isWithdrawn={isWithdrawn(balance.tripMemberId)}
                 />
               ))}

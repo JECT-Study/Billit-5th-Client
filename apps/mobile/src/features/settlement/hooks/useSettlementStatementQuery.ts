@@ -6,7 +6,10 @@ import { parseApiError } from '@/lib/apiError';
 
 const MAX_RETRY_COUNT = 3;
 
-function shouldRetryStatementQuery(failureCount: number, error: unknown) {
+export function shouldRetryStatementQuery(
+  failureCount: number,
+  error: unknown,
+) {
   const status = parseApiError(error)?.status;
   if (status === 403 || status === 404) return false;
   return failureCount < MAX_RETRY_COUNT;

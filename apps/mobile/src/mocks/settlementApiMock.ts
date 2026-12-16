@@ -428,6 +428,28 @@ function handleListMySettlements(config: InternalAxiosRequestConfig) {
   });
 }
 
+function handleGetMyStatement(
+  config: InternalAxiosRequestConfig,
+  settlementId: string,
+) {
+  const settlement = mockSettlements.find(
+    (item) =>
+      item.settlementId === settlementId &&
+      item.tripMemberIds.includes(getMyTripMemberId(item.tripId)),
+  );
+  if (!settlement) {
+    throw toApiError(
+      config,
+      404,
+      'COMMON_NOT_FOUND',
+      '정산을 찾을 수 없습니다.',
+    );
+  }
+  return toResponse(config, {
+    data: toStatement(settlement, getMyTripMemberId(settlement.tripId)),
+  });
+}
+
 function toStatementSummary(settlement: MockSettlement): StatementSummary {
   const trip = findMockTrip(settlement.tripId);
   return {
@@ -496,6 +518,8 @@ function handleReceive(
 }
 
 const myListPath = '/api/v1/me/settlement-statements';
+const myStatementPathPattern =
+  /^\/api\/v1\/me\/settlement-statements\/([^/]+)$/;
 const listPathPattern = /^\/api\/v1\/trips\/([^/]+)\/settlements$/;
 const detailPathPattern = /^\/api\/v1\/trips\/([^/]+)\/settlements\/([^/]+)$/;
 const statementPathPattern =
@@ -513,6 +537,12 @@ const settlementMockAdapter: AxiosAdapter = async (config) => {
   const url = config.url ?? '';
 
   if (url === myListPath) return handleListMySettlements(config);
+
+  const myStatementMatch = url.match(myStatementPathPattern);
+  if (myStatementMatch) {
+    const [settlementId = ''] = decodeMatch(myStatementMatch);
+    return handleGetMyStatement(config, settlementId);
+  }
 
   const listMatch = url.match(listPathPattern);
   if (listMatch) {
@@ -562,6 +592,7 @@ function isSettlementRequest(config: InternalAxiosRequestConfig) {
   if (method === 'get') {
     return (
       url === myListPath ||
+      myStatementPathPattern.test(url) ||
       listPathPattern.test(url) ||
       detailPathPattern.test(url) ||
       statementPathPattern.test(url)

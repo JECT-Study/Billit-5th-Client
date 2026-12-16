@@ -8,12 +8,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { NotificationLogoHeader } from '@/features/notification/components/NotificationLogoHeader';
 import { SettlementFilterChips } from '@/features/settlement/components/SettlementFilterChips';
 import { useMySettlementStatementsQuery } from '@/features/settlement/hooks/useMySettlementStatementsQuery';
 import { MySettlementList } from '@/features/settlement/list/components/MySettlementList';
 import type { SettlementStatus } from '@/features/settlement/settlementSchema';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
-import { LogoHeader } from '@/shared/ui/LogoHeader';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Text } from '@/shared/ui/Text';
 
@@ -32,10 +32,6 @@ export function MySettlementListScreen({
   const [isManualRefresh, setIsManualRefresh] = useState(false);
   const tripQuery = useTripQuery(tripId);
   const settlementsQuery = useMySettlementStatementsQuery(tripId, status);
-
-  function handlePressNotification() {
-    // TODO: 알림 화면이 생기면 이동
-  }
 
   function handleChangeStatus(nextStatus: SettlementStatus | undefined) {
     setStatus(nextStatus);
@@ -62,7 +58,7 @@ export function MySettlementListScreen({
       edges={['top', 'left', 'right']}
       className="bg-surface-default flex-1"
     >
-      <LogoHeader onPressNotification={handlePressNotification} />
+      <NotificationLogoHeader />
       <ScrollView
         className="flex-1"
         contentContainerClassName="grow px-24 pb-24 pt-30"

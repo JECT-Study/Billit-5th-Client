@@ -38,9 +38,10 @@ SplashScreen.setOptions({ duration: 0 });
 
 type SplashOverlayProps = {
   isAppReady: boolean;
+  onFinish: () => void;
 };
 
-export function SplashOverlay({ isAppReady }: SplashOverlayProps) {
+export function SplashOverlay({ isAppReady, onFinish }: SplashOverlayProps) {
   const isReducedMotion = useReducedMotion();
   const { width, height } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
@@ -52,6 +53,10 @@ export function SplashOverlay({ isAppReady }: SplashOverlayProps) {
     const timer = setTimeout(finishAnimation, REDUCED_MOTION_HOLD_MS);
     return () => clearTimeout(timer);
   }, [isReducedMotion, finishAnimation]);
+
+  useEffect(() => {
+    if (isOpen) onFinish();
+  }, [isOpen, onFinish]);
 
   function handleAnimationFinish(isCancelled: boolean) {
     // iOS는 자동 재생이 두 번 호출되어, 시작하자마자 첫 재생이 취소로 끝난다.

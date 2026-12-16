@@ -13,6 +13,7 @@ import {
 import { SettlementFilterChips } from '@/features/settlement/components/SettlementFilterChips';
 import { TripSettlementList } from '@/features/settlement/list/components/TripSettlementList';
 import type { SettlementStatus } from '@/features/settlement/settlementSchema';
+import type { TripRecordInitialState } from '@/features/trip/detail/tripRecordParams';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import {
   ALL_EXPENSE_FILTER,
@@ -35,20 +36,22 @@ type TripRecordSectionProps = {
   trip: Pick<TripDetail, 'tripId' | 'startDate' | 'endDate'>;
   // 바깥 ScrollView가 끝에 닿을 때마다 1씩 늘어난다.
   scrollEndCount: number;
+  initialState: TripRecordInitialState;
 };
 
 export function TripRecordSection({
   trip,
   scrollEndCount,
+  initialState,
 }: TripRecordSectionProps) {
-  const [tab, setTab] = useState<TripRecordTab>('EXPENSE');
+  const [tab, setTab] = useState<TripRecordTab>(initialState.tab);
   const [expenseFilter, dispatchExpenseFilter] = useReducer(
     tripExpenseFilterReducer,
     ALL_EXPENSE_FILTER,
   );
   const [settlementStatus, setSettlementStatus] = useState<
     SettlementStatus | undefined
-  >(undefined);
+  >(initialState.settlementStatus);
   const expensesQuery = useExpensesQuery(
     trip.tripId,
     toExpenseDateQuery(expenseFilter),

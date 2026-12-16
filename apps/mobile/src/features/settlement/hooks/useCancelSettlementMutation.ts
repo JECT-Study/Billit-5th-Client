@@ -21,6 +21,9 @@ export function useCancelSettlementMutation(tripId: string) {
       void queryClient.invalidateQueries({
         queryKey: settlementKeys.statements(tripId, settlementId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: settlementKeys.myStatement(settlementId),
+      });
       void queryClient.invalidateQueries({ queryKey: tripKeys.detail(tripId) });
       // 묶여 있던 지출의 정산 잠금이 풀리므로 목록뿐 아니라 지출 상세도 새로 받는다.
       void queryClient.invalidateQueries({

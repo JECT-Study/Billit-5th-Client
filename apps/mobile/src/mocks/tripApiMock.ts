@@ -208,7 +208,10 @@ const mockTripDetails = new Map<string, MockTripDetail>([
       baseCurrency: 'USD',
       participants: [
         toParticipant('trip-ongoing', 0, { shareAmountKrw: '100000.00' }),
-        toParticipant('trip-ongoing', 1, { shareAmountKrw: '80000.00' }),
+        toParticipant('trip-ongoing', 1, {
+          shareAmountKrw: '80000.00',
+          profileImageUrl: 'https://reactnative.dev/img/tiny_logo.png',
+        }),
         toParticipant('trip-ongoing', 2, {
           memberId: null,
           tripNickname: '게스트',

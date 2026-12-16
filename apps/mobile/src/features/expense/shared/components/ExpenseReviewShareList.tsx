@@ -11,9 +11,8 @@ import {
   formatRequestShareCaption,
 } from '@/features/expense/shared/expenseRequestShares';
 import type { Participant } from '@/features/trip/tripDetailSchema';
-import { UserFillIcon } from '@/shared/ui/icons';
+import { ProfileAvatar } from '@/shared/ui/ProfileAvatar';
 import { Text } from '@/shared/ui/Text';
-import { COLORS } from '@/theme/theme.generated';
 
 type Props = {
   request: ExpenseRequest;
@@ -27,6 +26,9 @@ export function ExpenseReviewShareList({
   currentMemberId,
 }: Props) {
   const shares = calculateRequestShares(request);
+  const participantById = new Map(
+    participants.map((person) => [person.tripMemberId, person]),
+  );
 
   return (
     <View className="gap-4">
@@ -38,9 +40,10 @@ export function ExpenseReviewShareList({
             className="border-gray-2 h-[59px] flex-row items-center justify-between border-b px-4"
           >
             <View className="flex-1 flex-row items-center gap-6">
-              <View className="bg-gray-3 h-32 w-32 items-center justify-center rounded-full">
-                <UserFillIcon size={16} color={COLORS.white} />
-              </View>
+              <ProfileAvatar
+                imageUrl={participantById.get(share.id)?.profileImageUrl}
+                size={32}
+              />
               <View className="flex-1">
                 <Text
                   className="text-label-1 text-gray-7 font-semibold"

@@ -11,14 +11,19 @@ import { SplashOverlay } from '@/shared/ui/SplashOverlay';
 import { initAnalytics, useScreenTracking } from '@/lib/analytics';
 import { apiClient } from '@/lib/api';
 import { usePreviewUpdate } from '@/lib/previewUpdate';
+import { setUpPushNotifications } from '@/lib/pushNotifications';
 import { connectQueryFocusToAppState, queryClient } from '@/lib/queryClient';
 import { initSentry } from '@/lib/sentry';
 
 import { onSessionExpired } from '@/features/auth/services/sessionEvents';
 import { attachTokenRefresh } from '@/features/auth/services/tokenRefresh';
+import { PushNotificationHandler } from '@/features/notification/components/PushNotificationHandler';
+import { useNotificationPermissionRequest } from '@/features/notification/hooks/useNotificationPermissionRequest';
+import { usePushTokenRegistration } from '@/features/notification/hooks/usePushTokenRegistration';
 
 initSentry();
 initAnalytics();
+setUpPushNotifications();
 
 // 회원 API가 401이면 토큰을 갱신하고 다시 보낸다
 attachTokenRefresh(apiClient);
@@ -37,12 +42,18 @@ function RootLayout() {
 
   usePreviewUpdate();
   useScreenTracking();
+  usePushTokenRegistration();
 
   const pathname = usePathname();
   const segments = useSegments();
   const hasEnteredTabs = useRef(false);
   const [isMockingReady, setMockingReady] = useState(!isMockApiEnabled);
   const [isFirstScreenShown, setFirstScreenShown] = useState(false);
+  const [isSplashFinished, setSplashFinished] = useState(false);
+  const isAppLoaded =
+    (isFontsLoaded || fontLoadError !== null) && isMockingReady;
+  // 권한 창이 스플래시를 가리지 않게 한다.
+  useNotificationPermissionRequest(isSplashFinished);
   const isInTabs = segments[0] === '(tabs)';
   // 정산 단계의 안쪽 스택이 스와이프를 처리한다.
   const isSettlementCreation = /^\/trips\/[^/]+\/settlements\/new(?:\/|$)/.test(
@@ -85,7 +96,6 @@ function RootLayout() {
       .finally(() => setMockingReady(true));
   }, []);
 
-  const isAppLoaded = (isFontsLoaded || !!fontLoadError) && isMockingReady;
   // '/'는 세션을 확인하고 첫 화면으로 보내는 빈 화면이다.
   const isAppReady = isAppLoaded && pathname !== '/';
 
@@ -93,6 +103,7 @@ function RootLayout() {
     <>
       {isAppLoaded && (
         <QueryClientProvider client={queryClient}>
+          <PushNotificationHandler isInTabs={isInTabs} />
           <Stack
             screenOptions={{
               headerShown: false,
@@ -125,7 +136,10 @@ function RootLayout() {
           </Stack>
         </QueryClientProvider>
       )}
-      <SplashOverlay isAppReady={isAppReady} />
+      <SplashOverlay
+        isAppReady={isAppReady}
+        onFinish={() => setSplashFinished(true)}
+      />
     </>
   );
 }

@@ -6,12 +6,14 @@ import {
 } from '@/features/auth/services/authStorage';
 import { loginWithProvider } from '@/features/auth/services/loginWithProvider';
 import { saveRecentLoginProvider } from '@/features/auth/services/recentLoginStorage';
+import { notifySignedIn } from '@/features/auth/services/sessionEvents';
 import { requestSocialCredential } from '@/features/auth/services/socialSignIn';
 
 jest.mock('@/features/auth/services/appleFullNameCache');
 jest.mock('@/features/auth/services/authApi');
 jest.mock('@/features/auth/services/authStorage');
 jest.mock('@/features/auth/services/recentLoginStorage');
+jest.mock('@/features/auth/services/sessionEvents');
 // 네이티브 SDK 모듈이 jest에 없어서 실제 모듈을 불러오지 않고 대체한다
 jest.mock('@/features/auth/services/socialSignIn', () => ({
   requestSocialCredential: jest.fn(),
@@ -41,6 +43,7 @@ describe('loginWithProvider', () => {
     });
     expect(setRegistrationToken).toHaveBeenCalledWith(null);
     expect(saveRecentLoginProvider).toHaveBeenCalledWith('GOOGLE');
+    expect(notifySignedIn).toHaveBeenCalledTimes(1);
   });
 
   it('가입이 필요하면 가입 토큰을 보관하고 토큰은 저장하지 않는다', async () => {
@@ -56,6 +59,7 @@ describe('loginWithProvider', () => {
     expect(setRegistrationToken).toHaveBeenCalledWith('registration');
     expect(saveAuthTokens).not.toHaveBeenCalled();
     expect(saveRecentLoginProvider).toHaveBeenCalledWith('KAKAO');
+    expect(notifySignedIn).not.toHaveBeenCalled();
   });
 
   it('최근 로그인 저장이 실패해도 토큰을 저장하고 AUTHENTICATED를 돌려준다', async () => {

@@ -8,13 +8,10 @@ import {
   sortTripParticipants,
 } from '@/features/trip/detail/tripDetailDisplay';
 import { formatKrw } from '@/features/trip/list/tripListDisplay';
-import {
-  CaretDownSmIcon,
-  CaretUpSmIcon,
-  UserFillIcon,
-} from '@/shared/ui/icons';
+import { CaretDownSmIcon, CaretUpSmIcon } from '@/shared/ui/icons';
+import { ProfileAvatar } from '@/shared/ui/ProfileAvatar';
 import { Text } from '@/shared/ui/Text';
-import { COLORS, SHADOW } from '@/theme/theme.generated';
+import { SHADOW } from '@/theme/theme.generated';
 
 // 토큰에 없는 아바타 안쪽 빛(시안 값)
 const AVATAR_INNER_GLOW = 'inset 0px 0px 16px 0px #FFFFFF99';
@@ -94,12 +91,11 @@ function TripShareSummaryRow({ participant, isMe }: TripShareSummaryRowProps) {
   return (
     <View className="flex-row items-center justify-between py-6">
       <View className="mr-12 flex-1 flex-row items-center gap-8">
-        <View
-          className="rounded-100 bg-gray-3 h-24 w-24 items-center justify-center"
-          style={{ boxShadow: AVATAR_INNER_GLOW }}
-        >
-          <UserFillIcon size={12} color={COLORS.white} />
-        </View>
+        <ProfileAvatar
+          imageUrl={participant.profileImageUrl}
+          size={24}
+          boxShadow={AVATAR_INNER_GLOW}
+        />
         <Text
           numberOfLines={1}
           className="text-label-1 shrink font-semibold text-sky-100"

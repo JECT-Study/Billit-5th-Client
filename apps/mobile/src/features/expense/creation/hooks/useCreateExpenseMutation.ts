@@ -10,6 +10,7 @@ import {
 } from '@/features/expense/creation/expenseTracking';
 import { createExpenseSubmission } from '@/features/expense/creation/services/expenseSubmission';
 import { exchangeRateKeys } from '@/features/exchangeRate/exchangeRateKeys';
+import { requestNotificationPermissionAfterExpenseCreated } from '@/features/notification/services/notificationPermission';
 import { tripKeys } from '@/features/trip/tripKeys';
 import { parseApiError } from '@/lib/apiError';
 
@@ -29,6 +30,7 @@ export function useCreateExpenseMutation(
       setIsUncertain(false);
       setIsSaved(true);
       completeExpenseTracking(request.splitType);
+      void requestNotificationPermissionAfterExpenseCreated();
       void queryClient.invalidateQueries({ queryKey: tripKeys.all });
       void queryClient.invalidateQueries({
         queryKey: exchangeRateKeys.all(tripId),

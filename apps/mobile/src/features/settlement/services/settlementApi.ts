@@ -151,6 +151,12 @@ export async function getSettlementStatement(
   );
   return settlementStatementSchema.parse(response.data.data);
 }
+export async function getMySettlementStatement(settlementId: string) {
+  const response = await apiClient.get<{ data: unknown }>(
+    `/api/v1/me/settlement-statements/${encodeURIComponent(settlementId)}`,
+  );
+  return settlementStatementSchema.parse(response.data.data);
+}
 export async function cancelSettlement(tripId: string, settlementId: string) {
   const response = await apiClient.post<{ data: unknown }>(
     `${base(tripId, settlementId)}/cancel`,
