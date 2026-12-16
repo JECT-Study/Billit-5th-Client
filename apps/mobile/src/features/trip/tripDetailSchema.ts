@@ -17,6 +17,8 @@ export const participantSchema = z.object({
   role: z.enum(['ADMIN', 'MEMBER']),
   participantStatus: participantStatusSchema,
   shareAmountKrw: z.string().regex(/^-?(0|[1-9]\d*)\.\d{2}$/),
+  // 필드가 없는 이전 서버 응답에서도 여행 상세가 열리도록 생략을 허용한다.
+  profileImageUrl: z.string().nullish(),
 });
 
 export const tripDetailSchema = tripSummarySchema.extend({

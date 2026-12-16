@@ -57,6 +57,18 @@ describe('tripDetailSchema', () => {
     expect(result.participants[0]?.memberId).toBeNull();
   });
 
+  it.each([
+    ['주소', 'https://cdn.example.com/profile.jpg?X-Amz-Signature=a'],
+    ['null', null],
+  ])('참여자의 프로필 이미지 %s을(를) 받는다', (_, profileImageUrl) => {
+    const result = tripDetailSchema.parse({
+      ...trip,
+      participants: [{ ...participant, profileImageUrl }],
+    });
+
+    expect(result.participants[0]?.profileImageUrl).toBe(profileImageUrl);
+  });
+
   it('참여자 목록이 없으면 거절한다', () => {
     const { participants: _, ...summary } = trip;
 
