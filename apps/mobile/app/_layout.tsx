@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { initAnalytics, useScreenTracking } from '@/lib/analytics';
 import { apiClient } from '@/lib/api';
 import { usePreviewUpdate } from '@/lib/previewUpdate';
+import { setUpPushNotifications } from '@/lib/pushNotifications';
 import { connectQueryFocusToAppState, queryClient } from '@/lib/queryClient';
 import { initSentry } from '@/lib/sentry';
 
@@ -21,6 +22,7 @@ import { usePushTokenRegistration } from '@/features/notification/hooks/usePushT
 
 initSentry();
 initAnalytics();
+setUpPushNotifications();
 
 // 회원 API가 401이면 토큰을 갱신하고 다시 보낸다
 attachTokenRefresh(apiClient);

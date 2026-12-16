@@ -79,3 +79,24 @@ export function takeLastPushResponse(): PushResponse | null {
   Notifications.clearLastNotificationResponse();
   return toPushResponse(response);
 }
+
+export function setUpPushNotifications() {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      // Android는 소리를 끄면 배너도 뜨지 않는다.
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+  // 푸시가 먼저 도착해 다른 중요도의 채널이 쓰이지 않도록 앱을 시작할 때 만든다.
+  void createDefaultChannel().catch(() => undefined);
+}
+
+export function addPushReceivedListener(listener: () => void) {
+  const subscription = Notifications.addNotificationReceivedListener(() =>
+    listener(),
+  );
+  return () => subscription.remove();
+}

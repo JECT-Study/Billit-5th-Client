@@ -32,3 +32,9 @@ export function addPushResponseListener() {
 export function takeLastPushResponse(): PushResponse | null {
   return null;
 }
+
+export function setUpPushNotifications() {}
+
+export function addPushReceivedListener() {
+  return () => {};
+}
