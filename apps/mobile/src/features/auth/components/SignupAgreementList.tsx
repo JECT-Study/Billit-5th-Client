@@ -2,36 +2,66 @@ import { Pressable, View } from 'react-native';
 
 import { SignupAgreementRow } from '@/features/auth/components/SignupAgreementRow';
 import type { RegistrationTerms } from '@/features/auth/registrationInfoSchema';
+import { getAnalyticsTitle } from '@/features/auth/analyticsServices';
+import {
+  isAllAgreed,
+  isAnyAnalyticsAgreed,
+  type SignupDraft,
+} from '@/features/auth/signupDraft';
+import { groupSignupTerms } from '@/features/auth/signupTerms';
 import { Checkbox } from '@/shared/ui/Checkbox';
 import { Text } from '@/shared/ui/Text';
 
 type SignupAgreementListProps = {
   terms: readonly RegistrationTerms[];
-  isAgeEligible: boolean;
-  agreements: Record<string, boolean>;
-  isAllChecked: boolean;
+  draft: SignupDraft;
   onToggleAll: () => void;
   onToggleAgeEligible: () => void;
   onToggleTerms: (termsId: string) => void;
-  onPressTermsDetail: (terms: RegistrationTerms) => void;
+  onToggleAnalytics: () => void;
+  onPressTermsDetail: (contentUrl: string) => void;
 };
 
 export function SignupAgreementList({
   terms,
-  isAgeEligible,
-  agreements,
-  isAllChecked,
+  draft,
   onToggleAll,
   onToggleAgeEligible,
   onToggleTerms,
+  onToggleAnalytics,
   onPressTermsDetail,
 }: SignupAgreementListProps) {
-  function handlePressToggleAll() {
+  const { service, receipt, analytics, otherRequired, otherOptional } =
+    groupSignupTerms(terms);
+  const isAllChecked = isAllAgreed(draft, terms);
+
+  function handleToggleAll() {
     onToggleAll();
   }
 
   function handleToggleAgeEligible() {
     onToggleAgeEligible();
+  }
+
+  function handleToggleAnalytics() {
+    onToggleAnalytics();
+  }
+
+  const handlePressAgeDetail = service
+    ? () => onPressTermsDetail(service.contentUrl)
+    : undefined;
+
+  function renderTermsRow(item: RegistrationTerms, label = item.title) {
+    return (
+      <SignupAgreementRow
+        key={item.termsId}
+        label={label}
+        isRequired={item.isRequired}
+        isChecked={draft.agreements[item.termsId] === true}
+        onToggle={() => onToggleTerms(item.termsId)}
+        onPressDetail={() => onPressTermsDetail(item.contentUrl)}
+      />
+    );
   }
 
   return (
@@ -41,43 +71,32 @@ export function SignupAgreementList({
         accessibilityLabel="전체 선택"
         accessibilityState={{ checked: isAllChecked }}
         hitSlop={{ top: 9, bottom: 9 }}
-        onPress={handlePressToggleAll}
+        onPress={handleToggleAll}
         className="h-24 flex-row items-center gap-10 self-start"
       >
         <Checkbox isChecked={isAllChecked} />
         <Text className="text-label-1 text-gray-7 font-medium">전체 선택</Text>
       </Pressable>
       <View className="gap-18">
-        {terms
-          .filter((item) => item.isRequired)
-          .map((item) => (
-            <SignupAgreementRow
-              key={item.termsId}
-              label={item.title}
-              isRequired={item.isRequired}
-              isChecked={agreements[item.termsId] === true}
-              onToggle={() => onToggleTerms(item.termsId)}
-              onPressDetail={() => onPressTermsDetail(item)}
-            />
-          ))}
+        {service && renderTermsRow(service, '서비스 이용약관 동의')}
         <SignupAgreementRow
           label="만 18세 이상입니다."
           isRequired
-          isChecked={isAgeEligible}
+          isChecked={draft.isAgeEligible}
           onToggle={handleToggleAgeEligible}
+          onPressDetail={handlePressAgeDetail}
         />
-        {terms
-          .filter((item) => !item.isRequired)
-          .map((item) => (
-            <SignupAgreementRow
-              key={item.termsId}
-              label={item.title}
-              isRequired={item.isRequired}
-              isChecked={agreements[item.termsId] === true}
-              onToggle={() => onToggleTerms(item.termsId)}
-              onPressDetail={() => onPressTermsDetail(item)}
-            />
-          ))}
+        {otherRequired.map((item) => renderTermsRow(item))}
+        {analytics.length > 0 && (
+          <SignupAgreementRow
+            label={`${getAnalyticsTitle(analytics)} 동의`}
+            isRequired={false}
+            isChecked={isAnyAnalyticsAgreed(draft, analytics)}
+            onToggle={handleToggleAnalytics}
+          />
+        )}
+        {receipt && renderTermsRow(receipt, '영수증 자동 입력 국외 이전 동의')}
+        {otherOptional.map((item) => renderTermsRow(item))}
       </View>
     </View>
   );

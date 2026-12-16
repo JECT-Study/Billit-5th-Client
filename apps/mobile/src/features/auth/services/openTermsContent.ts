@@ -5,7 +5,7 @@ export function isTermsContentUrl(url: string) {
   return /^https:\/\/\S+$/.test(url.trim());
 }
 
-// 약관 본문(Notion 게시 페이지)을 앱 안 브라우저로 연다.
+// 약관 본문을 앱 안 브라우저로 연다.
 // 화면 안에 직접 그리는 WebView로 바꿀 때는 이 함수만 교체한다.
 export async function openTermsContent(url: string) {
   await WebBrowser.openBrowserAsync(url.trim(), {

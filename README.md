@@ -80,7 +80,7 @@ curl http://localhost:3000/healthz   # ok
 예시는 각 앱의 `.env.example`에 있습니다.
 
 - 웹: API는 같은 출처의 `/api/v1/...`로 호출합니다. 로컬 개발 서버는 `/api` 요청을 `API_PROXY_TARGET`(기본 `http://localhost:8080`)으로 넘깁니다.
-- 앱: `apps/mobile/.env`의 `EXPO_PUBLIC_API_URL`
+- 앱: `apps/mobile/.env`의 `EXPO_PUBLIC_API_URL`, 약관 페이지를 여는 웹 기본 주소 `EXPO_PUBLIC_WEB_URL`
 
 웹은 프록시를 쓰므로 CORS가 필요 없습니다. Expo 웹 프리뷰(`http://localhost:5173`)만 로컬 백엔드의 CORS 허용이 필요합니다.
 
