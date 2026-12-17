@@ -11,6 +11,7 @@ import { NotificationSettingsSection } from '@/features/settings/components/Noti
 import { SettingsMenuRow } from '@/features/settings/components/SettingsMenuRow';
 import { SettingsMenuSection } from '@/features/settings/components/SettingsMenuSection';
 import { SettingsProfileCard } from '@/features/settings/components/SettingsProfileCard';
+import { SupportMailSection } from '@/features/settings/components/SupportMailSection';
 import { useMyProfileQuery } from '@/features/settings/hooks/useMyProfileQuery';
 import { useProfileImageChange } from '@/features/settings/hooks/useProfileImageChange';
 import { formatAppVersion } from '@/features/settings/settingsDisplay';
@@ -41,6 +42,10 @@ export function SettingsScreen() {
 
   function handleShowToast(message: string) {
     setToast({ message, variant: 'standard' });
+  }
+
+  function handleShowCompactToast(message: string) {
+    setToast({ message, variant: 'compact' });
   }
 
   function handlePressTripList() {
@@ -113,6 +118,7 @@ export function SettingsScreen() {
             />
           </SettingsMenuSection>
           <NotificationSettingsSection onShowToast={handleShowToast} />
+          <SupportMailSection onShowToast={handleShowCompactToast} />
           <SettingsMenuSection title="계정 관리">
             <SettingsMenuRow
               label="로그아웃"
