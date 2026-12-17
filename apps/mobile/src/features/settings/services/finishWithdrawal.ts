@@ -28,7 +28,7 @@ export async function finishWithdrawal(provider: SocialProvider) {
         '탈퇴 후 최근 로그인 정보 또는 소셜 세션을 정리하지 못했습니다.',
       );
     }
-    await clearLocalSession();
+    await clearLocalSession('withdrawal');
   } finally {
     unblockRefresh();
   }

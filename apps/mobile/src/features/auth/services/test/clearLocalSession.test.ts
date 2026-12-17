@@ -51,4 +51,14 @@ describe('clearLocalSession', () => {
     expect(listener).toHaveBeenCalledTimes(1);
     unsubscribe();
   });
+
+  it('탈퇴 후 세션 정리 시 로그인 화면에 탈퇴 완료 사유를 전달한다', async () => {
+    const listener = jest.fn();
+    const unsubscribe = onSessionExpired(listener);
+
+    await clearLocalSession('withdrawal');
+
+    expect(listener).toHaveBeenCalledWith('withdrawal');
+    unsubscribe();
+  });
 });

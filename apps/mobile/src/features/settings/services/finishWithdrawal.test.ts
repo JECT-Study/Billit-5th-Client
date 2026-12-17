@@ -54,6 +54,7 @@ it('갱신을 차단하고 소셜 SDK가 실패해도 로컬 세션을 정리한
   expect(clearRecentLoginProvider).toHaveBeenCalled();
   expect(clearRegistrationSession).toHaveBeenCalled();
   expect(clearAppleFullName).toHaveBeenCalled();
+  expect(clearLocalSession).toHaveBeenCalledWith('withdrawal');
 });
 
 it('로컬 정리가 실패해도 갱신 차단을 해제한다', async () => {

@@ -1,8 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  BackHandler,
+  Platform,
   Pressable,
   ScrollView,
   TextInput,
@@ -82,6 +84,24 @@ export function WithdrawalScreen() {
       (sum, trip) => sum + trip.incompleteTransferCount,
       0,
     ) ?? 0;
+
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'android') return;
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          if (mutation.isPending || isConfirming) return true;
+          if (step === 1) {
+            setStep(0);
+            return true;
+          }
+          return false;
+        },
+      );
+      return () => subscription.remove();
+    }, [isConfirming, mutation.isPending, step]),
+  );
 
   function handleClose() {
     if (!mutation.isPending) router.back();
@@ -248,8 +268,8 @@ export function WithdrawalScreen() {
                     <Text className="text-caption-2 text-secondary">
                       진행 중인 정산에 필요한 송금 관계와 금액은 정산이
                       완료되거나 탈퇴 후 90일이 지나면 순차적으로 삭제돼요.
-                      {'\n\n'}생성한 여행이 삭제 되며, 참여자들은 여행방에
-                      접근할수 없어요.
+                      {'\n\n'}생성한 여행이 삭제되며, 참여자들은 여행방에
+                      접근할 수 없어요.
                     </Text>
                   </View>
                   <View className="gap-4">
@@ -386,7 +406,7 @@ export function WithdrawalScreen() {
         visible={isConfirming}
         title="Billit에서 탈퇴할까요?"
         description={
-          '정말 탈퇴하시겠어요?\n탈퇴하면 더이상 Billit을 사용할수 없어요.'
+          '정말 탈퇴하시겠어요?\n탈퇴하면 더 이상 Billit을 사용할 수 없어요.'
         }
         cancelLabel="취소"
         confirmLabel="회원탈퇴"

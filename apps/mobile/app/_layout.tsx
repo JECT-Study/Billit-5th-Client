@@ -67,9 +67,13 @@ function RootLayout() {
 
   useEffect(
     () =>
-      onSessionExpired(() => {
+      onSessionExpired((reason) => {
         hasEnteredTabs.current = false;
-        router.replace('/login');
+        router.replace(
+          reason === 'withdrawal'
+            ? { pathname: '/login', params: { withdrawal: '1' } }
+            : '/login',
+        );
       }),
     [],
   );
