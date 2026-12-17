@@ -1,5 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 import { useState } from 'react';
+import { Keyboard } from 'react-native';
 
 import {
   getItemParticipantIds,
@@ -72,6 +73,8 @@ export function useExpenseItems(
     );
   }
   function handleOpenItemParticipants(id: string) {
+    // 입력 중에 시트를 열면 iOS가 시트를 닫은 뒤 그 입력란에 다시 포커스를 준다.
+    Keyboard.dismiss();
     setPendingItemParticipants(
       items.find((item) => item.id === id)?.participantIds ?? [],
     );

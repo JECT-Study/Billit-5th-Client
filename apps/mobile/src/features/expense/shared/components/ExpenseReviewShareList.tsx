@@ -37,7 +37,7 @@ export function ExpenseReviewShareList({
         return (
           <View
             key={share.id}
-            className="border-gray-2 h-[59px] flex-row items-center justify-between border-b px-4"
+            className="border-gray-2 min-h-[59px] flex-row items-center justify-between border-b px-4 py-8"
           >
             <View className="flex-1 flex-row items-center gap-6">
               <ProfileAvatar
@@ -56,9 +56,7 @@ export function ExpenseReviewShareList({
                   )}
                 </Text>
                 {caption ? (
-                  <Text className="text-caption-1 text-muted" numberOfLines={1}>
-                    {caption}
-                  </Text>
+                  <Text className="text-caption-1 text-muted">{caption}</Text>
                 ) : null}
               </View>
             </View>

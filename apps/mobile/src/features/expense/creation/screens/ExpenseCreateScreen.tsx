@@ -2,20 +2,24 @@ import { router, useNavigation } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   InteractionManager,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
+  type TextInput,
   View,
 } from 'react-native';
 import {
@@ -31,11 +35,18 @@ import { ExchangeRateSelectScreen } from '@/features/exchangeRate';
 import type { PersonalRate } from '@/features/exchangeRate/exchangeRateSchema';
 import { useExpenseParticipants } from '@/features/expense/shared/hooks/useExpenseParticipants';
 import { ExpenseReviewScreen } from '@/features/expense/creation/screens/ExpenseReviewScreen';
-import { ExpenseItemSection } from '@/features/expense/shared/components/ExpenseItemSection';
+import {
+  ExpenseItemSection,
+  ExpenseRemainderSection,
+} from '@/features/expense/shared/components/ExpenseItemSection';
 import { ExpensePaymentFields } from '@/features/expense/shared/components/ExpensePaymentFields';
 import { useExpenseItems } from '@/features/expense/shared/hooks/useExpenseItems';
 import { getExpenseFormErrors } from '@/features/expense/shared/expenseFormErrors';
-import { validateExpenseItems } from '@/features/expense/shared/expenseItemValidation';
+import {
+  hasMissingExpenseItemFields,
+  validateExpenseItem,
+  validateExpenseItems,
+} from '@/features/expense/shared/expenseItemValidation';
 import { ExpenseParticipantSheet } from '@/features/expense/creation/components/ExpenseParticipantSheet';
 import {
   markReceiptApplied,
@@ -65,7 +76,6 @@ import { Button } from '@/shared/ui/Button';
 import { CameraPermissionDialog } from '@/shared/ui/CameraPermissionDialog';
 import { DropdownMenu } from '@/shared/ui/DropdownMenu';
 import { DatePicker, toDateString } from '@/shared/ui/DatePicker';
-import { GradientBackground } from '@/shared/ui/GradientBackground';
 import { ImageSourceDialog } from '@/shared/ui/ImageSourceDialog';
 import type { PopoverAnchor } from '@/shared/ui/popoverPosition';
 import { CameraFillIcon, TriangleDownFillIcon } from '@/shared/ui/icons';
@@ -73,6 +83,11 @@ import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 import { COLORS } from '@/theme/theme.generated';
+
+const EXPENSE_NAME_OPTIONS = ['밥', '교통', '음료', '쇼핑'].map((value) => ({
+  value,
+  label: value,
+}));
 
 type ExpenseCreateViews = {
   form: ReactNode;
@@ -134,6 +149,50 @@ export function ExpenseCreateScreen({
   } = useExpenseParticipants(trip);
   const dateFieldRef = useRef<View>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const amountInputRef = useRef<TextInput>(null);
+  const nameFieldRef = useRef<View>(null);
+  const amountFieldRef = useRef<View>(null);
+  const discountFieldRef = useRef<View>(null);
+  const participantFieldRef = useRef<View>(null);
+  const payerFieldRef = useRef<View>(null);
+  const rateFieldRef = useRef<View>(null);
+  const itemErrorFieldRefs = useRef<Record<string, View | null>>({});
+  const scrollOffset = useRef(0);
+  const [scrollPosition] = useState(() => new Animated.Value(0));
+  const handleScrollOffset = useCallback(
+    (event: { nativeEvent: { contentOffset: { y: number } } }) => {
+      scrollOffset.current = event.nativeEvent.contentOffset.y;
+    },
+    [],
+  );
+  const handleAnimatedScroll = useMemo(
+    () =>
+      Animated.event(
+        [{ nativeEvent: { contentOffset: { y: scrollPosition } } }],
+        {
+          useNativeDriver: true,
+          listener: handleScrollOffset,
+        },
+      ),
+    [handleScrollOffset, scrollPosition],
+  );
+  const [amountFieldY, setAmountFieldY] = useState(0);
+  const [amountFieldHeight, setAmountFieldHeight] = useState(0);
+  const [detailsY, setDetailsY] = useState(0);
+  const [paymentDividerY, setPaymentDividerY] = useState(0);
+  const stickyTravel = Math.max(
+    0,
+    detailsY + paymentDividerY - amountFieldY - amountFieldHeight,
+  );
+  const errorScrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const keyboardHideSubscription = useRef<{ remove: () => void } | null>(null);
+  useEffect(
+    () => () => {
+      if (errorScrollTimer.current) clearTimeout(errorScrollTimer.current);
+      keyboardHideSubscription.current?.remove();
+    },
+    [],
+  );
   const isRateFocused = useRef(false);
   useEffect(() => {
     const subscription = Keyboard.addListener('keyboardDidShow', () => {
@@ -157,6 +216,11 @@ export function ExpenseCreateScreen({
   const [name, handleChangeName] = useState('');
   const [toastSequence, setToastSequence] = useState(0);
   const [toastMessage, setToastMessage] = useState('');
+  const [shouldShowRequiredErrors, setShouldShowRequiredErrors] =
+    useState(false);
+  const [toastVariant, setToastVariant] = useState<'standard' | 'compact'>(
+    'standard',
+  );
   const [amount, handleChangeAmount] = useState('');
   const [discount, handleChangeDiscount] = useState('');
   const [payment, setPayment] = useState('현금');
@@ -169,6 +233,7 @@ export function ExpenseCreateScreen({
     null,
   );
   const [isCurrencyMenuOpen, setIsCurrencyMenuOpen] = useState(false);
+  const [isNameMenuOpen, setIsNameMenuOpen] = useState(false);
   const currency = selectedCurrency ?? trip?.baseCurrency;
   const isPayerMe =
     selectedPayer?.memberId != null &&
@@ -206,10 +271,61 @@ export function ExpenseCreateScreen({
     }
   }
 
+  function handleSelectExpenseName(value: string) {
+    handleChangeName(value);
+    setIsNameMenuOpen(false);
+    Keyboard.dismiss();
+  }
+
+  function handleTypeExpenseName(value: string) {
+    handleChangeName(value);
+    setIsNameMenuOpen(false);
+  }
+
+  function closeInputOverlays() {
+    Keyboard.dismiss();
+    setIsNameMenuOpen(false);
+    setIsCurrencyMenuOpen(false);
+  }
+
   function handleOpenDatePicker() {
-    dateFieldRef.current?.measureInWindow((_x, y, _width, height) => {
-      setDateAnchor({ top: y, bottom: y + height });
+    function measureDateField() {
+      dateFieldRef.current?.measureInWindow((_x, y, _width, height) => {
+        setDateAnchor({ top: y, bottom: y + height });
+      });
+    }
+    setIsNameMenuOpen(false);
+    setIsCurrencyMenuOpen(false);
+    if (!Keyboard.isVisible()) {
+      measureDateField();
+      return;
+    }
+    // 키보드가 내려가며 화면 위치가 바뀌므로 다 내려간 뒤에 위치를 잰다.
+    const subscription = Keyboard.addListener('keyboardDidHide', () => {
+      subscription.remove();
+      measureDateField();
     });
+    Keyboard.dismiss();
+  }
+
+  function handleOpenParticipantSheet() {
+    closeInputOverlays();
+    handleOpenParticipants();
+  }
+
+  function handleOpenPayerSheet() {
+    closeInputOverlays();
+    handleOpenPayer();
+  }
+
+  function handleSelectSplitType(option: ReceiptSplitType) {
+    closeInputOverlays();
+    setSplitType(option);
+  }
+
+  function changePayment(option: string) {
+    closeInputOverlays();
+    setPayment(option);
   }
 
   function handleSelectDate(date: string) {
@@ -269,22 +385,60 @@ export function ExpenseCreateScreen({
   });
 
   function handleReview() {
+    if (!isValid) {
+      setShouldShowRequiredErrors(true);
+      let target: View | null = null;
+      let itemKey: string | null = null;
+      if (!name.trim() || name.length > EXPENSE_NAME_MAX_LENGTH) {
+        target = nameFieldRef.current;
+      } else if (!currency || paidAmount === null) {
+        target = amountFieldRef.current;
+      } else if (splitType === 'BY_ITEM') {
+        for (const item of items) {
+          const result = validateExpenseItem(item, currency);
+          if (!result.isNameValid) itemKey = `${item.id}:name`;
+          else if (result.amount === null) itemKey = `${item.id}:amount`;
+          else if (!item.participantIds.length)
+            itemKey = `${item.id}:participants`;
+          else if (!result.isDiscountValid) itemKey = `${item.id}:discount`;
+          if (itemKey) break;
+        }
+        if (!itemKey && discountError) target = discountFieldRef.current;
+        else if (!itemKey && amountMismatchError)
+          target = amountFieldRef.current;
+      }
+      if (
+        !target &&
+        !itemKey &&
+        splitType === 'EQUAL' &&
+        !selectedParticipants.length
+      )
+        target = participantFieldRef.current;
+      if (!target && !itemKey && !selectedPayer) target = payerFieldRef.current;
+      if (
+        !target &&
+        !itemKey &&
+        !isRateFetching &&
+        (rate === null || rate <= 0n || rateError)
+      )
+        target = rateFieldRef.current;
+      if (target || itemKey) scrollToError(target, itemKey);
+    }
     if (
       !isValid &&
-      hasMissingExpenseFields({
+      (hasMissingExpenseFields({
         name,
         amount,
         currency,
         exchangeRate,
         payerId: effectivePayerId,
         participantIds: effectiveParticipants,
-      })
+      }) ||
+        (splitType === 'BY_ITEM' && hasMissingExpenseItemFields(items)))
     ) {
-      setToastMessage('필수 입력란을 채워주세요!');
-      setToastSequence((current) => current + 1);
+      showToast('필수 입력란을 채워주세요!');
     } else if (splitType === 'BY_ITEM' && itemResult && !itemResult.valid) {
-      setToastMessage('품목 정보와 금액을 확인해주세요.');
-      setToastSequence((current) => current + 1);
+      showToast('품목 정보와 금액을 확인해주세요.');
     }
     if (
       !isValid ||
@@ -323,8 +477,46 @@ export function ExpenseCreateScreen({
     });
   }
 
-  function showToast(message: string) {
+  function scrollToError(target: View | null, itemKey: string | null) {
+    if (errorScrollTimer.current) clearTimeout(errorScrollTimer.current);
+    keyboardHideSubscription.current?.remove();
+    function scheduleScroll() {
+      keyboardHideSubscription.current?.remove();
+      keyboardHideSubscription.current = null;
+      errorScrollTimer.current = setTimeout(() => {
+        const field = itemKey ? itemErrorFieldRefs.current[itemKey] : target;
+        const scroll = scrollRef.current;
+        if (!field || !scroll) return;
+        scroll.getNativeScrollRef()?.measureInWindow((_x, scrollY) => {
+          field.measureInWindow((_fieldX, fieldY) => {
+            const stickyHeight =
+              splitType === 'BY_ITEM' ? amountFieldHeight : 0;
+            scroll.scrollTo({
+              y: Math.max(
+                0,
+                scrollOffset.current + fieldY - scrollY - 16 - stickyHeight,
+              ),
+              animated: true,
+            });
+          });
+        });
+      }, 350);
+    }
+    if (Keyboard.isVisible()) {
+      keyboardHideSubscription.current = Keyboard.addListener(
+        'keyboardDidHide',
+        scheduleScroll,
+      );
+      Keyboard.dismiss();
+    } else scheduleScroll();
+  }
+
+  function showToast(
+    message: string,
+    variant: 'standard' | 'compact' = 'standard',
+  ) {
     setToastMessage(message);
+    setToastVariant(variant);
     setToastSequence((current) => current + 1);
   }
 
@@ -337,7 +529,7 @@ export function ExpenseCreateScreen({
     handleChangeAmount(values.amount ?? '');
     handleChangeDiscount(values.discount ?? '');
     handleReplaceItems(toReceiptItems(items, randomUUID));
-    showToast('영수증 내용을 불러왔어요. 확인 후 수정해주세요.');
+    showToast('영수증 내용을 불러왔어요. 확인 후 수정해주세요.', 'compact');
   }
 
   useEffect(() => {
@@ -380,6 +572,7 @@ export function ExpenseCreateScreen({
     if (isReadingReceipt) return;
     Keyboard.dismiss();
     setIsCurrencyMenuOpen(false);
+    setIsNameMenuOpen(false);
     scan.handleOpen();
   }
 
@@ -387,8 +580,7 @@ export function ExpenseCreateScreen({
     setToastSequence(0);
   }
   function handleReviewRejected(message: string) {
-    setToastMessage(message);
-    setToastSequence((current) => current + 1);
+    showToast(message);
     router.back();
   }
   function handleDone() {
@@ -436,17 +628,6 @@ export function ExpenseCreateScreen({
       edges={['top', 'left', 'right']}
       className="bg-surface-default flex-1"
     >
-      <View
-        pointerEvents="none"
-        className="absolute inset-x-0 top-0"
-        style={{ height: 372 }}
-      >
-        <GradientBackground
-          startColor={COLORS['sky-20']}
-          endColor={COLORS['sky-20']}
-          endOpacity={0}
-        />
-      </View>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1"
@@ -467,9 +648,13 @@ export function ExpenseCreateScreen({
             </Pressable>
           }
         />
-        <ScrollView
+        <Animated.ScrollView
           ref={scrollRef}
+          onScroll={handleAnimatedScroll}
+          scrollEventThrottle={16}
+          removeClippedSubviews={false}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
             paddingHorizontal: 24,
@@ -483,8 +668,8 @@ export function ExpenseCreateScreen({
                 key={option}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: splitType === option }}
-                onPress={() => setSplitType(option)}
-                className={`h-40 flex-1 items-center justify-center ${splitType === option ? 'border-gray-6 border-b' : ''}`}
+                onPress={() => handleSelectSplitType(option)}
+                className={`h-40 flex-1 items-center justify-center border-b ${splitType === option ? 'border-black' : 'border-gray-2'}`}
               >
                 <Text
                   className={`text-label-1 ${splitType === option ? 'text-strong font-medium' : 'text-secondary'}`}
@@ -494,104 +679,227 @@ export function ExpenseCreateScreen({
               </Pressable>
             ))}
           </View>
-          <View className="gap-24">
+          <View
+            ref={nameFieldRef}
+            collapsable={false}
+            className="mb-24"
+            style={{ zIndex: 3 }}
+          >
             <ExpenseInput
               label="지출명"
               placeholder="지출 항목명을 입력해주세요"
               value={name}
-              onChangeText={handleChangeName}
+              errorMessage={
+                shouldShowRequiredErrors && !name.trim()
+                  ? '지출명을 입력해주세요.'
+                  : undefined
+              }
+              onChangeText={handleTypeExpenseName}
+              onSubmitEditing={() => {
+                setIsNameMenuOpen(false);
+                amountInputRef.current?.focus();
+              }}
+              onFocus={() => {
+                setIsCurrencyMenuOpen(false);
+                setIsNameMenuOpen(true);
+              }}
+              onBlur={() => setIsNameMenuOpen(false)}
               maxLength={EXPENSE_NAME_MAX_LENGTH}
-            />
-            <View style={{ zIndex: 1 }}>
-              <ExpenseInput
-                label="총 금액"
-                placeholder="최종 결제금액을 입력해주세요"
-                value={amount}
-                onChangeText={handleChangeAmount}
-                numeric
-                errorMessage={amountError || amountMismatchError}
-                showErrorIcon={Boolean(amountMismatchError && !amountError)}
-                prefix={currency ? CURRENCY_SYMBOLS[currency] : undefined}
-                suffix={
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="결제 통화 선택"
-                    accessibilityState={{ expanded: isCurrencyMenuOpen }}
-                    onPress={() => setIsCurrencyMenuOpen((open) => !open)}
-                    className="rounded-24 h-28 flex-row items-center bg-sky-50 pl-12 pr-8"
-                  >
-                    <Text className="text-label-1 font-medium text-white">
-                      {CURRENCY_OPTIONS.find(
-                        (option) => option.value === currency,
-                      )?.label ?? '통화 선택'}
-                    </Text>
-                    <TriangleDownFillIcon color={COLORS.white} />
-                  </Pressable>
-                }
-              />
-              {isCurrencyMenuOpen ? (
-                <View
-                  className="top-30 absolute right-0 w-[148px]"
-                  style={{ zIndex: 2 }}
+              showCharacterCount={false}
+              inputAccessory={
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="지출명 기본 항목 선택"
+                  accessibilityState={{ expanded: isNameMenuOpen }}
+                  hitSlop={8}
+                  onPress={() => {
+                    setIsCurrencyMenuOpen(false);
+                    setIsNameMenuOpen((open) => !open);
+                  }}
                 >
-                  <DropdownMenu
-                    options={CURRENCY_OPTIONS}
-                    selectedValue={currency}
-                    onSelect={handleSelectCurrency}
-                  />
-                </View>
-              ) : null}
-            </View>
-            {splitType === 'BY_ITEM' ? (
-              <ExpenseInput
-                label="전체 할인 (선택)"
-                placeholder="쿠폰 등 전체 할인금액을 입력해주세요"
-                value={discount}
-                onChangeText={handleChangeDiscount}
-                numeric
-                errorMessage={discountError || undefined}
-                prefix={currency ? CURRENCY_SYMBOLS[currency] : undefined}
-              />
+                  <TriangleDownFillIcon color={COLORS['gray-6']} />
+                </Pressable>
+              }
+            />
+            {isNameMenuOpen ? (
+              <View
+                className="absolute right-0 top-[78px] w-[148px]"
+                style={{ zIndex: 4 }}
+              >
+                <DropdownMenu
+                  options={EXPENSE_NAME_OPTIONS}
+                  onSelect={handleSelectExpenseName}
+                />
+              </View>
             ) : null}
+          </View>
+          <Animated.View
+            ref={amountFieldRef}
+            collapsable={false}
+            className="bg-white pb-24"
+            onLayout={(event) => {
+              setAmountFieldY(event.nativeEvent.layout.y);
+              setAmountFieldHeight(event.nativeEvent.layout.height);
+            }}
+            style={{
+              zIndex: 1,
+              transform: [
+                {
+                  translateY:
+                    splitType === 'BY_ITEM'
+                      ? scrollPosition.interpolate({
+                          inputRange: [
+                            amountFieldY,
+                            amountFieldY + Math.max(1, stickyTravel),
+                          ],
+                          outputRange: [0, stickyTravel],
+                          extrapolateLeft: 'clamp',
+                          extrapolateRight: 'clamp',
+                        })
+                      : 0,
+                },
+              ],
+            }}
+          >
+            <ExpenseInput
+              label="총 금액"
+              inputRef={amountInputRef}
+              onFocus={() => setIsNameMenuOpen(false)}
+              placeholder="최종 결제금액을 입력해주세요"
+              value={amount}
+              onChangeText={handleChangeAmount}
+              numeric
+              errorMessage={
+                amountError ||
+                amountMismatchError ||
+                (shouldShowRequiredErrors && !amount.trim()
+                  ? '총 금액을 입력해주세요.'
+                  : shouldShowRequiredErrors && !currency
+                    ? '통화를 선택해주세요.'
+                    : undefined)
+              }
+              showErrorIcon={Boolean(amountMismatchError && !amountError)}
+              prefix={currency ? CURRENCY_SYMBOLS[currency] : undefined}
+              suffix={
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="결제 통화 선택"
+                  accessibilityState={{ expanded: isCurrencyMenuOpen }}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setIsNameMenuOpen(false);
+                    setIsCurrencyMenuOpen((open) => !open);
+                  }}
+                  className="rounded-24 bg-gray-8 h-28 flex-row items-center pl-12 pr-8"
+                  style={
+                    shouldShowRequiredErrors && !currency
+                      ? { backgroundColor: COLORS['red-alert-dark'] }
+                      : undefined
+                  }
+                >
+                  <Text className="text-label-1 font-medium text-white">
+                    {CURRENCY_OPTIONS.find(
+                      (option) => option.value === currency,
+                    )?.label ?? '통화 선택'}
+                  </Text>
+                  <TriangleDownFillIcon color={COLORS.white} />
+                </Pressable>
+              }
+            />
+            {isCurrencyMenuOpen ? (
+              <View
+                className="top-30 absolute right-0 w-[148px]"
+                style={{ zIndex: 2 }}
+              >
+                <DropdownMenu
+                  options={CURRENCY_OPTIONS}
+                  selectedValue={currency}
+                  onSelect={handleSelectCurrency}
+                />
+              </View>
+            ) : null}
+          </Animated.View>
+          <View
+            className="gap-24"
+            onLayout={(event) => setDetailsY(event.nativeEvent.layout.y)}
+          >
             {splitType === 'BY_ITEM' ? (
               <ExpenseItemSection
                 itemForm={itemForm}
-                validation={itemResult}
-                difference={difference}
                 participants={participants}
                 currency={currency}
                 getName={participantName}
+                showRequiredErrors={shouldShowRequiredErrors}
+                scrollRef={scrollRef}
+                onErrorFieldRef={(key, view) => {
+                  itemErrorFieldRefs.current[key] = view;
+                }}
+              />
+            ) : null}
+            {splitType === 'BY_ITEM' ? (
+              <View ref={discountFieldRef} collapsable={false}>
+                <ExpenseInput
+                  label="전체 할인 금액 (선택)"
+                  placeholder="쿠폰 등 전체 할인금액을 입력해주세요"
+                  value={discount}
+                  onChangeText={handleChangeDiscount}
+                  numeric
+                  errorMessage={discountError || undefined}
+                  prefix={currency ? CURRENCY_SYMBOLS[currency] : undefined}
+                />
+              </View>
+            ) : null}
+            {splitType === 'BY_ITEM' ? (
+              <ExpenseRemainderSection
+                itemForm={itemForm}
+                validation={itemResult}
+                difference={difference}
               />
             ) : null}
             {splitType === 'BY_ITEM' ? (
               <View
                 className="bg-gray-3 h-6"
                 style={{ marginHorizontal: -24 }}
+                onLayout={(event) =>
+                  setPaymentDividerY(event.nativeEvent.layout.y)
+                }
               />
             ) : null}
             <ExpensePaymentFields
               payment={payment}
-              setPayment={setPayment}
+              setPayment={changePayment}
               splitType={splitType}
               participants={participants}
               selectedParticipants={selectedParticipants}
               selectedPayer={selectedPayer}
               participantName={participantName}
-              onOpenParticipants={handleOpenParticipants}
-              onOpenPayer={handleOpenPayer}
+              onOpenParticipants={handleOpenParticipantSheet}
+              onOpenPayer={handleOpenPayerSheet}
               dateFieldRef={dateFieldRef}
               onOpenDatePicker={handleOpenDatePicker}
               paidDate={paidDate}
+              showRequiredErrors={shouldShowRequiredErrors}
+              participantFieldRef={participantFieldRef}
+              payerFieldRef={payerFieldRef}
             />
-            <ExpenseExchangeRateField
-              {...rateField}
-              currency={currency}
-              rateError={rateError || undefined}
-              tripId={tripId}
-              onFocusExchangeRate={handleRateFocus}
-              onBlurExchangeRate={handleRateBlur}
-              onPressMyRate={handleOpenRateSelect}
-            />
+            <View ref={rateFieldRef} collapsable={false}>
+              <ExpenseExchangeRateField
+                {...rateField}
+                currency={currency}
+                rateError={
+                  rateError ||
+                  (shouldShowRequiredErrors &&
+                  !isRateFetching &&
+                  !exchangeRate.trim()
+                    ? '환율을 입력해주세요.'
+                    : undefined)
+                }
+                tripId={tripId}
+                onFocusExchangeRate={handleRateFocus}
+                onBlurExchangeRate={handleRateBlur}
+                onPressMyRate={handleOpenRateSelect}
+              />
+            </View>
           </View>
           <View className="min-h-30 flex-1" />
           <Button
@@ -599,7 +907,7 @@ export function ExpenseCreateScreen({
             variant={isValid ? 'primary' : 'secondary'}
             onPress={handleReview}
           />
-        </ScrollView>
+        </Animated.ScrollView>
       </KeyboardAvoidingView>
       {dateAnchor ? (
         <DatePicker
@@ -660,6 +968,7 @@ export function ExpenseCreateScreen({
         <Toast
           key={toastSequence}
           message={toastMessage}
+          variant={toastVariant}
           onDismiss={handleDismissToast}
         />
       ) : null}

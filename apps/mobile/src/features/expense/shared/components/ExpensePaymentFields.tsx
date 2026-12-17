@@ -22,6 +22,9 @@ type Props = {
   dateFieldRef: RefObject<View | null>;
   onOpenDatePicker: () => void;
   paidDate: string;
+  showRequiredErrors?: boolean;
+  participantFieldRef?: RefObject<View | null>;
+  payerFieldRef?: RefObject<View | null>;
 };
 
 export function ExpensePaymentFields({
@@ -37,6 +40,9 @@ export function ExpensePaymentFields({
   dateFieldRef,
   onOpenDatePicker: handleOpenDatePicker,
   paidDate,
+  showRequiredErrors = false,
+  participantFieldRef,
+  payerFieldRef,
 }: Props) {
   return (
     <View className="gap-24">
@@ -51,7 +57,7 @@ export function ExpensePaymentFields({
               accessibilityRole="button"
               accessibilityState={{ selected: payment === option }}
               onPress={() => setPayment(option)}
-              className={`rounded-8 h-[46px] flex-1 items-center justify-center ${payment === option ? 'bg-sky-40' : 'border-gray-2 border bg-white'}`}
+              className={`rounded-8 h-[46px] flex-1 items-center justify-center ${payment === option ? 'bg-gray-7' : 'border-gray-2 border bg-white'}`}
             >
               <Text
                 className={`text-body-2 font-medium ${payment === option ? 'text-white' : 'text-secondary'}`}
@@ -63,24 +69,37 @@ export function ExpensePaymentFields({
         </View>
       </View>
       {splitType === 'EQUAL' ? (
-        <View className="gap-10">
+        <View className="gap-10" ref={participantFieldRef} collapsable={false}>
           <ExpenseSelectionRow
             label="정산 대상자"
-            value="선택하기"
+            value="선택"
+            errorMessage={
+              showRequiredErrors && selectedParticipants.length === 0
+                ? '정산 대상자를 선택해주세요.'
+                : undefined
+            }
             onPress={handleOpenParticipants}
           />
           <ExpenseParticipantChips
             participants={participants}
             selectedIds={selectedParticipants}
             getName={participantName}
+            animateChanges
           />
         </View>
       ) : null}
-      <ExpenseSelectionRow
-        label="결제자"
-        value={selectedPayer ? participantName(selectedPayer) : '선택하기'}
-        onPress={handleOpenPayer}
-      />
+      <View ref={payerFieldRef} collapsable={false}>
+        <ExpenseSelectionRow
+          label="결제자"
+          value={selectedPayer ? participantName(selectedPayer) : '선택'}
+          errorMessage={
+            showRequiredErrors && !selectedPayer
+              ? '결제자를 선택해주세요.'
+              : undefined
+          }
+          onPress={handleOpenPayer}
+        />
+      </View>
       <View className="gap-10">
         <Text className="text-label-1 text-secondary font-medium">
           결제 일시
@@ -90,7 +109,7 @@ export function ExpensePaymentFields({
             accessibilityRole="button"
             accessibilityLabel="결제 일시 선택"
             onPress={handleOpenDatePicker}
-            className="rounded-8 border-gray-2 h-[44px] flex-row items-center gap-8 border px-16"
+            className="rounded-8 border-gray-2 px-18 h-[44px] flex-row items-center gap-8 border"
           >
             <CalendarIcon color={COLORS['gray-6']} />
             <Text className="text-label-1 text-strong flex-1 font-medium">

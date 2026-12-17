@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useState, type RefObject } from 'react';
+import { Pressable, type ScrollView, View } from 'react-native';
 
 import { ExpenseItemFields } from '@/features/expense/shared/components/ExpenseItemFields';
 import type { validateExpenseItems } from '@/features/expense/shared/expenseItemValidation';
@@ -12,31 +12,62 @@ import { COLORS } from '@/theme/theme.generated';
 
 type Props = {
   itemForm: ReturnType<typeof useExpenseItems>;
-  validation: ReturnType<typeof validateExpenseItems> | null;
-  difference: string;
   participants: Participant[];
   currency: Currency | undefined;
   getName: (participant: Participant) => string;
+  showRequiredErrors?: boolean;
+  scrollRef?: RefObject<ScrollView | null>;
+  onErrorFieldRef?: (key: string, view: View | null) => void;
 };
 
 export function ExpenseItemSection({
   itemForm,
-  validation,
-  difference,
   participants,
   currency,
   getName,
+  showRequiredErrors = false,
+  scrollRef,
+  onErrorFieldRef: handleErrorFieldRef,
 }: Props) {
-  const [isRemainderExplanationOpen, setIsRemainderExplanationOpen] =
-    useState(false);
   const {
     items,
     handleUpdateItem,
     handleOpenItemParticipants,
     handleAddItem,
     handleRemoveItem,
-    handleDistributeRemainder,
   } = itemForm;
+  return (
+    <View className="gap-12">
+      <ExpenseItemFields
+        items={items}
+        participants={participants}
+        currency={currency}
+        getName={getName}
+        onChange={handleUpdateItem}
+        onSelect={handleOpenItemParticipants}
+        isParticipantSheetOpen={itemForm.isItemSheetOpen}
+        showRequiredErrors={showRequiredErrors}
+        scrollRef={scrollRef}
+        onErrorFieldRef={handleErrorFieldRef}
+        onAdd={handleAddItem}
+        onRemove={handleRemoveItem}
+      />
+    </View>
+  );
+}
+
+export function ExpenseRemainderSection({
+  itemForm,
+  validation,
+  difference,
+}: {
+  itemForm: ReturnType<typeof useExpenseItems>;
+  validation: ReturnType<typeof validateExpenseItems> | null;
+  difference: string;
+}) {
+  const [isRemainderExplanationOpen, setIsRemainderExplanationOpen] =
+    useState(false);
+  const { items, handleDistributeRemainder } = itemForm;
   const hasRemainderItem = items.some((item) => item.isRemainderItem);
   const displayRemainder = validation?.displayRemainder;
   const shouldShowRemainderAction =
@@ -52,20 +83,7 @@ export function ExpenseItemSection({
   const remainderColor =
     displayRemainder === 0n ? COLORS['gray-6'] : COLORS['red-alert-dark'];
   return (
-    <View className="gap-12">
-      <Text className="text-caption-1 text-secondary">
-        품목 금액은 품목별 할인 전 가격을 입력해주세요.
-      </Text>
-      <ExpenseItemFields
-        items={items}
-        participants={participants}
-        currency={currency}
-        getName={getName}
-        onChange={handleUpdateItem}
-        onSelect={handleOpenItemParticipants}
-        onAdd={handleAddItem}
-        onRemove={handleRemoveItem}
-      />
+    <>
       {shouldShowRemainderAction ? (
         <View className="gap-10">
           <Pressable
@@ -113,6 +131,6 @@ export function ExpenseItemSection({
           </Pressable>
         </View>
       ) : null}
-    </View>
+    </>
   );
 }
