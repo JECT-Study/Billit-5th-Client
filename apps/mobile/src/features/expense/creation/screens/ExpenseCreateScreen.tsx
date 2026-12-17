@@ -489,8 +489,13 @@ export function ExpenseCreateScreen({
         if (!field || !scroll) return;
         scroll.getNativeScrollRef()?.measureInWindow((_x, scrollY) => {
           field.measureInWindow((_fieldX, fieldY) => {
+            const stickyHeight =
+              splitType === 'BY_ITEM' ? amountFieldHeight : 0;
             scroll.scrollTo({
-              y: Math.max(0, scrollOffset.current + fieldY - scrollY - 16),
+              y: Math.max(
+                0,
+                scrollOffset.current + fieldY - scrollY - 16 - stickyHeight,
+              ),
               animated: true,
             });
           });
