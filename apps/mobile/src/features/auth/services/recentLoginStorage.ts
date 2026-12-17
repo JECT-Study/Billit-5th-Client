@@ -27,3 +27,12 @@ export async function getRecentLoginProvider(): Promise<SocialProvider | null> {
 
   return socialProviders.find((provider) => provider === value) ?? null;
 }
+
+export async function clearRecentLoginProvider() {
+  if (Platform.OS === 'web') {
+    if (typeof localStorage !== 'undefined')
+      localStorage.removeItem(recentLoginProviderKey);
+    return;
+  }
+  await SecureStore.deleteItemAsync(recentLoginProviderKey);
+}

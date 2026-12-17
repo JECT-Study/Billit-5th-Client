@@ -98,4 +98,17 @@ describe('authStorage', () => {
 
     expect(getSessionVersion()).toBe(before + 1);
   });
+
+  it('Access Token 삭제가 실패해도 Refresh Token 삭제를 시도한다', async () => {
+    const SecureStore = jest.requireMock('expo-secure-store') as {
+      deleteItemAsync: jest.Mock;
+    };
+    await saveAuthTokens(newTokens);
+    SecureStore.deleteItemAsync.mockRejectedValueOnce(
+      new Error('delete failed'),
+    );
+
+    await expect(clearAuthTokens()).rejects.toThrow('delete failed');
+    await expect(getRefreshToken()).resolves.toBeNull();
+  });
 });
