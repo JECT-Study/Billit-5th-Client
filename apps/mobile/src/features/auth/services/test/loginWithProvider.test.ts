@@ -7,6 +7,10 @@ import {
 import { loginWithProvider } from '@/features/auth/services/loginWithProvider';
 import { saveRecentLoginProvider } from '@/features/auth/services/recentLoginStorage';
 import { notifySignedIn } from '@/features/auth/services/sessionEvents';
+import {
+  startPostWithdrawalCleanup,
+  waitForSocialCleanup,
+} from '@/features/auth/services/socialCleanupGate';
 import { requestSocialCredential } from '@/features/auth/services/socialSignIn';
 
 jest.mock('@/features/auth/services/appleFullNameCache');
@@ -113,5 +117,41 @@ describe('loginWithProvider', () => {
     expect(saveAuthTokens).not.toHaveBeenCalled();
     expect(setRegistrationToken).not.toHaveBeenCalled();
     expect(saveRecentLoginProvider).not.toHaveBeenCalled();
+  });
+
+  it('시간 초과 뒤 늦은 SDK 정리 중 서버 로그인이 실패해도 다시 시도할 수 있다', async () => {
+    jest.useFakeTimers();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    let finishCleanup!: () => void;
+    const cleanup = new Promise<void>((resolve) => {
+      finishCleanup = resolve;
+    });
+    startPostWithdrawalCleanup([() => cleanup]);
+    await jest.advanceTimersByTimeAsync(10000);
+
+    jest.mocked(requestSocialCredential).mockImplementation(async () => {
+      await waitForSocialCleanup();
+      return credential;
+    });
+    jest
+      .mocked(socialLogin)
+      .mockImplementationOnce(async () => {
+        finishCleanup();
+        throw new Error('social authentication failed');
+      })
+      .mockResolvedValueOnce({
+        status: 'AUTHENTICATED',
+        accessToken: 'access',
+        refreshToken: 'refresh',
+      });
+
+    await expect(loginWithProvider('GOOGLE')).rejects.toThrow(
+      'social authentication failed',
+    );
+    expect(saveAuthTokens).not.toHaveBeenCalled();
+    await expect(loginWithProvider('GOOGLE')).resolves.toBe('AUTHENTICATED');
+    expect(saveAuthTokens).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+    jest.useRealTimers();
   });
 });

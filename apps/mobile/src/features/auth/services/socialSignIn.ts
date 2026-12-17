@@ -9,6 +9,7 @@ import { Platform } from 'react-native';
 
 import { resolveAppleFullName } from '@/features/auth/services/appleFullNameCache';
 import { socialConfig } from '@/features/auth/services/socialConfig';
+import { waitForSocialCleanup } from '@/features/auth/services/socialCleanupGate';
 
 export type SocialProvider = 'GOOGLE' | 'KAKAO' | 'APPLE';
 
@@ -126,6 +127,7 @@ async function requestAppleCredential(): Promise<SocialCredential> {
 export async function requestSocialCredential(
   provider: SocialProvider,
 ): Promise<SocialCredential> {
+  await waitForSocialCleanup();
   switch (provider) {
     case 'GOOGLE':
       return requestGoogleCredential();

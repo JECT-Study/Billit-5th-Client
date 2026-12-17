@@ -24,6 +24,7 @@ import { COLORS } from '@/theme/theme.generated';
 
 import { loginWithProvider } from '@/features/auth/services/loginWithProvider';
 import { getRecentLoginProvider } from '@/features/auth/services/recentLoginStorage';
+import { SocialCleanupPendingError } from '@/features/auth/services/socialCleanupGate';
 import {
   SocialLoginCancelledError,
   type SocialProvider,
@@ -102,7 +103,9 @@ export function LoginScreen() {
       if (!(error instanceof SocialLoginCancelledError)) {
         Alert.alert(
           '로그인에 실패했어요',
-          parseApiError(error)?.message ?? '잠시 후 다시 시도해주세요.',
+          error instanceof SocialCleanupPendingError
+            ? error.message
+            : (parseApiError(error)?.message ?? '잠시 후 다시 시도해주세요.'),
         );
       }
     } finally {
