@@ -139,6 +139,8 @@ const config: ExpoConfig = {
       'android.permission.READ_MEDIA_AUDIO',
       'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
       'com.google.android.gms.permission.AD_ID',
+      'android.permission.ACCESS_ADSERVICES_AD_ID',
+      'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
     ],
   },
   platforms: ['ios', 'android', 'web'],
