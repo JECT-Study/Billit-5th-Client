@@ -31,6 +31,7 @@ type ButtonProps = {
   size?: ButtonSize;
   isDisabled?: boolean;
   isLoading?: boolean;
+  accessibilityHint?: string;
   // 글자 오른쪽에 붙는 아이콘. 색은 variant에 맞춰 넣어 준다.
   icon?: ComponentType<IconProps>;
   className?: string;
@@ -143,6 +144,7 @@ export function Button({
   size = 'large',
   isDisabled = false,
   isLoading = false,
+  accessibilityHint,
   icon: Icon,
   className,
 }: ButtonProps) {
@@ -161,6 +163,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isUnavailable, busy: isLoading }}
       disabled={isUnavailable}
       onPress={handlePress}
