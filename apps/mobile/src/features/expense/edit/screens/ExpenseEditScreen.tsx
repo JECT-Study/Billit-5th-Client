@@ -8,59 +8,21 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ExchangeRateSelectScreen } from '@/features/exchangeRate';
 import type { PersonalRate } from '@/features/exchangeRate/exchangeRateSchema';
-import {
-  ExpenseExchangeRateField,
-  PREVIOUS_REFERENCE_RATE_NOTICE,
-} from '@/features/expense/shared/components/ExpenseExchangeRateField';
-import { ExpenseInput } from '@/features/expense/shared/components/ExpenseFormFields';
-import {
-  ExpenseItemSection,
-  ExpenseRemainderSection,
-} from '@/features/expense/shared/components/ExpenseItemSection';
-import { ExpensePaymentFields } from '@/features/expense/shared/components/ExpensePaymentFields';
-import { getExpenseFormErrors } from '@/features/expense/shared/expenseFormErrors';
-import { validateExpenseItems } from '@/features/expense/shared/expenseItemValidation';
-import { useExpenseItems } from '@/features/expense/shared/hooks/useExpenseItems';
-import { useExpenseParticipants } from '@/features/expense/shared/hooks/useExpenseParticipants';
-import { ExpenseParticipantSheet } from '@/features/expense/creation/components/ExpenseParticipantSheet';
-import {
-  EXPENSE_NAME_MAX_LENGTH,
-  hasMissingExpenseFields,
-  validateExpense,
-} from '@/features/expense/shared/expenseValidation';
-import { useReferenceExchangeRate } from '@/features/expense/creation/hooks/useReferenceExchangeRate';
-import { unformatMoneyInput } from '@/features/expense/shared/moneyInput';
-import { formatExchangeRateBasis } from '@/features/expense/detail/expenseDetailDisplay';
 import { getExpenseDetailNotice } from '@/features/expense/detail/expenseDetail';
 import { useExpenseQuery } from '@/features/expense/detail/hooks/useExpenseQuery';
-import { EDIT_LOCK_EXPIRED_MESSAGE } from '@/features/expense/edit/editLock';
-import {
-  getEditExchangeRate,
-  shouldFetchEditReferenceRate,
-} from '@/features/expense/edit/expenseEditExchangeRate';
-import { toExpenseEditFormValues } from '@/features/expense/edit/expenseEditForm';
 import { ExpenseEditSkeleton } from '@/features/expense/edit/components/ExpenseEditSkeleton';
+import { EDIT_LOCK_EXPIRED_MESSAGE } from '@/features/expense/edit/editLock';
+import { toExpenseEditFormValues } from '@/features/expense/edit/expenseEditForm';
 import { useBlockLeavingWhileBusy } from '@/features/expense/edit/hooks/useBlockLeavingWhileBusy';
+import { useEditExchangeRate } from '@/features/expense/edit/hooks/useEditExchangeRate';
 import { useEditLock } from '@/features/expense/edit/hooks/useEditLock';
 import { useUpdateExpenseMutation } from '@/features/expense/edit/hooks/useUpdateExpenseMutation';
 import { ExpenseEditReviewScreen } from '@/features/expense/edit/screens/ExpenseEditReviewScreen';
@@ -69,29 +31,18 @@ import { makeExpenseUpdateRequest } from '@/features/expense/edit/services/expen
 import { isExpenseUpdateApplied } from '@/features/expense/edit/services/expenseUpdateSubmission';
 import type { ExpenseDetail } from '@/features/expense/expenseSchema';
 import type { ExpenseRequest } from '@/features/expense/services/expenseApi';
+import { ExpenseForm } from '@/features/expense/shared/components/ExpenseForm';
+import { getExpenseFormResult } from '@/features/expense/shared/expenseFormResult';
+import { useExpenseFormFields } from '@/features/expense/shared/hooks/useExpenseFormFields';
+import { useExpenseFormToast } from '@/features/expense/shared/hooks/useExpenseFormToast';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
-import {
-  CURRENCY_CODES,
-  CURRENCY_OPTIONS,
-  CURRENCY_SYMBOLS,
-  type Currency,
-} from '@/shared/currency';
 import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
-import { Button } from '@/shared/ui/Button';
-import { DatePicker, toDateString } from '@/shared/ui/DatePicker';
-import { DropdownMenu } from '@/shared/ui/DropdownMenu';
-import { TriangleDownFillIcon } from '@/shared/ui/icons';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
-import type { PopoverAnchor } from '@/shared/ui/popoverPosition';
-import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
-import { COLORS } from '@/theme/theme.generated';
 
 const TITLE = '지출 내역 수정하기';
 const TRIP_DETAIL_ROUTE = 'trips/[tripId]/index';
-const MISSING_FIELDS_MESSAGE = '필수 입력란을 채워주세요!';
-const ITEM_INVALID_MESSAGE = '품목 정보와 금액을 확인해주세요.';
 
 type ExpenseEditViews = {
   form: ReactNode;
@@ -318,40 +269,13 @@ function ExpenseEditContent({
   onFinish,
   children,
 }: ExpenseEditContentProps) {
-  const insets = useSafeAreaInsets();
   const [initial] = useState(() => toExpenseEditFormValues(expense));
-  const {
-    currentMemberId,
-    participants,
-    payerOptions,
-    selectedParticipants,
-    pendingParticipants,
-    effectivePayerId: payerId,
-    selectedPayer,
-    pendingPayerId,
-    isParticipantSheetOpen,
-    isPayerSheetOpen,
-    handleOpenParticipants,
-    handleConfirmParticipants,
-    handleToggleParticipant,
-    handleToggleAllParticipants,
-    handleCloseParticipants,
-    handleOpenPayer,
-    handleConfirmPayer,
-    handleSelectPayer,
-    handleClosePayer,
-    participantName,
-  } = useExpenseParticipants(trip, {
-    participantIds: initial.participantIds,
-    payerId: initial.payerId,
-  });
-  // 수정 중에는 분배 방식을 바꿀 수 없다.
-  const isByItem = initial.splitType === 'BY_ITEM';
-  const itemForm = useExpenseItems(participants, initial.items);
-  const { items, itemParticipants } = itemForm;
-  const effectiveParticipants = isByItem
-    ? itemParticipants
-    : selectedParticipants;
+  const fields = useExpenseFormFields(trip, initial);
+  const { participantForm, itemForm, splitType, name, paidDate } = fields;
+  const { currentMemberId, effectivePayerId: payerId } = participantForm;
+  // 수정할 때는 저장된 통화로 시작하므로 비어 있지 않다.
+  const currency = fields.currency ?? initial.currency;
+  const toast = useExpenseFormToast();
   const updateMutation = useUpdateExpenseMutation({
     tripId,
     expenseId,
@@ -360,193 +284,36 @@ function ExpenseEditContent({
   });
   const isSavingRef = useRef(false);
   const isSaving = useCallback(() => isSavingRef.current, []);
-  const dateFieldRef = useRef<View>(null);
-  const scrollRef = useRef<ScrollView>(null);
-  const isRateFocused = useRef(false);
-  useEffect(() => {
-    const subscription = Keyboard.addListener('keyboardDidShow', () => {
-      if (isRateFocused.current)
-        scrollRef.current?.scrollToEnd({ animated: true });
-    });
-    return () => subscription.remove();
-  }, []);
-  const [dateAnchor, setDateAnchor] = useState<PopoverAnchor | null>(null);
-  const [paidDate, setPaidDate] = useState(initial.paidDate);
-  const [name, handleChangeName] = useState(initial.name);
-  const [amount, handleChangeAmount] = useState(initial.amount);
-  const [discount, handleChangeDiscount] = useState(initial.discount);
-  const [payment, setPayment] = useState(initial.payment);
-  const [currency, setCurrency] = useState<Currency>(initial.currency);
-  const [isCurrencyMenuOpen, setIsCurrencyMenuOpen] = useState(false);
-  const [manualRate, setManualRate] = useState<{
-    context: string;
-    value: string;
-  } | null>(null);
-  const [toastSequence, setToastSequence] = useState(0);
-  const [toastMessage, setToastMessage] = useState('');
   const [reviewRequest, setReviewRequest] = useState<ExpenseRequest | null>(
     null,
   );
-  const rateContext = `${currency}:${paidDate}`;
-  const effectiveManualRate =
-    manualRate?.context === rateContext ? manualRate.value : null;
-  const isReferenceEnabled = shouldFetchEditReferenceRate({
-    initial,
-    currency,
-    paidDate,
-  });
-  const referenceRate = useReferenceExchangeRate(
-    currency,
-    paidDate,
-    isReferenceEnabled,
-  );
-  const { exchangeRate, shouldFetchReference, isRateAuto, rateOrigin } =
-    getEditExchangeRate({
-      initial,
-      currency,
-      paidDate,
-      manualRate: effectiveManualRate,
-      referenceRate: isReferenceEnabled ? referenceRate.data : undefined,
-    });
-  const isReferenceFetching = shouldFetchReference && referenceRate.isFetching;
-
-  // 1/N 지출에는 할인을 넣을 수 없다.
-  const formDiscount = isByItem ? discount : '';
-  const validation = validateExpense({
+  const { selectPersonalRate, isRateFetching, rateOrigin, ...rateField } =
+    useEditExchangeRate({ initial, currency, paidDate });
+  const result = getExpenseFormResult({
     tripId,
     tripStatus: trip.status,
+    splitType,
     currency,
     name,
-    amount,
-    discount: formDiscount,
-    exchangeRate,
-    participants,
-    participantIds: effectiveParticipants,
+    amount: fields.amount,
+    discount: fields.discount,
+    exchangeRate: rateField.exchangeRate,
+    isRateFetching,
+    participants: participantForm.participants,
+    selectedParticipants: participantForm.selectedParticipants,
+    items: itemForm.items,
+    itemParticipants: itemForm.itemParticipants,
     payerId,
     originalPayerId: initial.payerId,
-    isRateFetching: isReferenceFetching,
   });
-  const { paidAmount, discountAmount, rate } = validation;
-  const itemResult =
-    isByItem && paidAmount !== null && discountAmount !== null
-      ? validateExpenseItems(items, currency, paidAmount, discountAmount)
-      : null;
-  const isValid =
-    validation.isValid && (!isByItem || Boolean(itemResult?.valid));
   const updateRequest = makeUpdateRequest();
   const isUnchanged =
     updateRequest !== null && isExpenseUpdateApplied(expense, updateRequest);
-  const {
-    amountError,
-    discountError,
-    rateError,
-    amountMismatchError,
-    difference,
-  } = getExpenseFormErrors({
-    currency,
-    amount,
-    discount: formDiscount,
-    exchangeRate,
-    validation,
-    splitType: initial.splitType,
-    items,
-    itemResult,
-  });
-  const rateBasisLabel = formatExchangeRateBasis({
-    currency,
-    exchangeRateSource: isRateAuto ? 'AUTO' : 'MANUAL',
-    exchangeRateProvider: rateOrigin?.provider ?? null,
-    exchangeRateBaseDate: rateOrigin?.baseDate ?? null,
-  });
-  const rateNotice =
-    isRateAuto && rateOrigin && rateOrigin.baseDate !== paidDate
-      ? PREVIOUS_REFERENCE_RATE_NOTICE
-      : undefined;
-
-  function showToast(message: string) {
-    setToastMessage(message);
-    setToastSequence((current) => current + 1);
-  }
-  function handleDismissToast() {
-    setToastSequence(0);
-  }
-  function handleChangeExchangeRate(value: string) {
-    setManualRate({ context: rateContext, value: unformatMoneyInput(value) });
-  }
-  function handleOpenRateSelect() {
-    router.push({
-      pathname: '/trips/[tripId]/expenses/[expenseId]/edit/rate-select',
-      params: { tripId, expenseId },
-    });
-  }
-  function handleCloseRateSelect() {
-    router.back();
-  }
-  function handleSelectPersonalRate(record: PersonalRate) {
-    setManualRate({ context: rateContext, value: record.rate });
-    router.back();
-  }
-  function handleRateFocus() {
-    isRateFocused.current = true;
-    if (Keyboard.isVisible())
-      scrollRef.current?.scrollToEnd({ animated: true });
-  }
-  function handleRateBlur() {
-    isRateFocused.current = false;
-  }
-  function handleToggleCurrencyMenu() {
-    setIsCurrencyMenuOpen((open) => !open);
-  }
-  function handleSelectCurrency(value: string) {
-    if (CURRENCY_CODES.some((code) => code === value)) {
-      setCurrency(value as Currency);
-      setIsCurrencyMenuOpen(false);
-    }
-  }
-  function handleOpenDatePicker() {
-    dateFieldRef.current?.measureInWindow((_x, y, _width, height) => {
-      setDateAnchor({ top: y, bottom: y + height });
-    });
-  }
-  function handleSelectDate(date: string) {
-    if (date > toDateString(new Date())) return;
-    setPaidDate(date);
-    setDateAnchor(null);
-  }
-  function handleCloseDatePicker() {
-    setDateAnchor(null);
-  }
-  function handlePressBack() {
-    onLeave();
-  }
-
-  function handleNext() {
-    if (
-      !isValid &&
-      hasMissingExpenseFields({
-        name,
-        amount,
-        currency,
-        exchangeRate,
-        payerId,
-        participantIds: effectiveParticipants,
-      })
-    ) {
-      showToast(MISSING_FIELDS_MESSAGE);
-    } else if (itemResult && !itemResult.valid) {
-      showToast(ITEM_INVALID_MESSAGE);
-    }
-    if (!updateRequest || isUnchanged) return;
-    setReviewRequest(updateRequest);
-    router.push({
-      pathname: '/trips/[tripId]/expenses/[expenseId]/edit/review',
-      params: { tripId, expenseId },
-    });
-  }
 
   function makeUpdateRequest() {
+    const { paidAmount, discountAmount, rate } = result.validation;
     if (
-      !isValid ||
+      !result.isValid ||
       !payerId ||
       paidAmount === null ||
       discountAmount === null ||
@@ -557,24 +324,50 @@ function ExpenseEditContent({
       name,
       currency,
       paidDate,
-      payment,
+      payment: fields.payment,
       payerId,
       paidAmount,
       discountAmount,
       rate,
       rateOrigin,
     };
-    if (!isByItem)
+    if (splitType === 'EQUAL')
       return makeExpenseUpdateRequest({
         ...common,
         splitType: 'EQUAL',
-        participantIds: selectedParticipants,
+        participantIds: participantForm.selectedParticipants,
       });
-    if (!itemResult) return null;
+    if (!result.itemResult) return null;
     return makeExpenseUpdateRequest({
       ...common,
       splitType: 'BY_ITEM',
-      itemResult,
+      itemResult: result.itemResult,
+    });
+  }
+
+  function handleOpenRateSelect() {
+    router.push({
+      pathname: '/trips/[tripId]/expenses/[expenseId]/edit/rate-select',
+      params: { tripId, expenseId },
+    });
+  }
+  function handleCloseRateSelect() {
+    router.back();
+  }
+  function handleSelectPersonalRate(record: PersonalRate) {
+    selectPersonalRate(record);
+    router.back();
+  }
+  function handlePressBack() {
+    onLeave();
+  }
+
+  function handleNext() {
+    if (!updateRequest || isUnchanged) return;
+    setReviewRequest(updateRequest);
+    router.push({
+      pathname: '/trips/[tripId]/expenses/[expenseId]/edit/review',
+      params: { tripId, expenseId },
     });
   }
 
@@ -587,14 +380,14 @@ function ExpenseEditContent({
   async function handleSave() {
     if (!reviewRequest) return;
     isSavingRef.current = true;
-    let result;
+    let saveResult;
     try {
-      result = await updateMutation.save(reviewRequest);
+      saveResult = await updateMutation.save(reviewRequest);
     } finally {
       isSavingRef.current = false;
     }
-    if (result?.status === 'saved') onFinish();
-    if (result?.status === 'rejected') onExit(result.message);
+    if (saveResult?.status === 'saved') onFinish();
+    if (saveResult?.status === 'rejected') onExit(saveResult.message);
   }
 
   const review = reviewRequest ? (
@@ -621,191 +414,21 @@ function ExpenseEditContent({
     ) : null;
 
   const form = (
-    <SafeAreaView
-      edges={['top', 'left', 'right']}
-      className="bg-surface-default flex-1"
-    >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1"
-      >
-        <NavigationHeader title={TITLE} onPressBack={handlePressBack} />
-        <ScrollView
-          ref={scrollRef}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{
-            paddingHorizontal: 24,
-            paddingTop: 12,
-            paddingBottom: insets.bottom + 24,
-            flexGrow: 1,
-          }}
-        >
-          <View className="gap-24">
-            <ExpenseInput
-              label="지출명"
-              placeholder="지출 항목명을 입력해주세요"
-              value={name}
-              onChangeText={handleChangeName}
-              maxLength={EXPENSE_NAME_MAX_LENGTH}
-            />
-            <View style={{ zIndex: 1 }}>
-              <ExpenseInput
-                label="총 금액"
-                placeholder="최종 결제금액을 입력해주세요"
-                value={amount}
-                onChangeText={handleChangeAmount}
-                numeric
-                errorMessage={amountError || amountMismatchError}
-                showErrorIcon={Boolean(amountMismatchError && !amountError)}
-                prefix={CURRENCY_SYMBOLS[currency]}
-                suffix={
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="결제 통화 선택"
-                    accessibilityState={{ expanded: isCurrencyMenuOpen }}
-                    onPress={handleToggleCurrencyMenu}
-                    className="rounded-24 h-28 flex-row items-center bg-sky-50 pl-12 pr-8"
-                  >
-                    <Text className="text-label-1 font-medium text-white">
-                      {CURRENCY_OPTIONS.find(
-                        (option) => option.value === currency,
-                      )?.label ?? currency}
-                    </Text>
-                    <TriangleDownFillIcon color={COLORS.white} />
-                  </Pressable>
-                }
-              />
-              {isCurrencyMenuOpen ? (
-                <View
-                  className="top-30 absolute right-0 w-[148px]"
-                  style={{ zIndex: 2 }}
-                >
-                  <DropdownMenu
-                    options={CURRENCY_OPTIONS}
-                    selectedValue={currency}
-                    onSelect={handleSelectCurrency}
-                  />
-                </View>
-              ) : null}
-            </View>
-            {isByItem ? (
-              <>
-                <ExpenseItemSection
-                  itemForm={itemForm}
-                  participants={participants}
-                  currency={currency}
-                  getName={participantName}
-                  scrollRef={scrollRef}
-                />
-                <ExpenseInput
-                  label="전체 할인 금액 (선택)"
-                  placeholder="쿠폰 등 전체 할인금액을 입력해주세요"
-                  value={discount}
-                  onChangeText={handleChangeDiscount}
-                  numeric
-                  errorMessage={discountError}
-                  prefix={CURRENCY_SYMBOLS[currency]}
-                />
-                <ExpenseRemainderSection
-                  itemForm={itemForm}
-                  validation={itemResult}
-                  difference={difference}
-                />
-                <View
-                  className="bg-gray-3 h-6"
-                  style={{ marginHorizontal: -24 }}
-                />
-              </>
-            ) : null}
-            <ExpensePaymentFields
-              payment={payment}
-              setPayment={setPayment}
-              splitType={initial.splitType}
-              participants={participants}
-              selectedParticipants={selectedParticipants}
-              selectedPayer={selectedPayer}
-              participantName={participantName}
-              onOpenParticipants={handleOpenParticipants}
-              onOpenPayer={handleOpenPayer}
-              dateFieldRef={dateFieldRef}
-              onOpenDatePicker={handleOpenDatePicker}
-              paidDate={paidDate}
-            />
-            <ExpenseExchangeRateField
-              currency={currency}
-              tripId={tripId}
-              exchangeRate={exchangeRate}
-              referenceRate={null}
-              isFetching={isReferenceFetching}
-              isError={shouldFetchReference && referenceRate.isError}
-              onChangeExchangeRate={handleChangeExchangeRate}
-              onPressMyRate={handleOpenRateSelect}
-              onFocusExchangeRate={handleRateFocus}
-              onBlurExchangeRate={handleRateBlur}
-              rateError={rateError}
-              basisLabel={rateBasisLabel}
-              notice={rateNotice}
-            />
-          </View>
-          <View className="min-h-30 flex-1" />
-          <Button
-            label="수정하기"
-            variant={isValid ? 'primary' : 'secondary'}
-            isDisabled={isUnchanged}
-            onPress={handleNext}
-          />
-        </ScrollView>
-      </KeyboardAvoidingView>
-      {dateAnchor ? (
-        <DatePicker
-          value={paidDate}
-          maximumDate={toDateString(new Date())}
-          anchor={dateAnchor}
-          onSelect={handleSelectDate}
-          onClose={handleCloseDatePicker}
-        />
-      ) : null}
-      <ExpenseParticipantSheet
-        visible={isParticipantSheetOpen}
-        mode="participants"
-        participants={participants}
-        selectedIds={pendingParticipants}
-        getName={participantName}
-        onSelect={handleToggleParticipant}
-        onToggleAll={handleToggleAllParticipants}
-        onClose={handleCloseParticipants}
-        onConfirm={handleConfirmParticipants}
-      />
-      <ExpenseParticipantSheet
-        visible={itemForm.isItemSheetOpen}
-        mode="participants"
-        participants={participants}
-        selectedIds={itemForm.pendingItemParticipants}
-        getName={participantName}
-        onSelect={itemForm.handleToggleItemParticipant}
-        onToggleAll={itemForm.handleToggleAllItemParticipants}
-        onClose={itemForm.handleCloseItemParticipants}
-        onConfirm={itemForm.handleConfirmItemParticipants}
-      />
-      <ExpenseParticipantSheet
-        visible={isPayerSheetOpen}
-        mode="payer"
-        participants={payerOptions}
-        selectedIds={pendingPayerId ? [pendingPayerId] : []}
-        getName={participantName}
-        onSelect={handleSelectPayer}
-        onClose={handleClosePayer}
-        onConfirm={handleConfirmPayer}
-      />
-      {toastSequence > 0 ? (
-        <Toast
-          key={toastSequence}
-          message={toastMessage}
-          onDismiss={handleDismissToast}
-        />
-      ) : null}
-    </SafeAreaView>
+    <ExpenseForm
+      title={TITLE}
+      tripId={tripId}
+      fields={fields}
+      result={result}
+      rateField={rateField}
+      isRateFetching={isRateFetching}
+      toast={toast}
+      submitLabel="수정하기"
+      isSplitTypeLocked
+      isSubmitDisabled={isUnchanged}
+      onPressBack={handlePressBack}
+      onPressMyRate={handleOpenRateSelect}
+      onSubmit={handleNext}
+    />
   );
 
   return (
