@@ -141,6 +141,7 @@ const config: ExpoConfig = {
       'com.google.android.gms.permission.AD_ID',
       'android.permission.ACCESS_ADSERVICES_AD_ID',
       'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
+      'android.permission.SYSTEM_ALERT_WINDOW',
     ],
   },
   platforms: ['ios', 'android', 'web'],
