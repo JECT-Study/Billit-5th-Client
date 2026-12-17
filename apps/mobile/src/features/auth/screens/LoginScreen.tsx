@@ -1,5 +1,5 @@
 import { Image, type ImageSource } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, Text as RNText, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,12 +17,14 @@ import {
   LOGIN_LOGO_WIDTH,
 } from '@/shared/loginLogoLayout';
 import { Text } from '@/shared/ui/Text';
+import { Toast } from '@/shared/ui/Toast';
 import { Tooltip } from '@/shared/ui/Tooltip';
 import { parseApiError } from '@/lib/apiError';
 import { COLORS } from '@/theme/theme.generated';
 
 import { loginWithProvider } from '@/features/auth/services/loginWithProvider';
 import { getRecentLoginProvider } from '@/features/auth/services/recentLoginStorage';
+import { SocialCleanupPendingError } from '@/features/auth/services/socialCleanupGate';
 import {
   SocialLoginCancelledError,
   type SocialProvider,
@@ -77,6 +79,7 @@ const VISIBLE_SOCIAL_LOGIN_OPTIONS = SOCIAL_LOGIN_OPTIONS.filter(
 );
 
 export function LoginScreen() {
+  const { withdrawal } = useLocalSearchParams<{ withdrawal?: string }>();
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [recentProvider, setRecentProvider] = useState<SocialProvider | null>(
     null,
@@ -100,7 +103,9 @@ export function LoginScreen() {
       if (!(error instanceof SocialLoginCancelledError)) {
         Alert.alert(
           '로그인에 실패했어요',
-          parseApiError(error)?.message ?? '잠시 후 다시 시도해주세요.',
+          error instanceof SocialCleanupPendingError
+            ? error.message
+            : (parseApiError(error)?.message ?? '잠시 후 다시 시도해주세요.'),
         );
       }
     } finally {
@@ -152,6 +157,13 @@ export function LoginScreen() {
           ))}
         </View>
       </SafeAreaView>
+      {withdrawal === '1' ? (
+        <Toast
+          message="회원탈퇴가 완료됐어요."
+          variant="compact"
+          onDismiss={() => router.setParams({ withdrawal: undefined })}
+        />
+      ) : null}
     </View>
   );
 }

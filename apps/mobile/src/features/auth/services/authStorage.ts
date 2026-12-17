@@ -90,9 +90,16 @@ export function saveAuthTokensIfVersion(
 export function clearAuthTokens(): Promise<void> {
   return withStorageLock(async () => {
     sessionVersion += 1;
-    await mobileTokenStorage.setToken(null);
-    await setRefreshToken(null);
-    await clearAllSavedPreparations().catch(() => undefined);
+    // 한 저장소의 오류가 다른 토큰과 정산 준비 정보 삭제를 막지 않도록 각각 시도한다.
+    const results = await Promise.allSettled([
+      mobileTokenStorage.setToken(null),
+      setRefreshToken(null),
+      clearAllSavedPreparations(),
+    ]);
+    const tokenFailure = results
+      .slice(0, 2)
+      .find((result) => result.status === 'rejected');
+    if (tokenFailure?.status === 'rejected') throw tokenFailure.reason;
   });
 }
 

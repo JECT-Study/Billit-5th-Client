@@ -28,8 +28,6 @@ import { ImageSourceDialog } from '@/shared/ui/ImageSourceDialog';
 import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 
-const WITHDRAWAL_NOT_READY_MESSAGE = '준비 중이에요';
-
 type ToastState = { message: string; variant: 'standard' | 'compact' };
 
 export function SettingsScreen() {
@@ -75,9 +73,8 @@ export function SettingsScreen() {
     });
   }
 
-  // TODO: 탈퇴 API(USER-06·07)가 준비되면 탈퇴 흐름으로 바꾼다.
   function handlePressWithdrawal() {
-    setToast({ message: WITHDRAWAL_NOT_READY_MESSAGE, variant: 'compact' });
+    router.push('/my/withdrawal');
   }
 
   function handleDismissToast() {
@@ -150,7 +147,6 @@ export function SettingsScreen() {
         onConfirm={handleConfirmLogout}
         isConfirming={logoutMutation.isPending}
       />
-
       <ImageSourceDialog {...profileImage.sourceDialog} />
       <CameraPermissionDialog {...profileImage.permissionDialog} />
 

@@ -1,10 +1,15 @@
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { initializeKakaoSDK } from '@react-native-kakao/core';
-import { login as loginWithKakaoSdk } from '@react-native-kakao/user';
+import {
+  login as loginWithKakaoSdk,
+  logout as logoutKakao,
+} from '@react-native-kakao/user';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import { Platform } from 'react-native';
 
 import { resolveAppleFullName } from '@/features/auth/services/appleFullNameCache';
 import { socialConfig } from '@/features/auth/services/socialConfig';
+import { waitForSocialCleanup } from '@/features/auth/services/socialCleanupGate';
 
 export type SocialProvider = 'GOOGLE' | 'KAKAO' | 'APPLE';
 
@@ -122,6 +127,7 @@ async function requestAppleCredential(): Promise<SocialCredential> {
 export async function requestSocialCredential(
   provider: SocialProvider,
 ): Promise<SocialCredential> {
+  await waitForSocialCleanup();
   switch (provider) {
     case 'GOOGLE':
       return requestGoogleCredential();
@@ -129,5 +135,17 @@ export async function requestSocialCredential(
       return requestKakaoCredential();
     case 'APPLE':
       return requestAppleCredential();
+  }
+}
+
+// Apple 인증은 기기에 별도 SDK 로그아웃 API가 없고 서버가 연결 해제를 요청한다.
+export async function clearSocialSession(provider: SocialProvider) {
+  if (Platform.OS === 'web' || provider === 'APPLE') return;
+  if (provider === 'GOOGLE') {
+    configureGoogle();
+    await GoogleSignin.signOut();
+  } else {
+    await initializeKakao();
+    await logoutKakao();
   }
 }
