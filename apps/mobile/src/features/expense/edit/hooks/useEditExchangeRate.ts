@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import type { PersonalRate } from '@/features/exchangeRate/exchangeRateSchema';
-import { useReferenceExchangeRate } from '@/features/expense/creation/hooks/useReferenceExchangeRate';
+import { useReferenceExchangeRate } from '@/features/expense/shared/hooks/useReferenceExchangeRate';
 import { formatExchangeRateBasis } from '@/features/expense/detail/expenseDetailDisplay';
 import type { ExpenseEditFormValues } from '@/features/expense/edit/expenseEditForm';
 import {

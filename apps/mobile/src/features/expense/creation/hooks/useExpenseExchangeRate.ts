@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useReferenceExchangeRate } from './useReferenceExchangeRate';
+import { useReferenceExchangeRate } from '@/features/expense/shared/hooks/useReferenceExchangeRate';
 import {
   getEffectiveManualRate,
   hasChangedReferenceExchangeRate,
   type ManualRate,
-} from '@/features/expense/creation/manualExchangeRate';
+} from '@/features/expense/shared/manualExchangeRate';
 import type { PersonalRate } from '@/features/exchangeRate/exchangeRateSchema';
 import {
   getDefaultExchangeRateContextKey,

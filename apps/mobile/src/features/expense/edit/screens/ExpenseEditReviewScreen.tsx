@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { formatExpenseAmount } from '@/features/expense/creation/expenseDisplay';
+import { formatExpenseAmount } from '@/features/expense/shared/expenseDisplay';
 import { ExpenseReviewShareList } from '@/features/expense/shared/components/ExpenseReviewShareList';
 import type { ExpenseRequest } from '@/features/expense/services/expenseApi';
 import type { Participant } from '@/features/trip/tripDetailSchema';

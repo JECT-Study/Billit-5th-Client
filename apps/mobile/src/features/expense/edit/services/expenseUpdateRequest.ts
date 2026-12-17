@@ -2,7 +2,7 @@ import type { ReferenceExchangeRate } from '@/features/exchangeRate/exchangeRate
 import {
   makeExpenseCreationRequest,
   type ExpenseCreationInput,
-} from '@/features/expense/creation/services/expenseCreationRequest';
+} from '@/features/expense/shared/services/expenseCreationRequest';
 
 export type ExchangeRateOrigin = Pick<
   ReferenceExchangeRate,

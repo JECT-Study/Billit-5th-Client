@@ -1,4 +1,4 @@
-import { formatExpenseAmount } from '@/features/expense/creation/expenseDisplay';
+import { formatExpenseAmount } from '@/features/expense/shared/expenseDisplay';
 import { decimalString } from '@/features/expense/shared/expenseCalculation';
 import {
   validateExpenseItems,

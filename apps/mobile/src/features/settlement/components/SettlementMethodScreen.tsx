@@ -6,7 +6,7 @@ import Won from '@/assets/icons/settlement-method-won.svg';
 import SmallWon from '@/assets/icons/settlement-method-won-small.svg';
 import Dollar from '@/assets/icons/settlement-method-dollar.svg';
 import Yen from '@/assets/icons/settlement-method-yen.svg';
-import { formatExpenseAmount } from '@/features/expense/creation/expenseDisplay';
+import { formatExpenseAmount } from '@/features/expense/shared/expenseDisplay';
 import {
   CURRENCY_NAMES,
   formatSettlementKrw,

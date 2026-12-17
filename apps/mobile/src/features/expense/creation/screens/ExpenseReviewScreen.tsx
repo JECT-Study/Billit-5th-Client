@@ -4,9 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ExpenseReviewShareList } from '@/features/expense/shared/components/ExpenseReviewShareList';
 import type { ExpenseRequest } from '@/features/expense/services/expenseApi';
-import { useBlockLeavingWhileBusy } from '@/features/expense/edit/hooks/useBlockLeavingWhileBusy';
+import { useBlockLeavingWhileBusy } from '@/features/expense/shared/hooks/useBlockLeavingWhileBusy';
 import { useCreateExpenseMutation } from '@/features/expense/creation/hooks/useCreateExpenseMutation';
-import { formatExpenseAmount } from '@/features/expense/creation/expenseDisplay';
+import { formatExpenseAmount } from '@/features/expense/shared/expenseDisplay';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';

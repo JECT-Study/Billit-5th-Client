@@ -21,7 +21,7 @@ import { useExpenseQuery } from '@/features/expense/detail/hooks/useExpenseQuery
 import { ExpenseEditSkeleton } from '@/features/expense/edit/components/ExpenseEditSkeleton';
 import { EDIT_LOCK_EXPIRED_MESSAGE } from '@/features/expense/edit/editLock';
 import { toExpenseEditFormValues } from '@/features/expense/edit/expenseEditForm';
-import { useBlockLeavingWhileBusy } from '@/features/expense/edit/hooks/useBlockLeavingWhileBusy';
+import { useBlockLeavingWhileBusy } from '@/features/expense/shared/hooks/useBlockLeavingWhileBusy';
 import { useEditExchangeRate } from '@/features/expense/edit/hooks/useEditExchangeRate';
 import { useEditLock } from '@/features/expense/edit/hooks/useEditLock';
 import { useUpdateExpenseMutation } from '@/features/expense/edit/hooks/useUpdateExpenseMutation';

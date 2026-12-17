@@ -9,7 +9,7 @@ import { ReceiptReadingOverlay } from '@/features/expense/creation/components/Re
 import { useExpenseReceipt } from '@/features/expense/creation/hooks/useExpenseReceipt';
 import { useExpenseReview } from '@/features/expense/creation/hooks/useExpenseReview';
 import { ExpenseReviewScreen } from '@/features/expense/creation/screens/ExpenseReviewScreen';
-import { toPaymentMethod } from '@/features/expense/creation/services/expenseCreationRequest';
+import { toPaymentMethod } from '@/features/expense/shared/services/expenseCreationRequest';
 import { ExpenseForm } from '@/features/expense/shared/components/ExpenseForm';
 import { getExpenseFormResult } from '@/features/expense/shared/expenseFormResult';
 import { useExpenseFormFields } from '@/features/expense/shared/hooks/useExpenseFormFields';

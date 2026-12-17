@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import {
   makeExpenseCreationRequest,
   type ExpenseCreationInput,
-} from '@/features/expense/creation/services/expenseCreationRequest';
+} from '@/features/expense/shared/services/expenseCreationRequest';
 import type { ExpenseRequest } from '@/features/expense/services/expenseApi';
 
 export function useExpenseReview() {

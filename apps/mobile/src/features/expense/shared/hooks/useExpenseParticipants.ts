@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Keyboard } from 'react-native';
 
-import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
+import { useCurrentMemberId } from '@/features/expense/shared/hooks/useCurrentMemberId';
 import { formatParticipantNickname } from '@/features/trip/detail/tripDetailDisplay';
 import type { Participant, TripDetail } from '@/features/trip/tripDetailSchema';
 

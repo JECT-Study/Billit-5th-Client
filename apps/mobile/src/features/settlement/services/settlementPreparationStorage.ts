@@ -2,7 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { z } from 'zod';
 
-import { getMemberIdFromAccessToken } from '@/features/expense/creation/currentMember';
+import { getMemberIdFromAccessToken } from '@/features/expense/shared/currentMember';
 import type { Preparation } from '@/features/settlement/settlementSchema';
 import { mobileTokenStorage } from '@/lib/tokenStorage';
 

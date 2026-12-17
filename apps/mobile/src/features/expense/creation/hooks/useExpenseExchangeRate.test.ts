@@ -2,14 +2,14 @@ import { useState } from 'react';
 
 import { useDefaultExchangeRateQuery } from '@/features/exchangeRate/hooks/useDefaultExchangeRateQuery';
 import { useExpenseExchangeRate } from './useExpenseExchangeRate';
-import { useReferenceExchangeRate } from './useReferenceExchangeRate';
+import { useReferenceExchangeRate } from '@/features/expense/shared/hooks/useReferenceExchangeRate';
 
 jest.mock('react', () => ({
   ...jest.requireActual('react'),
   useState: jest.fn(),
 }));
 
-jest.mock('./useReferenceExchangeRate', () => ({
+jest.mock('@/features/expense/shared/hooks/useReferenceExchangeRate', () => ({
   useReferenceExchangeRate: jest.fn(),
 }));
 

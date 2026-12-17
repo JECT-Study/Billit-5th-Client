@@ -1,7 +1,7 @@
 import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios';
 
 import { getAccessToken } from '@/features/auth/services/authStorage';
-import { getMemberIdFromAccessToken } from '@/features/expense/creation/currentMember';
+import { getMemberIdFromAccessToken } from '@/features/expense/shared/currentMember';
 import type {
   TripListFilter,
   TripListItem,

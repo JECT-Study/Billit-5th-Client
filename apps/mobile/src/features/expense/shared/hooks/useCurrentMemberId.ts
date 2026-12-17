@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { getAccessToken } from '@/features/auth/services/authStorage';
-import { getMemberIdFromAccessToken } from '@/features/expense/creation/currentMember';
+import { getMemberIdFromAccessToken } from '@/features/expense/shared/currentMember';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 
 export function useCurrentMemberId(trip: TripDetail | undefined) {

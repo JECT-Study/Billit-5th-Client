@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
+import { useCurrentMemberId } from '@/features/expense/shared/hooks/useCurrentMemberId';
 import { SettlementDetailSkeleton } from '@/features/settlement/detail/components/SettlementDetailSkeleton';
 import { SettlementParticipantRow } from '@/features/settlement/detail/components/SettlementParticipantRow';
 import { SettlementTotalCard } from '@/features/settlement/detail/components/SettlementTotalCard';
