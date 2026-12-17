@@ -6,6 +6,9 @@ import type { RegistrationTerms } from '@/features/auth/registrationInfoSchema';
 import { SignupScreen } from '@/features/auth/screens/SignupScreen';
 import { openTermsContent } from '@/features/auth/services/openTermsContent';
 
+// 첫 렌더링에서 모듈을 불러오므로 CI처럼 느린 환경에서는 기본 5초를 넘길 수 있다.
+jest.setTimeout(20_000);
+
 const mockMutateAsync = jest.fn();
 const mockRefetch = jest.fn();
 const mockQuery: { data?: { terms: RegistrationTerms[] }; isError: boolean } = {

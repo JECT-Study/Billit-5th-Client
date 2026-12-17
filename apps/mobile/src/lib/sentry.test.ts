@@ -163,6 +163,31 @@ describe('켜고 끄기', () => {
   });
 });
 
+describe('늦게 보고된 Promise 오류', () => {
+  function captureRejection(error: Error) {
+    Sentry.captureException(error, {
+      originalException: error,
+      mechanism: { handled: true, type: 'onunhandledrejection' },
+    });
+  }
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('다시 켠 직후에는 꺼진 동안 난 오류일 수 있어 버린다', async () => {
+    const now = jest.spyOn(performance, 'now').mockReturnValue(10_000);
+    setSentryEnabled(true);
+    captureRejection(new TypeError('꺼진 동안'));
+    reportError(new SyntaxError('켜진 뒤'));
+    now.mockReturnValue(12_500);
+    captureRejection(new RangeError('켜진 뒤'));
+    await flush();
+
+    expect(
+      getSentEvents().map((event) => event.exception?.values?.[0]?.type),
+    ).toEqual(['SyntaxError', 'RangeError']);
+  });
+});
+
 describe('전송 내용', () => {
   const SECRETS = [
     'user@billit.kr',

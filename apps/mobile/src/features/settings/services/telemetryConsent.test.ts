@@ -11,7 +11,7 @@ const mockSetAnalyticsEnabled = jest.fn();
 const mockSetSentryEnabled = jest.fn();
 const mockGetOptionalConsents = jest.fn();
 const mockUpdateOptionalConsents = jest.fn();
-const mockSession = { isStored: true, version: 0 };
+const mockSession = { isStored: true, version: 0, memberId: '11' };
 
 jest.mock('expo-secure-store', () => ({
   getItem: jest.fn((key: string) => mockStore.get(key) ?? null),
@@ -34,6 +34,10 @@ jest.mock('@/features/auth/services/authStorage', () => ({
   hasStoredSession: async () => mockSession.isStored,
   hasStoredSessionSync: () => mockSession.isStored,
 }));
+jest.mock('@/lib/tokenStorage', () => ({
+  readStoredTokenSync: () =>
+    `header.${btoa(JSON.stringify({ sub: mockSession.memberId }))}.signature`,
+}));
 jest.mock('./optionalConsentsApi', () => ({
   getOptionalConsents: () => mockGetOptionalConsents(),
   updateOptionalConsents: (changes: unknown) =>
@@ -49,12 +53,12 @@ function toConsents(isUsage: boolean, isError: boolean): OptionalConsents {
 }
 
 function store(consents: OptionalConsents) {
-  mockStore.set(CONSENTS_KEY, JSON.stringify(consents));
+  mockStore.set(CONSENTS_KEY, JSON.stringify({ memberId: '11', consents }));
 }
 
 function readStore() {
   const value = mockStore.get(CONSENTS_KEY);
-  return value ? JSON.parse(value) : null;
+  return value ? JSON.parse(value).consents : null;
 }
 
 function getEnabled() {
@@ -97,6 +101,7 @@ beforeEach(() => {
   mockStore.clear();
   mockSession.isStored = true;
   mockSession.version = 0;
+  mockSession.memberId = '11';
   mockGetOptionalConsents.mockReset().mockRejectedValue(new Error('offline'));
   mockUpdateOptionalConsents.mockReset();
   jest.isolateModules(() => {
@@ -165,6 +170,49 @@ describe('앱 시작', () => {
     expect(mockGetOptionalConsents).toHaveBeenCalledTimes(1);
     expect(getEnabled()).toEqual({ analytics: true, sentry: false });
     expect(readStore()).toEqual(toConsents(true, false));
+  });
+});
+
+describe('저장 실패', () => {
+  it('로그아웃 때 지우지 못한 값을 다른 계정에 쓰지 않는다', async () => {
+    mockGetOptionalConsents.mockResolvedValueOnce(toConsents(true, true));
+    consent.startTelemetry();
+    await flush();
+    jest
+      .mocked(SecureStore.deleteItemAsync)
+      .mockRejectedValue(new Error('keychain'));
+    logOut();
+    mockSession.memberId = '22';
+    logIn();
+    await flush();
+    expect(readStore()).toEqual(toConsents(true, true));
+
+    consent.startTelemetry();
+    await flush();
+
+    expect(getEnabled()).toEqual({ analytics: false, sentry: false });
+    jest
+      .mocked(SecureStore.deleteItemAsync)
+      .mockImplementation(async (key) => void mockStore.delete(key));
+  });
+
+  it('철회를 저장하지 못하면 이전 동의를 지워 다시 켜지지 않게 한다', async () => {
+    store(toConsents(true, true));
+    consent.startTelemetry();
+    await flush();
+    jest
+      .mocked(SecureStore.setItemAsync)
+      .mockRejectedValueOnce(new Error('keychain'))
+      .mockRejectedValueOnce(new Error('keychain'));
+    mockUpdateOptionalConsents.mockResolvedValue(toConsents(true, false));
+    await consent.changeOptionalConsents({ isErrorAnalyticsAgreed: false });
+    await flush();
+    expect(readStore()).toBeNull();
+
+    consent.startTelemetry();
+    await flush();
+
+    expect(getEnabled().sentry).toBe(false);
   });
 });
 
@@ -260,6 +308,109 @@ describe('동의 변경', () => {
     expect(readStore()).toEqual(toConsents(true, false));
   });
 
+  it('철회는 응답을 기다리지 않고 바로 끄고 저장한다', async () => {
+    const response = deferred<OptionalConsents>();
+    store(toConsents(true, true));
+    consent.startTelemetry();
+    await flush();
+    mockUpdateOptionalConsents.mockReturnValue(response.promise);
+
+    const change = consent.changeOptionalConsents({
+      isErrorAnalyticsAgreed: false,
+    });
+    expect(getEnabled()).toEqual({ analytics: true, sentry: false });
+    await flush();
+    expect(readStore()).toEqual(toConsents(true, false));
+
+    response.resolve(toConsents(true, false));
+    await change;
+  });
+
+  it('동의는 서버에 저장된 뒤에 켠다', async () => {
+    const response = deferred<OptionalConsents>();
+    store(toConsents(false, false));
+    consent.startTelemetry();
+    await flush();
+    mockUpdateOptionalConsents.mockReturnValue(response.promise);
+
+    const change = consent.changeOptionalConsents({
+      isErrorAnalyticsAgreed: true,
+    });
+    await flush();
+    expect(getEnabled().sentry).toBe(false);
+
+    response.resolve(toConsents(false, true));
+    await change;
+    expect(getEnabled().sentry).toBe(true);
+  });
+
+  it('철회에 실패하면 서버 값을 확인할 때까지 끈 채로 둔다', async () => {
+    store(toConsents(true, true));
+    consent.startTelemetry();
+    await flush();
+    const latest = deferred<OptionalConsents>();
+    mockGetOptionalConsents.mockReturnValue(latest.promise);
+    mockUpdateOptionalConsents.mockRejectedValue(new Error('offline'));
+
+    await expect(
+      consent.changeOptionalConsents({ isErrorAnalyticsAgreed: false }),
+    ).rejects.toThrow('offline');
+    await flush();
+    expect(getEnabled()).toEqual({ analytics: true, sentry: false });
+
+    latest.resolve(toConsents(true, true));
+    await flush();
+    expect(getEnabled()).toEqual({ analytics: true, sentry: true });
+  });
+
+  it('연달아 철회하면 순서대로 보내고 앞선 응답이 다시 켜지 않는다', async () => {
+    const first = deferred<OptionalConsents>();
+    const second = deferred<OptionalConsents>();
+    store(toConsents(true, true));
+    consent.startTelemetry();
+    await flush();
+    mockUpdateOptionalConsents
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
+
+    const changes = [
+      consent.changeOptionalConsents({ isErrorAnalyticsAgreed: false }),
+      consent.changeOptionalConsents({ isUsageAnalyticsAgreed: false }),
+    ];
+    await flush();
+    expect(mockUpdateOptionalConsents).toHaveBeenCalledTimes(1);
+
+    first.resolve(toConsents(true, false));
+    await flush();
+    expect(getEnabled()).toEqual({ analytics: false, sentry: false });
+
+    second.resolve(toConsents(false, false));
+    await Promise.all(changes);
+    expect(getEnabled()).toEqual({ analytics: false, sentry: false });
+  });
+
+  it('기다리던 변경은 로그아웃하면 다음 계정으로 보내지 않는다', async () => {
+    const first = deferred<OptionalConsents>();
+    consent.startTelemetry();
+    await flush();
+    mockUpdateOptionalConsents.mockReturnValueOnce(first.promise);
+    const firstChange = consent.changeOptionalConsents({
+      isErrorAnalyticsAgreed: false,
+    });
+    const secondChange = consent.changeOptionalConsents({
+      isUsageAnalyticsAgreed: true,
+    });
+    await flush();
+
+    logOut();
+    logIn();
+    first.resolve(toConsents(false, false));
+
+    await firstChange;
+    await expect(secondChange).rejects.toThrow();
+    expect(mockUpdateOptionalConsents).toHaveBeenCalledTimes(1);
+  });
+
   it('변경 중에 로그아웃하면 응답을 반영하지 않는다', async () => {
     const response = deferred<OptionalConsents>();
     mockUpdateOptionalConsents.mockReturnValue(response.promise);
@@ -267,6 +418,7 @@ describe('동의 변경', () => {
     const change = consent.changeOptionalConsents({
       isUsageAnalyticsAgreed: true,
     });
+    await flush();
 
     logOut();
     response.resolve(toConsents(true, true));

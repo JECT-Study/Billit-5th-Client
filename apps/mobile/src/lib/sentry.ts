@@ -11,9 +11,30 @@ const ERROR_TYPE_PATTERN = /^[A-Za-z_$][\w$]{0,63}$/;
 const BUNDLE_FILE_PATTERN = /^app:\/\/\/[\w.-]+$/;
 const NATIVE_FILES = ['native', '[native code]'];
 
-type CollectionSession = { anonymousId: string };
+// SDK는 처리되지 않은 Promise 오류를 최대 2초 뒤에 알린다.
+const LATE_REJECTION_WINDOW_MS = 2500;
+
+type CollectionSession = {
+  anonymousId: string;
+  // 앱 시작과 함께 켜졌으면 그 전에 난 오류가 없어 null
+  restartedAt: number | null;
+  transportAbort: AbortController;
+};
 
 let currentSession: CollectionSession | null = null;
+let hasBeenDisabled = false;
+
+// 수집이 꺼져 있을 때 난 오류가 켜진 직후에 보고될 수 있다.
+function isLateRejection(
+  hint: { mechanism?: { type?: string } },
+  session: CollectionSession,
+) {
+  return (
+    session.restartedAt !== null &&
+    hint.mechanism?.type === 'onunhandledrejection' &&
+    performance.now() - session.restartedAt < LATE_REJECTION_WINDOW_MS
+  );
+}
 
 function toSafeFileName(fileName: string | undefined) {
   if (!fileName) return undefined;
@@ -113,7 +134,11 @@ function startSentry() {
   const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
   if (currentSession || !environment || !dsn) return;
 
-  const session: CollectionSession = { anonymousId: randomUUID() };
+  const session: CollectionSession = {
+    anonymousId: randomUUID(),
+    restartedAt: hasBeenDisabled ? performance.now() : null,
+    transportAbort: new AbortController(),
+  };
   currentSession = session;
 
   Sentry.init({
@@ -132,6 +157,9 @@ function startSentry() {
     attachScreenshot: false,
     attachViewHierarchy: false,
     maxBreadcrumbs: 0,
+    transportOptions: {
+      fetchOptions: { signal: session.transportAbort.signal },
+    },
     // 기본 통합은 콘솔, 기기, 업데이트 정보를 함께 모으므로 필요한 것만 켠다.
     defaultIntegrations: false,
     integrations: [
@@ -142,7 +170,9 @@ function startSentry() {
     ],
     beforeSend: (event, hint) => {
       // close()는 남은 이벤트를 보낸 뒤에 꺼지므로, 철회 뒤 처리된 이벤트는 여기서 버린다.
-      if (currentSession !== session) return null;
+      if (currentSession !== session || isLateRejection(hint, session)) {
+        return null;
+      }
       // 전역 핸들러로 들어온 오류도 같은 기준으로 거른다.
       const report = createErrorReport(hint.originalException);
       if (!report) return null;
@@ -153,7 +183,10 @@ function startSentry() {
 }
 
 function stopSentry() {
+  hasBeenDisabled = true;
   if (!currentSession) return;
+  // 전송 중이던 이벤트가 철회한 뒤 네트워크가 복구될 때 나가지 않게 한다.
+  currentSession.transportAbort.abort();
   currentSession = null;
   void Sentry.close();
 }
