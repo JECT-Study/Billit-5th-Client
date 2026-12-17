@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { TripCreatedDecoration } from '@/features/trip/creation/components/TripCreatedDecoration';
 import { TripCreatedFanfare } from '@/features/trip/creation/components/TripCreatedFanfare';
 import { useTripInvitationQuery } from '@/features/trip/invitation/hooks/useTripInvitationQuery';
 import {
@@ -12,6 +11,7 @@ import {
 } from '@/features/trip/invitation/tripInvitationShare';
 import { parseApiError } from '@/lib/apiError';
 import { Button } from '@/shared/ui/Button';
+import { CompletionGlow } from '@/shared/ui/CompletionGlow';
 import { GradientText } from '@/shared/ui/GradientText';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Text } from '@/shared/ui/Text';
@@ -83,7 +83,7 @@ export function TripCreateCompleteScreen() {
       edges={['top', 'left', 'right', 'bottom']}
       className="bg-surface-default flex-1"
     >
-      <TripCreatedDecoration />
+      <CompletionGlow />
       <NavigationHeader
         title="여행방 생성 완료"
         onPressBack={handleGoToTrips}

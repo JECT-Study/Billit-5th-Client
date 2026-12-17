@@ -7,6 +7,7 @@ import { useFonts } from 'expo-font';
 import { router, Stack, usePathname, useSegments } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
+import { SplashOverlay } from '@/shared/ui/SplashOverlay';
 import { initAnalytics, useScreenTracking } from '@/lib/analytics';
 import { apiClient } from '@/lib/api';
 import { usePreviewUpdate } from '@/lib/previewUpdate';
@@ -47,8 +48,12 @@ function RootLayout() {
   const segments = useSegments();
   const hasEnteredTabs = useRef(false);
   const [isMockingReady, setMockingReady] = useState(!isMockApiEnabled);
-  const isReady = (isFontsLoaded || fontLoadError !== null) && isMockingReady;
-  useNotificationPermissionRequest(isReady);
+  const [isFirstScreenShown, setFirstScreenShown] = useState(false);
+  const [isSplashFinished, setSplashFinished] = useState(false);
+  const isAppLoaded =
+    (isFontsLoaded || fontLoadError !== null) && isMockingReady;
+  // 권한 창이 스플래시를 가리지 않게 한다.
+  useNotificationPermissionRequest(isSplashFinished);
   const isInTabs = segments[0] === '(tabs)';
   // 정산 단계의 안쪽 스택이 스와이프를 처리한다.
   const isSettlementCreation = /^\/trips\/[^/]+\/settlements\/new(?:\/|$)/.test(
@@ -91,33 +96,51 @@ function RootLayout() {
       .finally(() => setMockingReady(true));
   }, []);
 
-  if (!isReady) {
-    return null;
-  }
+  // '/'는 세션을 확인하고 첫 화면으로 보내는 빈 화면이다.
+  const isAppReady = isAppLoaded && pathname !== '/';
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <PushNotificationHandler isInTabs={isInTabs} />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(auth)" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
-        <Stack.Screen
-          name="(flows)"
-          options={{ gestureEnabled: !isSettlementCreation }}
-        />
-        <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
-        <Stack.Screen
-          name="(overlays)"
-          options={{
-            presentation: 'transparentModal',
-            // 딤과 시트는 화면 안에서 직접 애니메이션한다.
-            animation: 'none',
-            gestureEnabled: false,
-            contentStyle: { backgroundColor: 'transparent' },
-          }}
-        />
-      </Stack>
-    </QueryClientProvider>
+    <>
+      {isAppLoaded && (
+        <QueryClientProvider client={queryClient}>
+          <PushNotificationHandler isInTabs={isInTabs} />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              // 첫 화면이 밀려 들어오는 중에 스플래시가 걷히지 않게 한다.
+              animation: isFirstScreenShown ? 'default' : 'none',
+            }}
+            screenListeners={({ route }) => ({
+              transitionEnd: () => {
+                if (route.name !== 'index') setFirstScreenShown(true);
+              },
+            })}
+          >
+            <Stack.Screen name="(auth)" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
+            <Stack.Screen
+              name="(flows)"
+              options={{ gestureEnabled: !isSettlementCreation }}
+            />
+            <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
+            <Stack.Screen
+              name="(overlays)"
+              options={{
+                presentation: 'transparentModal',
+                // 딤과 시트는 화면 안에서 직접 애니메이션한다.
+                animation: 'none',
+                gestureEnabled: false,
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
+          </Stack>
+        </QueryClientProvider>
+      )}
+      <SplashOverlay
+        isAppReady={isAppReady}
+        onFinish={() => setSplashFinished(true)}
+      />
+    </>
   );
 }
 
