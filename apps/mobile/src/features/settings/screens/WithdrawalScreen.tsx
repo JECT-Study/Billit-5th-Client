@@ -30,6 +30,7 @@ import {
   createWithdrawalRequest,
   selectWithdrawalReason,
 } from '@/features/settings/withdrawalForm';
+import { useDisableBackGesture } from '@/shared/hooks/useDisableBackGesture';
 import { Button } from '@/shared/ui/Button';
 import { Checkbox } from '@/shared/ui/Checkbox';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
@@ -84,6 +85,9 @@ export function WithdrawalScreen() {
       (sum, trip) => sum + trip.incompleteTransferCount,
       0,
     ) ?? 0;
+
+  // 탈퇴 요청 중에는 iOS 스와이프 뒤로가기로 화면을 벗어나지 않게 한다.
+  useDisableBackGesture(mutation.isPending);
 
   useFocusEffect(
     useCallback(() => {
