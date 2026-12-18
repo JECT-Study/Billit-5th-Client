@@ -26,6 +26,7 @@ import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import { canStartSettlement } from '@/features/trip/tripPermission';
 import { toExpenseDateQuery } from '@/features/trip/detail/tripExpenseFilter';
 import { parseApiError } from '@/lib/apiError';
+import { reportError } from '@/lib/sentry';
 import { Button } from '@/shared/ui/Button';
 import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
 import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
@@ -152,10 +153,12 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
       const result = await startPreparation(trip.tripId, input);
       try {
         await savePreparation(trip.tripId, result);
-      } catch {
+      } catch (saveError) {
+        reportError(saveError);
         try {
           await cancelPreparation(trip.tripId, result);
-        } catch {
+        } catch (cancelError) {
+          reportError(cancelError);
           // 취소에 실패한 준비는 메모리에 남겨 다음 시도 때 다시 취소한다.
           starter.setPreparation(result);
         }
@@ -168,6 +171,7 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
         params: { tripId: trip.tripId },
       });
     } catch (error) {
+      reportError(error);
       const apiError = parseApiError(error);
       const code = apiError?.code;
       setToast(

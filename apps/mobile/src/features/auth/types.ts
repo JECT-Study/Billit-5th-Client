@@ -1,3 +1,5 @@
+import type { ClientInfo } from '@/lib/clientInfo';
+
 export type AuthTokens = {
   accessToken: string;
   refreshToken: string;
@@ -10,9 +12,7 @@ export type SocialLoginResult =
 
 // POST /api/v1/me/registration 요청
 // survey는 선택사항으로 둔다. 추후 논의 후 survey를 registration 과정에서 제외시킬 지 결정
-export type CompleteRegistrationRequest = {
-  platform: 'IOS' | 'ANDROID';
-  appVersion: string;
+export type CompleteRegistrationRequest = ClientInfo & {
   isAgeEligible: true;
   agreements: {
     termsId: string;

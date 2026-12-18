@@ -13,6 +13,7 @@ import {
   updateExpense,
   type ExpenseRequest,
 } from '@/features/expense/services/expenseApi';
+import { reportError } from '@/lib/sentry';
 import { MOCK_AUTO_EXPENSE } from '@/mocks/expenseApiMock';
 import { toApiError, toNetworkError } from '@/mocks/mockHttp';
 
@@ -20,6 +21,8 @@ jest.mock('@/features/expense/services/expenseApi', () => ({
   getExpense: jest.fn(),
   updateExpense: jest.fn(),
 }));
+
+jest.mock('@/lib/sentry', () => ({ reportError: jest.fn() }));
 
 const config = { headers: {} } as InternalAxiosRequestConfig;
 const request: ExpenseRequest = {
@@ -186,6 +189,18 @@ describe('submitExpenseUpdate', () => {
     await expect(submitExpenseUpdate(options)).resolves.toEqual({
       status: 'uncertain',
     });
+  });
+
+  it('저장 실패와 다시 조회 실패를 각각 보고한다', async () => {
+    const updateError = toNetworkError(config);
+    const refetchError = toApiError(config, 500, 'COMMON', '오류');
+    jest.mocked(updateExpense).mockRejectedValue(updateError);
+    jest.mocked(getExpense).mockRejectedValue(refetchError);
+    await submitExpenseUpdate(options);
+    expect(jest.mocked(reportError).mock.calls).toEqual([
+      [updateError],
+      [refetchError],
+    ]);
   });
 
   it('다시 조회도 실패하고 잠금이 만료됐으면 만료 안내로 거절한다', async () => {

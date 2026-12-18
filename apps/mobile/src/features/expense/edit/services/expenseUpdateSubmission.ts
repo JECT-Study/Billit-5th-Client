@@ -10,6 +10,7 @@ import {
   type ExpenseRequest,
 } from '@/features/expense/services/expenseApi';
 import { parseApiError } from '@/lib/apiError';
+import { reportError } from '@/lib/sentry';
 
 function hasSameIds(a: string[], b: string[]) {
   if (a.length !== b.length) return false;
@@ -94,6 +95,7 @@ export async function submitExpenseUpdate({
     await updateExpense(tripId, expenseId, request, lockToken);
     return { status: 'saved', isConfirmedByRefetch: false };
   } catch (cause) {
+    reportError(cause);
     const status = parseApiError(cause)?.status;
     if (status && status >= 400 && status < 500) {
       return { status: 'rejected', message: getEditLockErrorMessage(cause) };
@@ -104,7 +106,9 @@ export async function submitExpenseUpdate({
     if (isExpenseUpdateApplied(latest, request)) {
       return { status: 'saved', isConfirmedByRefetch: true };
     }
-  } catch {}
+  } catch (cause) {
+    reportError(cause);
+  }
   if (!isLockValid()) {
     return { status: 'rejected', message: EDIT_LOCK_EXPIRED_MESSAGE };
   }

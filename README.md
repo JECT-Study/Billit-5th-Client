@@ -51,12 +51,36 @@ curl http://localhost:3000/healthz   # ok
 
 서버에서는 Nginx가 `/api/`를 백엔드로, 나머지를 웹 컨테이너(3000)로 보냅니다. 웹과 API가 같은 출처라 API 주소를 빌드에 넣지 않습니다.
 
+## 약관 페이지
+
+약관 본문은 `apps/web/content/terms/{종류}/{버전}.md`에 있습니다. 통계(`usage_analytics`)와 오류(`error_analytics`)는 `{버전}/collection.md`와 `{버전}/overseas-transfer.md`로 나뉩니다. 빌드할 때 정적으로 만들고, 버전을 뺀 주소(예: `/terms/ocr`)는 현재 버전으로 임시 리다이렉트합니다.
+
+### 개정 절차
+
+1. 기존 버전 파일은 고치지 않고 새 버전 파일(예: `v2.md`)을 추가합니다. 이미 동의한 회원이 동의 당시의 본문을 볼 수 있어야 합니다.
+2. `apps/web/lib/termsVersions.ts`의 현재 버전과 서버 DB의 시행 버전을 함께 바꿉니다.
+
+### 운영 배포 전에 교체
+
+임시 본문입니다. 파일 첫 줄의 `임시 본문` 주석으로 찾을 수 있습니다.
+
+- `ocr/v1.md`
+- `usage_analytics/v1/collection.md`
+- `usage_analytics/v1/overseas-transfer.md`
+- `error_analytics/v1/collection.md`
+- `error_analytics/v1/overseas-transfer.md`
+
+[Billit-5th-Docs](https://github.com/JECT-Study/Billit-5th-Docs)의 원문을 그대로 옮긴 문서입니다. 운영자 성명과 시행일이 빈칸이고, 처리방침의 통계·오류 수집 근거가 선택 동의 방식과 다르므로 원문을 확정한 뒤 교체합니다.
+
+- `terms/v1.md`
+- `privacy/v1.md`
+
 ## 환경 변수
 
 예시는 각 앱의 `.env.example`에 있습니다.
 
 - 웹: API는 같은 출처의 `/api/v1/...`로 호출합니다. 로컬 개발 서버는 `/api` 요청을 `API_PROXY_TARGET`(기본 `http://localhost:8080`)으로 넘깁니다.
-- 앱: `apps/mobile/.env`의 `EXPO_PUBLIC_API_URL`
+- 앱: `apps/mobile/.env`의 `EXPO_PUBLIC_API_URL`, 약관 페이지를 여는 웹 기본 주소 `EXPO_PUBLIC_WEB_URL`
 
 웹은 프록시를 쓰므로 CORS가 필요 없습니다. Expo 웹 프리뷰(`http://localhost:5173`)만 로컬 백엔드의 CORS 허용이 필요합니다.
 

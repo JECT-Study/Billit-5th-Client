@@ -8,6 +8,8 @@ import { COLORS } from '@/theme/theme.generated';
 
 type SignupAgreementRowProps = {
   label: string;
+  // 같은 문구의 줄이 여러 개일 때 스크린 리더가 구분해 읽을 이름
+  accessibilityContext?: string;
   isRequired: boolean;
   isChecked: boolean;
   onToggle: () => void;
@@ -17,11 +19,16 @@ type SignupAgreementRowProps = {
 
 export function SignupAgreementRow({
   label,
+  accessibilityContext,
   isRequired,
   isChecked,
   onToggle,
   onPressDetail,
 }: SignupAgreementRowProps) {
+  const accessibilityName = accessibilityContext
+    ? `${accessibilityContext} ${label}`
+    : label;
+
   function handlePressToggle() {
     onToggle();
   }
@@ -34,7 +41,7 @@ export function SignupAgreementRow({
     <View className="h-24 flex-row items-center justify-between">
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityLabel={`${label}, ${isRequired ? '필수' : '선택'}`}
+        accessibilityLabel={`${accessibilityName}, ${isRequired ? '필수' : '선택'}`}
         accessibilityState={{ checked: isChecked }}
         hitSlop={{ top: 9, bottom: 9 }}
         onPress={handlePressToggle}
@@ -55,7 +62,7 @@ export function SignupAgreementRow({
       {onPressDetail ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${label} 내용 보기`}
+          accessibilityLabel={`${accessibilityName} 내용 보기`}
           hitSlop={{ top: 9, bottom: 9, left: 9, right: 9 }}
           onPress={handlePressDetail}
           className="ml-10"

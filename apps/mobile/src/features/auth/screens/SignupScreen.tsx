@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { parseApiError } from '@/lib/apiError';
+import { getPrivacyPolicyUrl } from '@/lib/webUrl';
 import { Button } from '@/shared/ui/Button';
 import { GradientText } from '@/shared/ui/GradientText';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
@@ -20,10 +21,10 @@ import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 import { COLORS, TEXT_COLORS } from '@/theme/theme.generated';
 
+import { AnalyticsConsentStep } from '@/features/auth/components/AnalyticsConsentStep';
 import { SignupAgreementList } from '@/features/auth/components/SignupAgreementList';
 import { useCompleteRegistrationMutation } from '@/features/auth/hooks/useCompleteRegistrationMutation';
 import { useRegistrationQuery } from '@/features/auth/hooks/useRegistrationQuery';
-import type { RegistrationTerms } from '@/features/auth/registrationInfoSchema';
 import { RegistrationTokenExpiredError } from '@/features/auth/registrationTokenExpiredError';
 import { getRegistrationToken } from '@/features/auth/services/authStorage';
 import { clearRegistrationSession } from '@/features/auth/services/clearRegistrationSession';
@@ -32,19 +33,20 @@ import {
   openTermsContent,
 } from '@/features/auth/services/openTermsContent';
 import {
+  initialSignupDraft,
+  isRequiredAgreed,
+  resetAgreements,
+  toggleAll,
+  toggleAnalytics,
+  toSignupFormValues,
+  type AnalyticsConsents,
+  type SignupDraft,
+} from '@/features/auth/signupDraft';
+import {
   createSignupFormSchema,
   toCompleteRegistrationRequest,
 } from '@/features/auth/signupForm';
-
-type SignupDraft = {
-  isAgeEligible: boolean;
-  agreements: Record<string, boolean>;
-};
-
-const initialSignupDraft: SignupDraft = {
-  isAgeEligible: false,
-  agreements: {},
-};
+import { groupSignupTerms } from '@/features/auth/signupTerms';
 
 export function SignupScreen() {
   const registrationQuery = useRegistrationQuery();
@@ -54,29 +56,28 @@ export function SignupScreen() {
   const [isRegistrationTokenValid, setIsRegistrationTokenValid] = useState<
     boolean | null
   >(null);
+  const [isAnalyticsStepOpen, setIsAnalyticsStepOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const isSubmittingRef = useRef(false);
-  const requiredTerms =
-    registrationQuery.data?.terms.filter((term) => term.isRequired) ?? [];
+  const terms = registrationQuery.data?.terms;
+  const analyticsTerms = groupSignupTerms(terms ?? []).analytics;
+  const isAnalyticsStepVisible =
+    isAnalyticsStepOpen && analyticsTerms.length > 0;
   const isRequiredAgreementComplete =
-    registrationQuery.data !== undefined &&
-    form.isAgeEligible &&
-    requiredTerms.every((term) => form.agreements[term.termsId] === true);
-  const isAllChecked =
-    registrationQuery.data !== undefined &&
-    form.isAgeEligible &&
-    registrationQuery.data.terms.every(
-      (term) => form.agreements[term.termsId] === true,
-    );
+    terms !== undefined && isRequiredAgreed(form, terms);
 
   const handlePressBack = useCallback(() => {
+    if (isAnalyticsStepVisible) {
+      setIsAnalyticsStepOpen(false);
+      return;
+    }
     // 요청이 끝난 뒤 성공 이동이 로그인 화면 위에서 /onboarding으로 이어지지 않게 막는다.
     if (isRegistrationPending || isSubmittingRef.current) {
       return;
     }
     clearRegistrationSession();
     router.replace('/login');
-  }, [isRegistrationPending]);
+  }, [isAnalyticsStepVisible, isRegistrationPending]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -128,23 +129,25 @@ export function SignupScreen() {
     setToastMessage(null);
   }
 
-  function handlePressNotice() {
-    showToast('안내 내용을 준비하고 있어요.');
-  }
-
   function handleRetryRegistration() {
     void registrationQuery.refetch();
   }
 
   function handleToggleAll() {
-    const isChecked = !isAllChecked;
-    const terms = registrationQuery.data?.terms ?? [];
-    setForm({
-      isAgeEligible: isChecked,
-      agreements: Object.fromEntries(
-        terms.map((term) => [term.termsId, isChecked]),
-      ),
-    });
+    setForm((current) => toggleAll(current, terms ?? []));
+  }
+
+  function handleToggleAnalytics() {
+    setForm((current) => toggleAnalytics(current, analyticsTerms));
+  }
+
+  function handlePressAnalyticsDetail() {
+    setIsAnalyticsStepOpen(true);
+  }
+
+  function handleSaveAnalytics(analyticsConsents: AnalyticsConsents) {
+    setForm((current) => ({ ...current, analyticsConsents }));
+    setIsAnalyticsStepOpen(false);
   }
 
   function handleToggleAgeEligible() {
@@ -164,17 +167,24 @@ export function SignupScreen() {
     }));
   }
 
-  async function handlePressTermsDetail(terms: RegistrationTerms) {
-    // 약관 주소는 서버(contentUrl)가 준다. Notion 게시 주소가 등록되면 앱 수정 없이 열린다.
-    if (!isTermsContentUrl(terms.contentUrl)) {
-      showToast('약관 내용을 준비하고 있어요.');
+  async function openContent(url: string | null, notReadyMessage: string) {
+    if (!url || !isTermsContentUrl(url)) {
+      showToast(notReadyMessage);
       return;
     }
     try {
-      await openTermsContent(terms.contentUrl);
+      await openTermsContent(url);
     } catch {
       showToast('약관을 열지 못했어요. 잠시 후 다시 시도해주세요.');
     }
+  }
+
+  function handlePressTermsDetail(contentUrl: string) {
+    void openContent(contentUrl, '약관 내용을 준비하고 있어요.');
+  }
+
+  function handlePressPrivacyPolicy() {
+    void openContent(getPrivacyPolicyUrl(), '안내 내용을 준비하고 있어요.');
   }
 
   function showExpiredAndLeave() {
@@ -201,7 +211,6 @@ export function SignupScreen() {
         return;
       }
 
-      const terms = registrationQuery.data?.terms;
       if (!terms) {
         if (parseApiError(registrationQuery.error)?.status === 401) {
           showExpiredAndLeave();
@@ -221,7 +230,9 @@ export function SignupScreen() {
       const requiredTermsIds = terms
         .filter((term) => term.isRequired)
         .map((term) => term.termsId);
-      const parsed = createSignupFormSchema(requiredTermsIds).safeParse(form);
+      const parsed = createSignupFormSchema(requiredTermsIds).safeParse(
+        toSignupFormValues(form, terms),
+      );
       if (!parsed.success) {
         const field = parsed.error.issues[0]?.path[0];
         if (field === 'agreements') {
@@ -267,12 +278,7 @@ export function SignupScreen() {
           return;
         }
         if (refreshed.data) {
-          setForm((current) => ({
-            ...current,
-            agreements: Object.fromEntries(
-              refreshed.data.terms.map((term) => [term.termsId, false]),
-            ),
-          }));
+          setForm(resetAgreements);
         }
         showToast('약관이 개정됐을 수 있어요. 다시 확인해주세요.');
         return;
@@ -300,6 +306,23 @@ export function SignupScreen() {
     return null;
   }
 
+  if (isAnalyticsStepVisible) {
+    return (
+      <SafeAreaView className="bg-surface-default flex-1">
+        <NavigationHeader title="정보 입력" onPressBack={handlePressBack} />
+        <AnalyticsConsentStep
+          terms={analyticsTerms}
+          savedConsents={form.analyticsConsents}
+          onSave={handleSaveAnalytics}
+          onPressTermsDetail={handlePressTermsDetail}
+        />
+        {toastMessage ? (
+          <Toast message={toastMessage} onDismiss={handleDismissToast} />
+        ) : null}
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView className="bg-surface-default flex-1">
       <NavigationHeader
@@ -321,12 +344,12 @@ export function SignupScreen() {
           {registrationQuery.data ? (
             <SignupAgreementList
               terms={registrationQuery.data.terms}
-              isAgeEligible={form.isAgeEligible}
-              agreements={form.agreements}
-              isAllChecked={isAllChecked}
+              draft={form}
               onToggleAll={handleToggleAll}
               onToggleAgeEligible={handleToggleAgeEligible}
               onToggleTerms={handleToggleTerms}
+              onToggleAnalytics={handleToggleAnalytics}
+              onPressAnalyticsDetail={handlePressAnalyticsDetail}
               onPressTermsDetail={handlePressTermsDetail}
             />
           ) : registrationQuery.isError ? (
@@ -349,7 +372,7 @@ export function SignupScreen() {
             >
               <Skeleton className="rounded-4 h-24 w-[110px]" />
               <View className="gap-18">
-                {[0, 1, 2].map((key) => (
+                {[0, 1, 2, 3].map((key) => (
                   <View key={key} className="h-24 flex-row items-center gap-10">
                     <Skeleton className="rounded-4 h-24 w-24" />
                     <Skeleton className="rounded-4 h-[16px] w-[160px]" />
@@ -360,23 +383,19 @@ export function SignupScreen() {
           )}
         </View>
         <View className="bg-gray-1 mt-24 h-6" />
-        <View className="gap-18 px-24 pt-24">
-          {[
-            '서비스 제공에 필요한 개인정보는\n개인정보 처리방침에 따라 처리돼요.',
-            '영수증 사진은 Google AI로 인식한 뒤\n바로 삭제돼요.',
-          ].map((message) => (
-            <Pressable
-              key={message}
-              accessibilityRole="button"
-              onPress={handlePressNotice}
-              className="flex-row items-center justify-between gap-10"
-            >
-              <Text className="text-label-1 text-secondary flex-1 font-medium">
-                {message}
-              </Text>
-              <CaretRightMdIcon color={COLORS['icon-inactive']} />
-            </Pressable>
-          ))}
+        <View className="px-24 pt-24">
+          <Pressable
+            accessibilityRole="button"
+            onPress={handlePressPrivacyPolicy}
+            className="flex-row items-center justify-between gap-10"
+          >
+            <Text className="text-label-1 text-secondary flex-1 font-medium">
+              {
+                '서비스 제공에 필요한 개인정보는\n개인정보 처리방침에 따라 처리돼요.'
+              }
+            </Text>
+            <CaretRightMdIcon color={COLORS['icon-inactive']} />
+          </Pressable>
         </View>
       </ScrollView>
       <View className="px-24 pb-[19px]">

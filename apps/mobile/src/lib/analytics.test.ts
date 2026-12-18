@@ -5,7 +5,7 @@ import {
 } from '@react-native-firebase/analytics';
 
 import {
-  initAnalytics,
+  setAnalyticsEnabled,
   toScreenName,
   trackEvent,
   trackScreenView,
@@ -28,10 +28,10 @@ describe('analytics', () => {
     jest.mocked(getTelemetryEnvironment).mockReturnValue('preview');
   });
 
-  describe('수집 대상 채널이면', () => {
-    it('수집을 켠다', () => {
-      initAnalytics();
+  describe('동의해서 켜면', () => {
+    beforeEach(() => setAnalyticsEnabled(true));
 
+    it('수집을 켠다', () => {
       expect(setAnalyticsCollectionEnabled).toHaveBeenCalledWith(
         mockAnalytics,
         true,
@@ -56,24 +56,32 @@ describe('analytics', () => {
     });
   });
 
-  describe('수집 대상 채널이 아니면', () => {
-    beforeEach(() => {
-      jest.mocked(getTelemetryEnvironment).mockReturnValue(null);
-    });
+  it('끄면 기기에 남은 수집 설정도 끄고 이벤트와 화면을 기록하지 않는다', () => {
+    setAnalyticsEnabled(true);
+    setAnalyticsEnabled(false);
+    trackEvent('create_trip', { participant_count: 4 });
+    trackScreenView('/trips');
 
-    it('수집을 켜지 않는다', () => {
-      initAnalytics();
+    expect(setAnalyticsCollectionEnabled).toHaveBeenLastCalledWith(
+      mockAnalytics,
+      false,
+    );
+    expect(logEvent).not.toHaveBeenCalled();
+    expect(logScreenView).not.toHaveBeenCalled();
+  });
 
-      expect(setAnalyticsCollectionEnabled).not.toHaveBeenCalled();
-    });
+  it('수집 대상 채널이 아니면 동의해도 켜지 않는다', () => {
+    setAnalyticsEnabled(false);
+    jest.clearAllMocks();
+    jest.mocked(getTelemetryEnvironment).mockReturnValue(null);
 
-    it('이벤트와 화면을 기록하지 않는다', () => {
-      trackEvent('create_trip', { participant_count: 4 });
-      trackScreenView('/trips');
+    setAnalyticsEnabled(true);
+    trackEvent('create_trip', { participant_count: 4 });
+    trackScreenView('/trips');
 
-      expect(logEvent).not.toHaveBeenCalled();
-      expect(logScreenView).not.toHaveBeenCalled();
-    });
+    expect(setAnalyticsCollectionEnabled).not.toHaveBeenCalled();
+    expect(logEvent).not.toHaveBeenCalled();
+    expect(logScreenView).not.toHaveBeenCalled();
   });
 
   describe('toScreenName', () => {

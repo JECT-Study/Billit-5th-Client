@@ -48,16 +48,16 @@ type TrackEventArgs<Name extends keyof AnalyticsEvents> =
     ? [name: Name]
     : [name: Name, params: AnalyticsEvents[Name]];
 
-function isAnalyticsEnabled() {
-  return getTelemetryEnvironment() !== null;
-}
+let isCollecting = false;
 
-export function initAnalytics() {
-  if (!isAnalyticsEnabled()) return;
+// Firebase가 수집 여부를 기기에 기억하므로 끌 때도 명시적으로 알린다.
+export function setAnalyticsEnabled(isEnabled: boolean) {
+  if (getTelemetryEnvironment() === null) return;
 
-  setAnalyticsCollectionEnabled(getAnalytics(), true).catch(
+  isCollecting = isEnabled;
+  setAnalyticsCollectionEnabled(getAnalytics(), isEnabled).catch(
     (error: unknown) => {
-      console.warn('분석 수집을 켜지 못했습니다.', error);
+      console.warn('분석 수집 설정을 바꾸지 못했습니다.', error);
     },
   );
 }
@@ -65,7 +65,7 @@ export function initAnalytics() {
 export function trackEvent<Name extends keyof AnalyticsEvents>(
   ...[name, params]: TrackEventArgs<Name>
 ) {
-  if (!isAnalyticsEnabled()) return;
+  if (!isCollecting) return;
 
   logEvent(getAnalytics(), name as string, params);
 }
@@ -83,7 +83,7 @@ export function toScreenName(segments: readonly string[]) {
 }
 
 export function trackScreenView(screenName: string) {
-  if (!isAnalyticsEnabled()) return;
+  if (!isCollecting) return;
 
   logScreenView(getAnalytics(), {
     screen_name: screenName,

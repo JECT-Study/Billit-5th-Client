@@ -31,6 +31,7 @@ import type {
 } from '@/features/settlement/settlementSchema';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import { parseApiError } from '@/lib/apiError';
+import { reportError } from '@/lib/sentry';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { Toast } from '@/shared/ui/Toast';
 
@@ -139,6 +140,7 @@ export function SettlementPreparationFlowProvider({
       );
       if (active.current) setTotals(result.totals);
     } catch (error) {
+      reportError(error);
       if (active.current) {
         setLoadError(true);
         handleError(error);
@@ -156,6 +158,7 @@ export function SettlementPreparationFlowProvider({
         if (isMounted && active.current) setTotals(result.totals);
       })
       .catch((error: unknown) => {
+        reportError(error);
         if (isMounted && active.current) {
           setLoadError(true);
           handleError(error);
@@ -208,6 +211,7 @@ export function SettlementPreparationFlowProvider({
         return true;
       })
       .catch((error: unknown) => {
+        reportError(error);
         const status = parseApiError(error)?.status;
         // 403(권한 없음)도 더 진행할 수 없으므로 정상 종료로 본다.
         if (
@@ -252,6 +256,7 @@ export function SettlementPreparationFlowProvider({
       const result = await previewSettlement(trip.tripId, preparation, method);
       return active.current ? result : null;
     } catch (error) {
+      reportError(error);
       if (active.current) handleError(error);
       return null;
     } finally {
@@ -304,6 +309,7 @@ export function SettlementPreparationFlowProvider({
         setConfirmationUncertain(false);
       }
     } catch (error) {
+      reportError(error);
       if (error instanceof SessionExpiredError) return;
       const status = parseApiError(error)?.status;
       if (status === 403 || status === 404 || status === 409)
@@ -340,6 +346,7 @@ export function SettlementPreparationFlowProvider({
       );
       finishConfirmation(detail);
     } catch (error) {
+      reportError(error);
       const apiError = parseApiError(error);
       if (apiError?.code === 'SETTLEMENT_PREVIEW_MISMATCH') {
         try {
@@ -351,6 +358,7 @@ export function SettlementPreparationFlowProvider({
           if (active.current) setPreview(result);
           setMessage('정산 미리보기를 다시 확인해주세요.');
         } catch (previewError) {
+          reportError(previewError);
           if (active.current) handleError(previewError);
         }
       } else if (error instanceof SessionExpiredError) {
