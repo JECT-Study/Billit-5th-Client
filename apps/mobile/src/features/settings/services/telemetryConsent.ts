@@ -7,7 +7,7 @@ import {
   onSessionExpired,
   onSignedIn,
 } from '@/features/auth/services/sessionEvents';
-import { getMemberIdFromAccessToken } from '@/features/expense/creation/currentMember';
+import { getMemberIdFromAccessToken } from '@/features/expense/shared/currentMember';
 import type { OptionalConsents } from '@/features/settings/optionalConsentsSchema';
 import {
   getOptionalConsents,
