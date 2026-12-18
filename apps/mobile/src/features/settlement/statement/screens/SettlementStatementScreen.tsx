@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
+import { useCurrentMemberId } from '@/features/expense/shared/hooks/useCurrentMemberId';
 import { useSettlementStatementQuery } from '@/features/settlement/hooks/useSettlementStatementQuery';
 import { SettlementStatementView } from '@/features/settlement/statement/components/SettlementStatementView';
 import { findMyTripMemberId } from '@/features/settlement/statement/settlementStatement';

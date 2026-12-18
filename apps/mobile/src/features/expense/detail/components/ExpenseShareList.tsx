@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { formatExpenseAmount } from '@/features/expense/creation/expenseDisplay';
+import { formatExpenseAmount } from '@/features/expense/shared/expenseDisplay';
 import {
   formatExpenseKrwAmount,
   formatExpenseMemberName,

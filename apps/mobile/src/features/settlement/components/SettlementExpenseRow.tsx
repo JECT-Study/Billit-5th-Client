@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 
-import { formatExpenseAmount } from '@/features/expense/creation/expenseDisplay';
+import { formatExpenseAmount } from '@/features/expense/shared/expenseDisplay';
 import type { ExpenseSummary } from '@/features/expense/expenseSchema';
 import { Checkbox } from '@/shared/ui/Checkbox';
 import { Text } from '@/shared/ui/Text';

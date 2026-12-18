@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { formatExpenseAmount } from '@/features/expense/creation/expenseDisplay';
+import { formatExpenseAmount } from '@/features/expense/shared/expenseDisplay';
 import { formatAppliedExchangeRate } from '@/features/expense/detail/expenseDetailDisplay';
 import { PAYMENT_METHOD_LABELS } from '@/features/expense/shared/paymentMethod';
 import type { SettlementStatement } from '@/features/settlement/settlementSchema';

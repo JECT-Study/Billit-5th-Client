@@ -1,4 +1,4 @@
-import { formatKrwAmount } from '@/features/expense/creation/expenseDisplay';
+import { formatKrwAmount } from '@/features/expense/shared/expenseDisplay';
 import {
   decimalString,
   parseDecimal,

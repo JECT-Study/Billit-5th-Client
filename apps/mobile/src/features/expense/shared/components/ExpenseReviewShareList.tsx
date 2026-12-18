@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import {
   formatExpenseAmount,
   formatKrwAmount,
-} from '@/features/expense/creation/expenseDisplay';
+} from '@/features/expense/shared/expenseDisplay';
 import { formatExpenseMemberName } from '@/features/expense/detail/expenseDetailDisplay';
 import type { ExpenseRequest } from '@/features/expense/services/expenseApi';
 import {

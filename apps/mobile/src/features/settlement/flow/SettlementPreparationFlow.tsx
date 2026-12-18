@@ -12,7 +12,7 @@ import type { ReactNode } from 'react';
 
 import { SettlementMethodScreen } from '@/features/settlement/components/SettlementMethodScreen';
 import { SettlementPreviewScreen } from '@/features/settlement/components/SettlementPreviewScreen';
-import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
+import { useCurrentMemberId } from '@/features/expense/shared/hooks/useCurrentMemberId';
 import { SessionExpiredError } from '@/features/auth/services/tokenRefresh';
 import {
   cancelPreparation,

@@ -6,8 +6,8 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 
-import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
-import { formatExpenseAmount } from '@/features/expense/creation/expenseDisplay';
+import { useCurrentMemberId } from '@/features/expense/shared/hooks/useCurrentMemberId';
+import { formatExpenseAmount } from '@/features/expense/shared/expenseDisplay';
 import { ExpenseDetailInfoCard } from '@/features/expense/detail/components/ExpenseDetailInfoCard';
 import { ExpenseDetailSkeleton } from '@/features/expense/detail/components/ExpenseDetailSkeleton';
 import { ExpenseItemList } from '@/features/expense/detail/components/ExpenseItemList';

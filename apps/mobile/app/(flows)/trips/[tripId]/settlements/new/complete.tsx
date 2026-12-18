@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
+import { useCurrentMemberId } from '@/features/expense/shared/hooks/useCurrentMemberId';
 import { SettlementCompleteScreen } from '@/features/settlement/components/SettlementCompleteScreen';
 import { findMyTripMemberId } from '@/features/settlement/statement/settlementStatement';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';

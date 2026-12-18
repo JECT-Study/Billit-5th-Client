@@ -23,7 +23,7 @@ import { TripDetailHeading } from '@/features/trip/detail/components/TripDetailH
 import { TripRecordSection } from '@/features/trip/detail/components/TripRecordSection';
 import { TripShareSummary } from '@/features/trip/detail/components/TripShareSummary';
 import { useTripDetailRefresh } from '@/features/trip/detail/hooks/useTripDetailRefresh';
-import { useCurrentMemberId } from '@/features/expense/creation/hooks/useCurrentMemberId';
+import { useCurrentMemberId } from '@/features/expense/shared/hooks/useCurrentMemberId';
 import { usePrefetchTripExpenses } from '@/features/expense/list/hooks/usePrefetchTripExpenses';
 import {
   TRIP_DETAIL_STALE_TIME,

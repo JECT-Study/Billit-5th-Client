@@ -1,7 +1,7 @@
 import type { ReferenceExchangeRate } from '@/features/exchangeRate/exchangeRateSchema';
 import type { ExpenseEditFormValues } from '@/features/expense/edit/expenseEditForm';
 import type { ExchangeRateOrigin } from '@/features/expense/edit/services/expenseUpdateRequest';
-import { hasChangedReferenceExchangeRate } from '@/features/expense/creation/manualExchangeRate';
+import { hasChangedReferenceExchangeRate } from '@/features/expense/shared/manualExchangeRate';
 import type { Currency } from '@/shared/currency';
 
 type EditExchangeRateInput = {

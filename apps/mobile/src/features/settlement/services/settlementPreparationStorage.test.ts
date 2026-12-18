@@ -18,7 +18,7 @@ jest.mock('expo-secure-store', () => ({
 jest.mock('@/lib/tokenStorage', () => ({
   mobileTokenStorage: { getToken: jest.fn() },
 }));
-jest.mock('@/features/expense/creation/currentMember', () => ({
+jest.mock('@/features/expense/shared/currentMember', () => ({
   getMemberIdFromAccessToken: jest.fn(() => '11'),
 }));
 

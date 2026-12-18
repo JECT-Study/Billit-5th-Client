@@ -9,7 +9,7 @@ import { CurrencyFlag } from '@/shared/ui/CurrencyFlag';
 import { Text } from '@/shared/ui/Text';
 import { COLORS } from '@/theme/theme.generated';
 
-type Props = {
+export type ExpenseExchangeRateFieldProps = {
   currency: Currency | undefined;
   tripId: string | undefined;
   exchangeRate: string;
@@ -42,7 +42,7 @@ export function ExpenseExchangeRateField({
   rateError,
   basisLabel,
   notice,
-}: Props) {
+}: ExpenseExchangeRateFieldProps) {
   const keyboardAccessoryId = useId();
   function handleNumericSubmit() {
     Keyboard.dismiss();
