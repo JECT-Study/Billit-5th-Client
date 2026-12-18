@@ -35,10 +35,17 @@ on:
 permissions:
   contents: read
 
+# 연달아 머지돼도 배포가 차례대로 돌게 함. 대기 중인 실행은 최신 것만 남음
+concurrency:
+  group: cd-${{ inputs.environment || 'dev' }}
+  cancel-in-progress: false
+
 jobs:
   check:
     if: github.event_name == 'push' && vars.CD_ENABLED == 'true'
     uses: ./.github/workflows/ci.yml
+    with:
+      web_only: true
 
   build:
     needs: check
