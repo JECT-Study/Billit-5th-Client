@@ -73,6 +73,10 @@ export function SettingsScreen() {
     });
   }
 
+  function handlePressOptionalConsents() {
+    router.push('/my/consents');
+  }
+
   function handlePressWithdrawal() {
     router.push('/my/withdrawal');
   }
@@ -117,6 +121,11 @@ export function SettingsScreen() {
           <NotificationSettingsSection onShowToast={handleShowToast} />
           <SupportMailSection onShowToast={handleShowCompactToast} />
           <SettingsMenuSection title="계정 관리">
+            <SettingsMenuRow
+              label="선택 동의 관리"
+              icon={ProfileIcon}
+              onPress={handlePressOptionalConsents}
+            />
             <SettingsMenuRow
               label="로그아웃"
               icon={ProfileIcon}

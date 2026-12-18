@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { AxiosError } from 'axios';
 
 import { useReceiptRecognition } from '@/features/expense/receipt/hooks/useReceiptRecognition';
 import { recognizeReceipt } from '@/features/expense/receipt/services/receiptRecognitionApi';
@@ -33,10 +34,17 @@ function useTestSetup() {
     .mockReturnValue({ mutate: jest.fn(), isPending: false } as never);
   const onRecognized = jest.fn();
   const onError = jest.fn();
-  useReceiptRecognition('42', undefined, onRecognized, onError);
+  const onConsentRequired = jest.fn();
+  useReceiptRecognition(
+    '42',
+    undefined,
+    onRecognized,
+    onError,
+    onConsentRequired,
+  );
   const options = jest.mocked(useMutation).mock.calls[0]?.[0];
   if (!options) throw new Error('mutation options missing');
-  return { options, onRecognized, onError };
+  return { options, onRecognized, onError, onConsentRequired };
 }
 
 beforeEach(() => jest.clearAllMocks());
@@ -77,4 +85,34 @@ it('유효한 품목이 여러 개면 품목별 결과를 전달한다', () => {
   expect(onRecognized).toHaveBeenCalledWith(
     expect.objectContaining({ splitType: 'BY_ITEM', items: [item, item] }),
   );
+});
+
+function toApiError(status: number, code: string) {
+  return new AxiosError('error', undefined, undefined, undefined, {
+    status,
+    data: { code, message: '서버 메시지' },
+  } as never);
+}
+
+type OnError = (error: unknown, variables: unknown) => void;
+
+it('국외 이전 동의가 없어 거절되면 실패 안내 대신 요청을 넘겨 동의를 받게 한다', () => {
+  const { options, onError, onConsentRequired } = useTestSetup();
+  const request = { image, mode: 'auto' };
+  (options.onError as OnError)(
+    toApiError(403, 'EXPENSE_RECEIPT_CONSENT_REQUIRED'),
+    request,
+  );
+  expect(onConsentRequired).toHaveBeenCalledWith(request);
+  expect(onError).not.toHaveBeenCalled();
+});
+
+it('여행 참여 권한이 없는 403은 서버 안내를 보여 준다', () => {
+  const { options, onError, onConsentRequired } = useTestSetup();
+  (options.onError as OnError)(toApiError(403, 'COMMON_FORBIDDEN'), {
+    image,
+    mode: 'auto',
+  });
+  expect(onError).toHaveBeenCalledWith('서버 메시지');
+  expect(onConsentRequired).not.toHaveBeenCalled();
 });

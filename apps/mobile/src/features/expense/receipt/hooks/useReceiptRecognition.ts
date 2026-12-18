@@ -10,6 +10,7 @@ import {
   type ReceiptFormValues,
   type ScanMode,
 } from '@/features/expense/receipt/receiptFormValues';
+import { isReceiptConsentRequiredError } from '@/features/expense/receipt/receiptConsent';
 import type { ReceiptRecognition } from '@/features/expense/receipt/receiptRecognitionSchema';
 import {
   recognizeReceipt,
@@ -40,15 +41,21 @@ export type RecognizedExpense = {
   items: ReceiptRecognition['items'];
 };
 
+export type ReceiptRecognitionRequest = {
+  image: ReceiptImage;
+  mode: ScanMode;
+};
+
 export function useReceiptRecognition(
   tripId: string | undefined,
   initialReceiptUri: string | undefined,
   onRecognized: (result: RecognizedExpense) => void,
   onError: (message: string) => void,
+  onConsentRequired: (request: ReceiptRecognitionRequest) => void,
 ) {
   const initialAttempt = useRef(false);
   const { mutate, isPending } = useMutation({
-    mutationFn: ({ image, mode }: { image: ReceiptImage; mode: ScanMode }) => {
+    mutationFn: ({ image, mode }: ReceiptRecognitionRequest) => {
       if (!tripId) throw new Error('여행 정보가 없습니다.');
       return recognizeReceipt(
         tripId,
@@ -72,7 +79,13 @@ export function useReceiptRecognition(
       trackEvent('complete_ocr', { elapsed_sec: toElapsedSec(startedAt) });
       onRecognized({ values, splitType, items });
     },
-    onError: (error) => onError(getReceiptRecognitionErrorMessage(error)),
+    onError: (error, variables) => {
+      if (isReceiptConsentRequiredError(error)) {
+        onConsentRequired(variables);
+        return;
+      }
+      onError(getReceiptRecognitionErrorMessage(error));
+    },
   });
 
   useEffect(() => {

@@ -1,6 +1,7 @@
 import {
   logEvent,
   logScreenView,
+  resetAnalyticsData,
   setAnalyticsCollectionEnabled,
 } from '@react-native-firebase/analytics';
 
@@ -18,6 +19,7 @@ jest.mock('@react-native-firebase/analytics', () => ({
   getAnalytics: jest.fn(() => mockAnalytics),
   logEvent: jest.fn(),
   logScreenView: jest.fn(() => Promise.resolve()),
+  resetAnalyticsData: jest.fn(() => Promise.resolve()),
   setAnalyticsCollectionEnabled: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('@/lib/telemetry', () => ({ getTelemetryEnvironment: jest.fn() }));
@@ -68,6 +70,23 @@ describe('analytics', () => {
     );
     expect(logEvent).not.toHaveBeenCalled();
     expect(logScreenView).not.toHaveBeenCalled();
+  });
+
+  it('수집하다가 끄면 기기의 분석 데이터를 초기화한다', () => {
+    setAnalyticsEnabled(true);
+    setAnalyticsEnabled(false);
+
+    expect(resetAnalyticsData).toHaveBeenCalledTimes(1);
+    expect(resetAnalyticsData).toHaveBeenCalledWith(mockAnalytics);
+  });
+
+  it('이미 꺼져 있으면 다시 꺼도 초기화하지 않는다', () => {
+    setAnalyticsEnabled(false);
+    jest.clearAllMocks();
+
+    setAnalyticsEnabled(false);
+
+    expect(resetAnalyticsData).not.toHaveBeenCalled();
   });
 
   it('수집 대상 채널이 아니면 동의해도 켜지 않는다', () => {

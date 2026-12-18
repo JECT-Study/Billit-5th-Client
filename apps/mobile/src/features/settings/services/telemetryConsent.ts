@@ -8,6 +8,7 @@ import {
   onSignedIn,
 } from '@/features/auth/services/sessionEvents';
 import { getMemberIdFromAccessToken } from '@/features/expense/shared/currentMember';
+import { meKeys } from '@/features/settings/meKeys';
 import type { OptionalConsents } from '@/features/settings/optionalConsentsSchema';
 import {
   getOptionalConsents,
@@ -20,6 +21,7 @@ import {
 } from '@/features/settings/services/optionalConsentStorage';
 import { setAnalyticsEnabled } from '@/lib/analytics';
 import { ExpectedError } from '@/lib/expectedError';
+import { queryClient } from '@/lib/queryClient';
 import { setSentryEnabled } from '@/lib/sentry';
 import { readStoredTokenSync } from '@/lib/tokenStorage';
 
@@ -47,6 +49,7 @@ function applyConsents(consents: OptionalConsents | null) {
 
 function saveAndApplyConsents(consents: OptionalConsents) {
   applyConsents(consents);
+  queryClient.setQueryData(meKeys.optionalConsents(), consents);
   // 저장하지 못해도 이번 실행에는 반영하고, 다음 시작 때 다시 조회한다.
   void saveStoredConsents(getStoredMemberId(), consents).catch(() => undefined);
 }

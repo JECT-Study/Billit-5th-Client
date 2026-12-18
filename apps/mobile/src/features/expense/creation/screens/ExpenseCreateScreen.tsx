@@ -7,6 +7,7 @@ import { startExpenseTracking } from '@/features/expense/creation/expenseTrackin
 import { useExpenseExchangeRate } from '@/features/expense/creation/hooks/useExpenseExchangeRate';
 import { ReceiptReadingOverlay } from '@/features/expense/creation/components/ReceiptReadingOverlay';
 import { useExpenseReceipt } from '@/features/expense/creation/hooks/useExpenseReceipt';
+import { ReceiptConsentDialog } from '@/features/expense/receipt/components/ReceiptConsentDialog';
 import { useExpenseReview } from '@/features/expense/creation/hooks/useExpenseReview';
 import { ExpenseReviewScreen } from '@/features/expense/creation/screens/ExpenseReviewScreen';
 import { toPaymentMethod } from '@/features/expense/shared/services/expenseCreationRequest';
@@ -166,7 +167,11 @@ export function ExpenseCreateScreen({
 
   function handleOpenScanDialog() {
     if (receipt.isReading) return;
-    receipt.scan.handleOpen();
+    receipt.openScan();
+  }
+
+  function handleReceiptConsentError(message: string) {
+    toast.show(message);
   }
 
   function handleReviewRejected(message: string) {
@@ -233,6 +238,10 @@ export function ExpenseCreateScreen({
         <>
           <ImageSourceDialog {...receipt.scan.scanDialog} />
           <CameraPermissionDialog {...receipt.scan.permissionDialog} />
+          <ReceiptConsentDialog
+            {...receipt.consentDialog}
+            onError={handleReceiptConsentError}
+          />
           {receipt.isRecognizing ? <ReceiptReadingOverlay /> : null}
         </>
       }

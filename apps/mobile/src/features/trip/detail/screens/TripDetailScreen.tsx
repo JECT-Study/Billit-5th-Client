@@ -46,6 +46,8 @@ import {
   canStartSettlement,
 } from '@/features/trip/tripPermission';
 import type { TripSettingsExit } from '@/features/trip/settings/tripSettings';
+import { ReceiptConsentDialog } from '@/features/expense/receipt/components/ReceiptConsentDialog';
+import { useReceiptConsentGate } from '@/features/expense/receipt/hooks/useReceiptConsentGate';
 import { useReceiptScan } from '@/features/expense/receipt/hooks/useReceiptScan';
 import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
 import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
@@ -212,6 +214,15 @@ function TripDetailContent({
       params: { tripId: trip.tripId, receiptUri: image.uri },
     });
   }, setScanError);
+  const receiptConsent = useReceiptConsentGate(setScanError);
+
+  function handleReceiptConsentError(message: string) {
+    setScanError(message);
+  }
+
+  function handlePressReceiptExpense() {
+    void receiptConsent.requestScan(scan.handleOpen);
+  }
 
   const settingsButton = canEditTrip(trip) ? (
     <Pressable
@@ -272,11 +283,15 @@ function TripDetailContent({
           isSettlementVisible={canStartSettlement(trip)}
           onPressSettlement={handlePressSettlement}
           onPressManualExpense={handlePressManualExpense}
-          onPressReceiptExpense={scan.handleOpen}
+          onPressReceiptExpense={handlePressReceiptExpense}
         />
       ) : null}
       <ImageSourceDialog {...scan.scanDialog} />
       <CameraPermissionDialog {...scan.permissionDialog} />
+      <ReceiptConsentDialog
+        {...receiptConsent.consentDialog}
+        onError={handleReceiptConsentError}
+      />
       {scanError ? (
         <Toast message={scanError} onDismiss={() => setScanError(null)} />
       ) : null}
