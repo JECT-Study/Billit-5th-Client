@@ -16,6 +16,8 @@ const API_ROUTE_TEMPLATES = [
   '/api/v1/me/registration',
   '/api/v1/me/settlement-statements',
   '/api/v1/me/settlement-statements/:settlementId',
+  '/api/v1/me/withdrawal',
+  '/api/v1/me/withdrawal-preview',
   '/api/v1/reference-exchange-rates',
   '/api/v1/trip-invitations',
   '/api/v1/trip-memberships',
