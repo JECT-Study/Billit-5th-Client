@@ -2,6 +2,7 @@ import {
   getAnalytics,
   logEvent,
   logScreenView,
+  resetAnalyticsData,
   setAnalyticsCollectionEnabled,
 } from '@react-native-firebase/analytics';
 import { useSegments } from 'expo-router';
@@ -54,12 +55,19 @@ let isCollecting = false;
 export function setAnalyticsEnabled(isEnabled: boolean) {
   if (getTelemetryEnvironment() === null) return;
 
+  const hasBeenCollecting = isCollecting;
   isCollecting = isEnabled;
   setAnalyticsCollectionEnabled(getAnalytics(), isEnabled).catch(
     (error: unknown) => {
       console.warn('분석 수집 설정을 바꾸지 못했습니다.', error);
     },
   );
+  // 철회하면 기기에 남은 식별자와 보내지 않은 이벤트도 지운다. 처음부터 꺼져 있던 경우는 지울 것이 없다.
+  if (hasBeenCollecting && !isEnabled) {
+    resetAnalyticsData(getAnalytics()).catch((error: unknown) => {
+      console.warn('분석 데이터를 초기화하지 못했습니다.', error);
+    });
+  }
 }
 
 export function trackEvent<Name extends keyof AnalyticsEvents>(
