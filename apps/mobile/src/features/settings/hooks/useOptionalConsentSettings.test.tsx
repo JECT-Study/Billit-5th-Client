@@ -46,12 +46,6 @@ function getSentChanges() {
     .mock.calls.map(([changes]) => changes);
 }
 
-async function flush() {
-  await act(async () => {
-    await new Promise<void>((resolve) => setImmediate(resolve));
-  });
-}
-
 async function renderSettings(serverConsents: OptionalConsents) {
   jest.mocked(getOptionalConsents).mockResolvedValue(serverConsents);
   act(() => {
@@ -65,7 +59,13 @@ async function renderSettings(serverConsents: OptionalConsents) {
       </QueryClientProvider>,
     );
   });
-  await flush();
+  // React Query가 조회 결과를 타이머로 미뤄 반영해서, 느린 CI에서는 한 번만 기다리면 아직 비어 있다.
+  for (let i = 0; i < 50 && !settings.consentsQuery.isSuccess; i += 1) {
+    await act(async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    });
+  }
+  expect(settings.consentsQuery.isSuccess).toBe(true);
 }
 
 beforeEach(() => {
