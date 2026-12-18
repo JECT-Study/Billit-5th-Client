@@ -3,9 +3,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ReceiptConsentDialog } from '@/features/expense/receipt/components/ReceiptConsentDialog';
+import { useReceiptConsentGate } from '@/features/expense/receipt/hooks/useReceiptConsentGate';
 import {
   RECEIPT_RECOGNITION_FAILURE_MESSAGE,
   useReceiptRecognition,
+  type ReceiptRecognitionRequest,
 } from '@/features/expense/receipt/hooks/useReceiptRecognition';
 import { useReceiptScan } from '@/features/expense/receipt/hooks/useReceiptScan';
 import { NotificationLogoHeader } from '@/features/notification/components/NotificationLogoHeader';
@@ -46,6 +49,7 @@ export function QuickEntryScreen() {
     setToastSequence((value) => value + 1);
   }
 
+  const receiptConsent = useReceiptConsentGate(showToast);
   const recognition = useReceiptRecognition(
     selectedTripId,
     undefined,
@@ -60,11 +64,24 @@ export function QuickEntryScreen() {
       });
     },
     handleRecognitionError,
+    handleReceiptConsentRequired,
   );
   const scan = useReceiptScan(
     (image) => recognition.recognize({ image, mode: 'auto' }),
     showToast,
   );
+
+  function handleReceiptConsentError(message: string) {
+    showToast(message);
+  }
+
+  function handleReceiptConsentRequired(
+    request: ReceiptRecognitionRequest,
+  ): void {
+    receiptConsent.handleConsentRequired(() => {
+      recognition.recognize(request);
+    });
+  }
 
   function handleRecognitionError() {
     scan.handleOpen();
@@ -100,7 +117,7 @@ export function QuickEntryScreen() {
   function handleSelectTrip(trip: TripListItem) {
     if (scan.isPicking || recognition.isPending) return;
     setSelectedTripId(trip.tripId);
-    scan.handleOpen();
+    void receiptConsent.requestScan(scan.handleOpen);
   }
 
   function handleEndReached() {
@@ -205,6 +222,10 @@ export function QuickEntryScreen() {
         }
       />
       <CameraPermissionDialog {...scan.permissionDialog} />
+      <ReceiptConsentDialog
+        {...receiptConsent.consentDialog}
+        onError={handleReceiptConsentError}
+      />
       {recognition.isPending ? (
         <View
           accessibilityViewIsModal

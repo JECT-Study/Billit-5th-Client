@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Modal, View } from 'react-native';
 
 import { Button, type ButtonVariant } from '@/shared/ui/Button';
@@ -15,6 +16,7 @@ type ConfirmDialogProps = {
   onConfirm?: () => void;
   isConfirming?: boolean;
   inline?: boolean;
+  children?: ReactNode;
 };
 
 export function ConfirmDialog({
@@ -29,6 +31,7 @@ export function ConfirmDialog({
   onConfirm,
   isConfirming = false,
   inline = false,
+  children,
 }: ConfirmDialogProps) {
   function handleCancel() {
     if (isConfirming) return;
@@ -66,6 +69,7 @@ export function ConfirmDialog({
             {description}
           </Text>
         )}
+        {children}
         <View className="mt-[42px] flex-row gap-12">
           <Button
             label={cancelLabel}

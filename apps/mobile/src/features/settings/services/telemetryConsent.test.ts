@@ -29,6 +29,9 @@ jest.mock('@/lib/analytics', () => ({
 jest.mock('@/lib/sentry', () => ({
   setSentryEnabled: (isEnabled: boolean) => mockSetSentryEnabled(isEnabled),
 }));
+jest.mock('@/lib/queryClient', () => ({
+  queryClient: { setQueryData: jest.fn() },
+}));
 jest.mock('@/features/auth/services/authStorage', () => ({
   getSessionVersion: () => mockSession.version,
   hasStoredSession: async () => mockSession.isStored,

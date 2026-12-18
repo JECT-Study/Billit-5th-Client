@@ -3,8 +3,10 @@ import { useEffect, useRef } from 'react';
 import { InteractionManager } from 'react-native';
 
 import { markReceiptApplied } from '@/features/expense/creation/expenseTracking';
+import { useReceiptConsentGate } from '@/features/expense/receipt/hooks/useReceiptConsentGate';
 import {
   useReceiptRecognition,
+  type ReceiptRecognitionRequest,
   type RecognizedExpense,
 } from '@/features/expense/receipt/hooks/useReceiptRecognition';
 import { useReceiptScan } from '@/features/expense/receipt/hooks/useReceiptScan';
@@ -58,19 +60,33 @@ export function useExpenseReceipt({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialReceiptResult]);
 
+  const consent = useReceiptConsentGate(toast.show);
   const { recognize, isPending: isRecognizing } = useReceiptRecognition(
     tripId,
     initialReceiptUri,
     applyReceipt,
     toast.show,
+    handleConsentRequired,
   );
   const scan = useReceiptScan(
     (image) => recognize({ image, mode: fields.splitType }),
     toast.show,
   );
 
+  function handleConsentRequired(request: ReceiptRecognitionRequest) {
+    consent.handleConsentRequired(() => {
+      recognize(request);
+    });
+  }
+
+  function openScan() {
+    void consent.requestScan(scan.handleOpen);
+  }
+
   return {
     scan,
+    openScan,
+    consentDialog: consent.consentDialog,
     isRecognizing,
     isReading: scan.isPicking || isRecognizing,
   };
