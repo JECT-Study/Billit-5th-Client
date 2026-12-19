@@ -11,6 +11,7 @@ type TextFieldProps = {
   placeholder: string;
   maxLength: number;
   onChangeText: (value: string) => void;
+  onBlur?: () => void;
   // 입력창 아래에 보이는 안내. errorMessage가 있으면 그 자리를 에러 문구가 대신한다.
   hint?: string;
   isHintSatisfied?: boolean;
@@ -28,6 +29,7 @@ export function TextField({
   placeholder,
   maxLength,
   onChangeText,
+  onBlur,
   hint,
   isHintSatisfied = false,
   errorMessage,
@@ -49,6 +51,7 @@ export function TextField({
 
   function handleBlur() {
     setIsFocused(false);
+    onBlur?.();
   }
 
   return (
