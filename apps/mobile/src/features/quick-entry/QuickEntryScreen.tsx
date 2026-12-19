@@ -168,13 +168,7 @@ export function QuickEntryScreen() {
             keyExtractor={(trip) => trip.tripId}
             onEndReached={handleEndReached}
             ListEmptyComponent={
-              tripQuery.isFetchingNextPage ? (
-                <ActivityIndicator />
-              ) : (
-                <Text className="text-secondary text-body-2 mt-24 text-center">
-                  지출을 등록할 수 있는 여행방이 없어요.
-                </Text>
-              )
+              tripQuery.isFetchingNextPage ? <ActivityIndicator /> : null
             }
             ListFooterComponent={
               trips.length > 0 && tripQuery.isFetchingNextPage ? (
@@ -204,6 +198,22 @@ export function QuickEntryScreen() {
             )}
           />
         )}
+        {!tripQuery.isPending &&
+        !isSkeletonVisible &&
+        !tripQuery.isError &&
+        !tripQuery.isFetchingNextPage &&
+        trips.length === 0 ? (
+          <View
+            pointerEvents="none"
+            className="absolute inset-0 items-center justify-center pt-48"
+          >
+            <Text className="text-body-1 text-strong text-center font-semibold">
+              {
+                '아직 여행방이 없어요.\n하단 ‘여행 관리 > 첫 여행방 만들기’에서\n여행방을 추가해주세요.'
+              }
+            </Text>
+          </View>
+        ) : null}
       </View>
       <ImageSourceDialog
         {...scan.scanDialog}
