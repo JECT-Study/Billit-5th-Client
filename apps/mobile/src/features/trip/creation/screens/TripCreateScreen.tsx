@@ -1,12 +1,18 @@
 import * as Crypto from 'expo-crypto';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import {
+  type NativeStackNavigationProp,
+  router,
+  useFocusEffect,
+  useNavigation,
+} from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -52,9 +58,37 @@ export function TripCreateScreen() {
   const [step, setStep] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isRequiredErrorShown, setIsRequiredErrorShown] = useState(false);
+  const [isInitialFocusReady, setIsInitialFocusReady] = useState(
+    Platform.OS !== 'ios',
+  );
+  const rootNavigation =
+    useNavigation<NativeStackNavigationProp<ReactNavigation.RootParamList>>(
+      '/',
+    );
   const createTripMutation = useCreateTripMutation();
   const attemptRef = useRef<TripCreationAttempt | null>(null);
   const isSubmittingRef = useRef(false);
+  const tripNameInputRef = useRef<TextInput>(null);
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+
+    const unsubscribe = rootNavigation.addListener('transitionEnd', (event) => {
+      if (!event.data.closing) setIsInitialFocusReady(true);
+    });
+    // 직접 진입 등 전환 이벤트가 없는 경우에도 입력을 시작할 수 있게 한다.
+    const fallback = setTimeout(() => setIsInitialFocusReady(true), 700);
+    return () => {
+      unsubscribe();
+      clearTimeout(fallback);
+    };
+  }, [rootNavigation]);
+
+  useEffect(() => {
+    if (Platform.OS === 'ios' && isInitialFocusReady && step === 0) {
+      tripNameInputRef.current?.focus();
+    }
+  }, [isInitialFocusReady, step]);
 
   // 입력 중에는 빈 값의 문구를 숨기고, 형식 오류는 스키마 메시지를 그대로 보여준다
   const nameErrorMessage = getTripCreationTextFieldError('name', draft.name);
@@ -317,7 +351,8 @@ export function TripCreateScreen() {
               hint={step === 0 ? '한글, 영문, 숫자 1~15자' : undefined}
               errorMessage={nameErrorMessage}
               hasError={step === 0 && isRequiredErrorShown}
-              autoFocus={step === 0}
+              autoFocus={Platform.OS !== 'ios'}
+              inputRef={tripNameInputRef}
             />
           ) : null}
           {isLastStep ? (
