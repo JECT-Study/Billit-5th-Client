@@ -24,7 +24,6 @@ export function useSettlementSelection(
   const [selection, setSelected] = useState<Set<string>>(
     () => new Set(initialIds),
   );
-  const [isFilterSelection, setFilterSelection] = useState(false);
   const filteredExpenses = filterSettlementExpenses(expenses, filter);
   const validIds = new Set(
     getSelectableSettlementExpenses(expenses, filter, ownPreparationId).map(
@@ -36,7 +35,6 @@ export function useSettlementSelection(
   const changeFilter = useCallback((action: TripExpenseFilterAction) => {
     dispatch(action);
     setSelected(new Set());
-    setFilterSelection(false);
   }, []);
 
   function toggle(expense: ExpenseSummary) {
@@ -49,18 +47,15 @@ export function useSettlementSelection(
 
   function selectAll(expenseIds: string[]) {
     setSelected(new Set(expenseIds));
-    setFilterSelection(true);
   }
 
   function clear() {
     setSelected(new Set());
-    setFilterSelection(false);
   }
 
   return {
     filter,
     selected,
-    isFilterSelection,
     filteredExpenses,
     changeFilter,
     toggle,

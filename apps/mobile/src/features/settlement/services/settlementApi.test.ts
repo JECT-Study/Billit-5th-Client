@@ -75,14 +75,8 @@ it('확정 응답을 놓친 뒤 발행된 정산을 조회한다', async () => {
   await expect(getSettlementDetail('123', '900')).resolves.toEqual(detail);
 });
 
-it.each([
-  { selectionMode: 'EXPLICIT' as const, expenseIds: ['101'] },
-  {
-    selectionMode: 'FILTER' as const,
-    filter: { fromDate: '2026-11-05', toDate: '2026-11-07' },
-    excludedExpenseIds: ['102'],
-  },
-])('선택 방식에 맞춰 정산 준비를 요청한다', async (input) => {
+it('선택한 지출 ID 목록으로 정산 준비를 요청한다', async () => {
+  const input = { expenseIds: ['101'] };
   server.use(
     http.post(base, async ({ request }) => {
       expect(await request.json()).toEqual(input);

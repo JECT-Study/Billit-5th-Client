@@ -13,7 +13,6 @@ import { useSettlementFlow } from '@/features/settlement/flow/SettlementPreparat
 import {
   cancelPreparation,
   startPreparation,
-  type PreparationInput,
 } from '@/features/settlement/services/settlementApi';
 import { savePreparation } from '@/features/settlement/services/settlementPreparationStorage';
 import {
@@ -25,7 +24,6 @@ import {
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import { canStartSettlement } from '@/features/trip/tripPermission';
-import { toExpenseDateQuery } from '@/features/trip/detail/tripExpenseFilter';
 import { parseApiError } from '@/lib/apiError';
 import { reportError } from '@/lib/sentry';
 import { Button } from '@/shared/ui/Button';
@@ -210,18 +208,10 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     startingRef.current = true;
     setStarting(true);
     starter.setStarting(true);
-    const input: PreparationInput = selection.isFilterSelection
-      ? {
-          selectionMode: 'FILTER',
-          filter: toExpenseDateQuery(selection.filter),
-          excludedExpenseIds: selectable
-            .filter((expense) => !selection.selected.has(expense.expenseId))
-            .map((expense) => expense.expenseId),
-        }
-      : { selectionMode: 'EXPLICIT', expenseIds: [...selection.selected] };
+    const expenseIds = [...selection.selected];
     try {
       if (!(await flow.release())) return;
-      const result = await startPreparation(trip.tripId, input);
+      const result = await startPreparation(trip.tripId, { expenseIds });
       try {
         await savePreparation(trip.tripId, result);
       } catch (saveError) {
