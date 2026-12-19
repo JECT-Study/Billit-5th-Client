@@ -1,3 +1,4 @@
+import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 
 import type * as Registration from './pushTokenRegistration';
@@ -9,6 +10,7 @@ import { savePushToken } from '@/features/notification/services/pushTokenApi';
 import { getNotificationSettings } from '@/features/settings/services/notificationSettingsApi';
 import { getDevicePushToken, getExpoPushToken } from '@/lib/pushNotifications';
 
+jest.mock('expo-device', () => ({ isDevice: true }));
 jest.mock('@/features/auth/services/authStorage', () => ({
   getSessionVersion: jest.fn(),
   hasStoredSession: jest.fn(),
@@ -74,6 +76,19 @@ describe('등록하지 않는 조건', () => {
     jest.replaceProperty(Platform, 'OS', 'web');
     await registerPushToken();
   });
+
+  it.each(['ios', 'android'] as const)(
+    '%s 시뮬레이터는 토큰을 발급하거나 등록하지 않는다',
+    async (platform) => {
+      jest.replaceProperty(Platform, 'OS', platform);
+      jest.replaceProperty(Device, 'isDevice', false);
+      await registerPushToken();
+      await registerPushToken(deviceToken);
+
+      expect(getExpoPushToken).not.toHaveBeenCalled();
+      expect(getNotificationSettings).not.toHaveBeenCalled();
+    },
+  );
 
   it('목 API 모드', async () => {
     process.env.EXPO_PUBLIC_USE_MOCK_API = 'true';

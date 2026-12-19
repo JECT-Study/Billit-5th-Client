@@ -1,3 +1,4 @@
+import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 
 import {
@@ -26,6 +27,7 @@ async function hasEnabledNotification() {
 
 async function canRegisterPushToken() {
   if (Platform.OS === 'web') return false;
+  if (!Device.isDevice) return false;
   if (__DEV__ && process.env.EXPO_PUBLIC_USE_MOCK_API === 'true') return false;
   if (!(await hasStoredSession())) return false;
   return hasEnabledNotification();
