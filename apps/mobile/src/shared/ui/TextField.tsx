@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { TextInput, View } from 'react-native';
 
 import HintCheckSvg from '@/assets/images/form/hint-check.svg';
@@ -11,6 +11,7 @@ type TextFieldProps = {
   placeholder: string;
   maxLength: number;
   onChangeText: (value: string) => void;
+  onBlur?: () => void;
   // 입력창 아래에 보이는 안내. errorMessage가 있으면 그 자리를 에러 문구가 대신한다.
   hint?: string;
   isHintSatisfied?: boolean;
@@ -18,6 +19,7 @@ type TextFieldProps = {
   // 문구 없이 테두리만 에러 색으로 (예: 비어 있는 필수 입력)
   hasError?: boolean;
   autoFocus?: boolean;
+  inputRef?: Ref<TextInput>;
   showLabel?: boolean;
 };
 
@@ -27,11 +29,13 @@ export function TextField({
   placeholder,
   maxLength,
   onChangeText,
+  onBlur,
   hint,
   isHintSatisfied = false,
   errorMessage,
   hasError = false,
   autoFocus = false,
+  inputRef,
   showLabel = true,
 }: TextFieldProps) {
   const [isFocused, setIsFocused] = useState(false);
@@ -47,6 +51,7 @@ export function TextField({
 
   function handleBlur() {
     setIsFocused(false);
+    onBlur?.();
   }
 
   return (
@@ -68,6 +73,7 @@ export function TextField({
           }}
         >
           <TextInput
+            ref={inputRef}
             accessibilityLabel={label}
             value={value}
             onChangeText={handleChangeText}

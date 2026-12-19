@@ -1,12 +1,18 @@
 import * as Crypto from 'expo-crypto';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import {
+  type NativeStackNavigationProp,
+  router,
+  useFocusEffect,
+  useNavigation,
+} from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +22,7 @@ import { TripCurrencyField } from '@/features/trip/shared/components/TripCurrenc
 import { TripDateRangeField } from '@/features/trip/shared/components/TripDateRangeField';
 import { TripMemberCapacityField } from '@/features/trip/shared/components/TripMemberCapacityField';
 import { useCreateTripMutation } from '@/features/trip/creation/hooks/useCreateTripMutation';
+import { useDelayedTripTextFieldError } from '@/features/trip/creation/hooks/useDelayedTripTextFieldError';
 import {
   INITIAL_TRIP_DRAFT,
   TRIP_COUNTRIES,
@@ -30,7 +37,6 @@ import {
   type TripCreationAttempt,
 } from '@/features/trip/creation/services/tripCreationRequest';
 import {
-  getTripCreationTextFieldError,
   isTripStepInputEmpty,
   tripCreationSchema,
   validateTripCreationStep,
@@ -52,13 +58,40 @@ export function TripCreateScreen() {
   const [step, setStep] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isRequiredErrorShown, setIsRequiredErrorShown] = useState(false);
+  const [isInitialFocusReady, setIsInitialFocusReady] = useState(
+    Platform.OS !== 'ios',
+  );
+  const rootNavigation =
+    useNavigation<NativeStackNavigationProp<ReactNavigation.RootParamList>>(
+      '/',
+    );
   const createTripMutation = useCreateTripMutation();
   const attemptRef = useRef<TripCreationAttempt | null>(null);
   const isSubmittingRef = useRef(false);
+  const tripNameInputRef = useRef<TextInput>(null);
 
-  // 입력 중에는 빈 값의 문구를 숨기고, 형식 오류는 스키마 메시지를 그대로 보여준다
-  const nameErrorMessage = getTripCreationTextFieldError('name', draft.name);
-  const nicknameErrorMessage = getTripCreationTextFieldError(
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+
+    const unsubscribe = rootNavigation.addListener('transitionEnd', (event) => {
+      if (!event.data.closing) setIsInitialFocusReady(true);
+    });
+    // 직접 진입 등 전환 이벤트가 없는 경우에도 입력을 시작할 수 있게 한다.
+    const fallback = setTimeout(() => setIsInitialFocusReady(true), 700);
+    return () => {
+      unsubscribe();
+      clearTimeout(fallback);
+    };
+  }, [rootNavigation]);
+
+  useEffect(() => {
+    if (Platform.OS === 'ios' && isInitialFocusReady && step === 0) {
+      tripNameInputRef.current?.focus();
+    }
+  }, [isInitialFocusReady, step]);
+
+  const nameError = useDelayedTripTextFieldError('name', draft.name);
+  const nicknameError = useDelayedTripTextFieldError(
     'nickname',
     draft.nickname,
   );
@@ -99,6 +132,8 @@ export function TripCreateScreen() {
   async function handlePressNext() {
     if (isSubmittingRef.current) return;
     if (!isStepValid) {
+      nameError.validateNow();
+      nicknameError.validateNow();
       // 비어 있으면 공통 토스트로 알리고, 형식이 틀린 경우는 입력창 아래 문구가 이미 보인다
       if (isLastStep || isTripStepInputEmpty(draft, step as TripCreationStep)) {
         setIsRequiredErrorShown(true);
@@ -152,12 +187,22 @@ export function TripCreateScreen() {
 
   function handleChangeName(name: string) {
     setIsRequiredErrorShown(false);
+    nameError.clearError();
     updateDraft({ name });
   }
 
   function handleChangeNickname(nickname: string) {
     setIsRequiredErrorShown(false);
+    nicknameError.clearError();
     updateDraft({ nickname });
+  }
+
+  function handleBlurName() {
+    nameError.validateNow();
+  }
+
+  function handleBlurNickname() {
+    nicknameError.validateNow();
   }
 
   function handleSelectCountry(code: TripCountryCode) {
@@ -237,8 +282,9 @@ export function TripCreateScreen() {
                 placeholder="닉네임을 입력해주세요"
                 maxLength={10}
                 onChangeText={handleChangeNickname}
+                onBlur={handleBlurNickname}
                 hint="한글, 영문, 숫자 1~10자"
-                errorMessage={nicknameErrorMessage}
+                errorMessage={nicknameError.errorMessage}
                 hasError={isRequiredErrorShown}
                 autoFocus
               />
@@ -314,10 +360,12 @@ export function TripCreateScreen() {
               placeholder="여행명을 입력해주세요"
               maxLength={15}
               onChangeText={handleChangeName}
+              onBlur={handleBlurName}
               hint={step === 0 ? '한글, 영문, 숫자 1~15자' : undefined}
-              errorMessage={nameErrorMessage}
+              errorMessage={nameError.errorMessage}
               hasError={step === 0 && isRequiredErrorShown}
-              autoFocus={step === 0}
+              autoFocus={Platform.OS !== 'ios'}
+              inputRef={tripNameInputRef}
             />
           ) : null}
           {isLastStep ? (
@@ -331,7 +379,8 @@ export function TripCreateScreen() {
                 placeholder="여행명을 입력해주세요"
                 maxLength={15}
                 onChangeText={handleChangeName}
-                errorMessage={nameErrorMessage}
+                onBlur={handleBlurName}
+                errorMessage={nameError.errorMessage}
               />
               <TripCountrySelect
                 countryCode={draft.countryCode}
@@ -367,7 +416,8 @@ export function TripCreateScreen() {
                 placeholder="닉네임을 입력해주세요"
                 maxLength={10}
                 onChangeText={handleChangeNickname}
-                errorMessage={nicknameErrorMessage}
+                onBlur={handleBlurNickname}
+                errorMessage={nicknameError.errorMessage}
               />
             </>
           ) : null}
