@@ -4,6 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { OptionalConsentRow } from '@/features/settings/components/OptionalConsentRow';
+import { SentryTestSection } from '@/features/settings/components/SentryTestSection';
 import { useOptionalConsentSettings } from '@/features/settings/hooks/useOptionalConsentSettings';
 import { OPTIONAL_CONSENT_ITEMS } from '@/features/settings/optionalConsentItems';
 import { Button } from '@/shared/ui/Button';
@@ -56,6 +57,7 @@ export function OptionalConsentsScreen() {
             />
           ))
         )}
+        <SentryTestSection />
       </ScrollView>
       {toastMessage ? (
         <Toast message={toastMessage} onDismiss={handleDismissToast} />
