@@ -95,13 +95,7 @@ export function SettlementTripSelectScreen() {
         </View>
       );
     }
-    return (
-      <View className="flex-1 items-center justify-center py-40">
-        <Text className="text-label-1 text-primary text-center font-medium">
-          {'정산 내역을 확인할 여행이 없어요.'}
-        </Text>
-      </View>
-    );
+    return null;
   }
 
   return (
@@ -110,33 +104,50 @@ export function SettlementTripSelectScreen() {
       className="bg-surface-default flex-1"
     >
       <NotificationLogoHeader />
-      <FlatList
-        data={isSkeletonVisible ? [] : trips}
-        keyExtractor={(trip) => trip.tripId}
-        renderItem={renderItem}
-        ListHeaderComponent={
-          <Text
-            accessibilityRole="header"
-            className="text-title-3 text-strong mb-30 font-bold"
+      <View className="flex-1">
+        <FlatList
+          data={isSkeletonVisible ? [] : trips}
+          keyExtractor={(trip) => trip.tripId}
+          renderItem={renderItem}
+          ListHeaderComponent={
+            <Text
+              accessibilityRole="header"
+              className={`text-title-3 text-strong mb-30 font-bold ${
+                tripListQuery.data && trips.length === 0 ? 'pl-10' : ''
+              }`}
+            >
+              {'정산목록을 확인할 여행을\n선택해주세요.'}
+            </Text>
+          }
+          ListEmptyComponent={renderEmpty()}
+          ListFooterComponent={
+            tripListQuery.isFetchingNextPage ? <TripListItemSkeleton /> : null
+          }
+          ItemSeparatorComponent={Separator}
+          contentContainerClassName="grow px-24 pb-24 pt-30"
+          onEndReached={handleEndReached}
+          refreshControl={
+            <RefreshControl
+              refreshing={isManualRefresh}
+              onRefresh={handleRefresh}
+            />
+          }
+          showsVerticalScrollIndicator={false}
+        />
+        {tripListQuery.data &&
+        !isSkeletonVisible &&
+        !tripListQuery.isFetchingNextPage &&
+        trips.length === 0 ? (
+          <View
+            pointerEvents="none"
+            className="absolute inset-0 items-center justify-center pt-48"
           >
-            {'정산목록을 확인할 여행을\n선택해주세요.'}
-          </Text>
-        }
-        ListEmptyComponent={renderEmpty()}
-        ListFooterComponent={
-          tripListQuery.isFetchingNextPage ? <TripListItemSkeleton /> : null
-        }
-        ItemSeparatorComponent={Separator}
-        contentContainerClassName="grow px-24 pb-24 pt-30"
-        onEndReached={handleEndReached}
-        refreshControl={
-          <RefreshControl
-            refreshing={isManualRefresh}
-            onRefresh={handleRefresh}
-          />
-        }
-        showsVerticalScrollIndicator={false}
-      />
+            <Text className="text-body-1 text-strong text-center font-semibold">
+              아직 진행한 정산이 없어요.
+            </Text>
+          </View>
+        ) : null}
+      </View>
     </SafeAreaView>
   );
 }
