@@ -17,6 +17,7 @@ import {
 } from '@/features/settlement/services/settlementApi';
 import { savePreparation } from '@/features/settlement/services/settlementPreparationStorage';
 import {
+  checkSettlementExpense,
   getSelectableSettlementExpenses,
   isSettlementExpenseVisible,
   MAX_SETTLEMENT_EXPENSES,
@@ -94,6 +95,11 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     starter.initialExpenseIds,
     ownPreparationId,
   );
+  // 목록을 다시 받는 동안 바뀐 필터와 선택을 확인하는 데 쓴다.
+  const selectionRef = useRef(selection);
+  useEffect(() => {
+    selectionRef.current = selection;
+  });
   const [toast, setToast] = useState<string | null>(null);
   const [isStarting, setStarting] = useState(false);
   const startingRef = useRef(false);
@@ -114,30 +120,42 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     selectable.length > 0 &&
     selectable.every((expense) => selection.selected.has(expense.expenseId));
 
-  async function refetchVisibleExpenses() {
-    const result = await expensesQuery.refetch();
-    return (result.data ?? []).filter((expense) =>
-      isSettlementExpenseVisible(expense, ownPreparationId),
-    );
+  async function refetchExpenses() {
+    const { data, isError } = await expensesQuery.refetch();
+    if (data && !isError) return data;
+    setToast('지출 내역을 불러오지 못했어요. 다시 시도해주세요.');
+    return null;
   }
 
   async function handleLockedExpensePress(expense: ExpenseSummary) {
     if (lockCheckingRef.current) return;
     lockCheckingRef.current = true;
     try {
-      const latest = (await refetchVisibleExpenses()).find(
-        ({ expenseId }) => expenseId === expense.expenseId,
+      const latestExpenses = await refetchExpenses();
+      if (!latestExpenses || startingRef.current) return;
+      const { filter, selected } = selectionRef.current;
+      if (filter !== selection.filter) return;
+      const status = checkSettlementExpense(
+        latestExpenses,
+        expense.expenseId,
+        ownPreparationId,
       );
-      if (!latest) return;
-      if (latest.isEditLocked) {
+      if (status === 'missing') {
+        setToast('변경된 지출 내역이 있어요. 다시 선택해주세요.');
+        return;
+      }
+      if (status === 'locked') {
         setToast('다른 참여자가 수정 중인 지출 내역이에요.');
         return;
       }
-      if (selection.selected.size >= MAX_SETTLEMENT_EXPENSES) {
+      if (
+        !selected.has(expense.expenseId) &&
+        selected.size >= MAX_SETTLEMENT_EXPENSES
+      ) {
         setToast('지출 내역은 최대 512건까지 선택할 수 있어요.');
         return;
       }
-      selection.select(latest.expenseId);
+      selection.select(expense.expenseId);
     } finally {
       lockCheckingRef.current = false;
     }
@@ -166,15 +184,17 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     if (lockCheckingRef.current) return;
     lockCheckingRef.current = true;
     try {
-      const candidates = selection.filteredExpenses.some(
-        (expense) => expense.isEditLocked,
-      )
-        ? getSelectableSettlementExpenses(
-            await refetchVisibleExpenses(),
-            selection.filter,
-            ownPreparationId,
-          )
-        : selectable;
+      let candidates = selectable;
+      if (selection.filteredExpenses.some((expense) => expense.isEditLocked)) {
+        const latestExpenses = await refetchExpenses();
+        if (!latestExpenses || startingRef.current) return;
+        if (selectionRef.current.filter !== selection.filter) return;
+        candidates = getSelectableSettlementExpenses(
+          latestExpenses,
+          selection.filter,
+          ownPreparationId,
+        );
+      }
       if (candidates.length > MAX_SETTLEMENT_EXPENSES) {
         setToast('지출 내역은 최대 512건까지 선택할 수 있어요.');
         return;

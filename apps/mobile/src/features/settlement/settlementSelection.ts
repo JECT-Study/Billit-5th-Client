@@ -47,6 +47,19 @@ export function getSelectableSettlementExpenses(
   );
 }
 
+export function checkSettlementExpense(
+  latestExpenses: ExpenseSummary[],
+  expenseId: string,
+  ownPreparationId: string | null,
+): 'missing' | 'locked' | 'selectable' {
+  const latest = latestExpenses.find(
+    (expense) => expense.expenseId === expenseId,
+  );
+  if (!latest || !isSettlementExpenseVisible(latest, ownPreparationId))
+    return 'missing';
+  return latest.isEditLocked ? 'locked' : 'selectable';
+}
+
 export function toggleSettlementExpense(
   selected: ReadonlySet<string>,
   expenseId: string,
