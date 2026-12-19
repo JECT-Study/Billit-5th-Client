@@ -54,8 +54,8 @@ export function Toast({
         accessibilityLiveRegion="polite"
         className={
           variant === 'compact'
-            ? 'h-36 flex-row items-center gap-6 rounded-full bg-black px-12 py-6'
-            : 'bg-gray-2 rounded-12 min-h-[46px] flex-row items-center gap-6 p-10'
+            ? 'min-h-36 max-w-full flex-row items-center gap-6 rounded-full bg-black px-12 py-6'
+            : 'bg-gray-2 rounded-12 min-h-[46px] max-w-full flex-row items-center gap-6 p-10'
         }
         style={backgroundColor ? { backgroundColor } : undefined}
       >
@@ -65,7 +65,7 @@ export function Toast({
           }
         />
         <Text
-          className={`${variant === 'compact' ? 'text-label-1' : 'text-caption-1'} shrink font-semibold`}
+          className={`${variant === 'compact' ? 'text-label-1' : 'text-caption-1'} min-w-0 shrink font-semibold`}
           style={{
             color:
               variant === 'compact' ? COLORS.white : COLORS['red-alert-dark'],
