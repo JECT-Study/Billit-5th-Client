@@ -7,10 +7,10 @@ const TS_FILES = ['**/*.{ts,tsx}'];
 const IGNORES = ['**/*.d.ts', '**/*.config.{ts,mts}'];
 
 // Expo Router / Next App Router 파일 이름:
-//   kebab-case, index, _layout, +not-found, +html, [param], [...rest]
+//   kebab-case, index, _layout, +not-found, +html, +native-intent, [param], [...rest]
 const CAMEL = '+([a-z])*([a-z0-9])*([A-Z]*([a-z0-9]))';
 const KEBAB = '+([a-z])*([a-z0-9])*(-+([a-z0-9]))';
-const ROUTE_FILE = `@(${KEBAB}|_layout|\\+not-found|\\+html|\\[${CAMEL}\\]|\\[...${CAMEL}\\])`;
+const ROUTE_FILE = `@(${KEBAB}|_layout|\\+not-found|\\+html|\\+native-intent|\\[${CAMEL}\\]|\\[...${CAMEL}\\])`;
 
 // zod 스키마는 ...Schema
 const zodSchemaSelectors = [
