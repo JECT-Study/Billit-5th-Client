@@ -9,6 +9,7 @@ import { savePushToken } from '@/features/notification/services/pushTokenApi';
 import { getNotificationSettings } from '@/features/settings/services/notificationSettingsApi';
 import { getDevicePushToken, getExpoPushToken } from '@/lib/pushNotifications';
 
+jest.mock('expo-device', () => ({ __esModule: true, isDevice: true }));
 jest.mock('@/features/auth/services/authStorage', () => ({
   getSessionVersion: jest.fn(),
   hasStoredSession: jest.fn(),
@@ -32,6 +33,7 @@ const allOff = {
 };
 const initialMockApi = process.env.EXPO_PUBLIC_USE_MOCK_API;
 let registerPushToken: typeof Registration.registerPushToken;
+let device: typeof import('expo-device');
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -48,6 +50,7 @@ beforeEach(() => {
     .mockImplementation(async ({ data }) => `ExponentPushToken[${data}]`);
   // 저장한 토큰 기록을 테스트마다 비운다.
   jest.isolateModules(() => {
+    device = jest.requireMock('expo-device');
     ({ registerPushToken } = jest.requireActual<typeof Registration>(
       './pushTokenRegistration',
     ));
@@ -74,6 +77,19 @@ describe('등록하지 않는 조건', () => {
     jest.replaceProperty(Platform, 'OS', 'web');
     await registerPushToken();
   });
+
+  it.each(['ios', 'android'] as const)(
+    '%s 시뮬레이터는 토큰을 발급하거나 등록하지 않는다',
+    async (platform) => {
+      jest.replaceProperty(Platform, 'OS', platform);
+      jest.replaceProperty(device, 'isDevice', false);
+      await registerPushToken();
+      await registerPushToken(deviceToken);
+
+      expect(getExpoPushToken).not.toHaveBeenCalled();
+      expect(getNotificationSettings).not.toHaveBeenCalled();
+    },
+  );
 
   it('목 API 모드', async () => {
     process.env.EXPO_PUBLIC_USE_MOCK_API = 'true';
