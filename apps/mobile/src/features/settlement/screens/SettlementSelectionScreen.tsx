@@ -17,6 +17,7 @@ import {
 import { savePreparation } from '@/features/settlement/services/settlementPreparationStorage';
 import {
   checkSettlementExpense,
+  findUnavailableExpenses,
   getSelectableSettlementExpenses,
   isSettlementExpenseVisible,
   MAX_SETTLEMENT_EXPENSES,
@@ -203,6 +204,26 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     }
   }
 
+  async function excludeUnavailableExpenses(expenseIds: string[]) {
+    const latestExpenses = await refetchExpenses();
+    if (!latestExpenses) return;
+    const unavailable = findUnavailableExpenses(
+      latestExpenses,
+      expenseIds,
+      ownPreparationId,
+    );
+    if (unavailable.expenseIds.length === 0) {
+      setToast('변경된 지출 내역이 있어요. 다시 시도해주세요.');
+      return;
+    }
+    selection.deselect(unavailable.expenseIds);
+    setToast(
+      unavailable.hasLocked
+        ? '다른 참여자가 수정 중인 지출 내역이 있어 선택에서 제외했어요.'
+        : '변경된 지출 내역이 있어 선택에서 제외했어요.',
+    );
+  }
+
   async function handleStart() {
     if (startingRef.current || selection.selected.size === 0) return;
     startingRef.current = true;
@@ -234,22 +255,19 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     } catch (error) {
       reportError(error);
       const apiError = parseApiError(error);
-      const code = apiError?.code;
+      if (apiError?.code === 'SETTLEMENT_EXPENSE_UNAVAILABLE') {
+        await excludeUnavailableExpenses(expenseIds);
+        return;
+      }
       setToast(
-        code === 'SETTLEMENT_EXPENSE_UNAVAILABLE'
-          ? '변경된 지출 내역이 있어요. 다시 선택해주세요.'
-          : apiError?.status === 400
-            ? '선택한 지출 내역을 확인해주세요. 1~512건을 선택할 수 있어요.'
-            : apiError?.status === 403
-              ? '정산을 시작할 권한이 없어요.'
-              : apiError?.status === 404
-                ? '여행을 찾을 수 없어요.'
-                : apiError?.status === null
-                  ? '정산 준비 결과를 확인하지 못했어요. 잠시 후 다시 시도해주세요.'
-                  : '정산 준비를 시작하지 못했어요. 잠시 후 다시 시도해주세요.',
+        apiError?.status === 403
+          ? '정산을 시작할 권한이 없어요.'
+          : apiError?.status === 404
+            ? '여행을 찾을 수 없어요.'
+            : apiError?.status === null
+              ? '정산 준비 결과를 확인하지 못했어요. 잠시 후 다시 시도해주세요.'
+              : '정산 준비를 시작하지 못했어요. 잠시 후 다시 시도해주세요.',
       );
-      if (code === 'SETTLEMENT_EXPENSE_UNAVAILABLE')
-        void expensesQuery.refetch();
       if (apiError?.status === 403 || apiError?.status === 404)
         void tripQuery.refetch();
     } finally {

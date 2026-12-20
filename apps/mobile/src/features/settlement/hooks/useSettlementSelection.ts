@@ -45,6 +45,14 @@ export function useSettlementSelection(
     setSelected((prev) => new Set(prev).add(expenseId));
   }
 
+  function deselect(expenseIds: string[]) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      expenseIds.forEach((expenseId) => next.delete(expenseId));
+      return next;
+    });
+  }
+
   function selectAll(expenseIds: string[]) {
     setSelected(new Set(expenseIds));
   }
@@ -60,6 +68,7 @@ export function useSettlementSelection(
     changeFilter,
     toggle,
     select,
+    deselect,
     selectAll,
     clear,
   };

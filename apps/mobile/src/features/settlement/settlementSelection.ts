@@ -60,6 +60,27 @@ export function checkSettlementExpense(
   return latest.isEditLocked ? 'locked' : 'selectable';
 }
 
+export function findUnavailableExpenses(
+  latestExpenses: ExpenseSummary[],
+  expenseIds: string[],
+  ownPreparationId: string | null,
+) {
+  const unavailable = expenseIds
+    .map((expenseId) => ({
+      expenseId,
+      status: checkSettlementExpense(
+        latestExpenses,
+        expenseId,
+        ownPreparationId,
+      ),
+    }))
+    .filter(({ status }) => status !== 'selectable');
+  return {
+    expenseIds: unavailable.map(({ expenseId }) => expenseId),
+    hasLocked: unavailable.some(({ status }) => status === 'locked'),
+  };
+}
+
 export function toggleSettlementExpense(
   selected: ReadonlySet<string>,
   expenseId: string,
