@@ -1,9 +1,10 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TripCreatedFanfare } from '@/features/trip/creation/components/TripCreatedFanfare';
+import { goToTrips } from '@/features/trip/goToTrips';
 import { useTripInvitationQuery } from '@/features/trip/invitation/hooks/useTripInvitationQuery';
 import {
   canShareInvitation,
@@ -44,15 +45,15 @@ export function TripCreateCompleteScreen() {
     invitationQuery.isFetching || (!invitation && !loadError);
 
   function handleGoToTrips() {
-    router.replace('/trips');
+    goToTrips();
   }
 
   function handleGoToTrip() {
     if (!tripId) {
-      router.replace('/trips');
+      goToTrips();
       return;
     }
-    router.replace({ pathname: '/trips', params: { openTripId: tripId } });
+    goToTrips({ openTripId: tripId });
   }
 
   async function handleShareInvitation() {

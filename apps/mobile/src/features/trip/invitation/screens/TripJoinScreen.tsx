@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { goToTrips } from '@/features/trip/goToTrips';
 import { useJoinTripMutation } from '@/features/trip/invitation/hooks/useJoinTripMutation';
 import {
   getTripCreationTextFieldError,
@@ -38,11 +39,6 @@ export function TripJoinScreen() {
   );
   const isLeaving = toast?.shouldLeave === true;
 
-  function goToTrips() {
-    // TODO: 여행방 상세 화면이 생기면 해당 여행방으로 이동
-    router.replace('/trips');
-  }
-
   function handlePressBack() {
     router.back();
   }
@@ -61,7 +57,7 @@ export function TripJoinScreen() {
     }
     if (!isNicknameValid) return;
     if (!inviteCode) {
-      router.replace('/trips');
+      goToTrips();
       return;
     }
 
@@ -70,6 +66,7 @@ export function TripJoinScreen() {
         inviteCode,
         tripNickname: nickname,
       });
+      // TODO: 여행방 상세 화면이 생기면 해당 여행방으로 이동
       goToTrips();
     } catch (error) {
       const result = getTripJoinErrorResult(error);
@@ -81,7 +78,7 @@ export function TripJoinScreen() {
   function handleDismissToast() {
     const shouldLeave = toast?.shouldLeave;
     setToast(null);
-    if (shouldLeave) router.replace('/trips');
+    if (shouldLeave) goToTrips();
   }
 
   return (
