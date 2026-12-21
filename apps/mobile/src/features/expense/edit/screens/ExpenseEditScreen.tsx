@@ -288,7 +288,7 @@ function ExpenseEditContent({
     null,
   );
   const { selectPersonalRate, isRateFetching, rateOrigin, ...rateField } =
-    useEditExchangeRate({ initial, currency, paidDate });
+    useEditExchangeRate({ initial, currency, paidDate, payerId });
   const result = getExpenseFormResult({
     tripId,
     tripStatus: trip.status,
