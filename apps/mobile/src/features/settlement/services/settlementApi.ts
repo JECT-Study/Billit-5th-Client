@@ -17,13 +17,7 @@ import {
 } from '@/features/settlement/settlementSchema';
 import { toSettlementStatusQuery } from '@/features/settlement/settlementFilter';
 
-export type PreparationInput =
-  | { selectionMode: 'EXPLICIT'; expenseIds: string[] }
-  | {
-      selectionMode: 'FILTER';
-      filter: { fromDate?: string; toDate?: string };
-      excludedExpenseIds: string[];
-    };
+export type PreparationInput = { expenseIds: string[] };
 
 function base(tripId: string, settlementId?: string) {
   const path = `/api/v1/trips/${encodeURIComponent(tripId)}/settlements`;

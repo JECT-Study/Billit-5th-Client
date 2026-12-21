@@ -3,7 +3,7 @@ import { useCallback, useReducer, useState } from 'react';
 import type { ExpenseSummary } from '@/features/expense/expenseSchema';
 import {
   filterSettlementExpenses,
-  isSettlementExpenseSelectable,
+  getSelectableSettlementExpenses,
   toggleSettlementExpense,
 } from '@/features/settlement/settlementSelection';
 import {
@@ -24,49 +24,52 @@ export function useSettlementSelection(
   const [selection, setSelected] = useState<Set<string>>(
     () => new Set(initialIds),
   );
-  const [isFilterSelection, setFilterSelection] = useState(false);
   const filteredExpenses = filterSettlementExpenses(expenses, filter);
   const validIds = new Set(
-    filteredExpenses
-      .filter((expense) =>
-        isSettlementExpenseSelectable(expense, ownPreparationId),
-      )
-      .map((expense) => expense.expenseId),
+    getSelectableSettlementExpenses(expenses, filter, ownPreparationId).map(
+      (expense) => expense.expenseId,
+    ),
   );
   const selected = new Set([...selection].filter((id) => validIds.has(id)));
 
   const changeFilter = useCallback((action: TripExpenseFilterAction) => {
     dispatch(action);
     setSelected(new Set());
-    setFilterSelection(false);
   }, []);
 
   function toggle(expense: ExpenseSummary) {
     setSelected(toggleSettlementExpense(selected, expense.expenseId));
   }
 
-  function toggleAll() {
-    const selectable = filteredExpenses.filter((expense) =>
-      isSettlementExpenseSelectable(expense, ownPreparationId),
-    );
-    const isAllSelected =
-      selectable.length > 0 &&
-      selectable.every((expense) => selected.has(expense.expenseId));
-    setSelected(
-      isAllSelected
-        ? new Set()
-        : new Set(selectable.map((expense) => expense.expenseId)),
-    );
-    setFilterSelection(!isAllSelected);
+  function select(expenseId: string) {
+    setSelected((prev) => new Set(prev).add(expenseId));
+  }
+
+  function deselect(expenseIds: string[]) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      expenseIds.forEach((expenseId) => next.delete(expenseId));
+      return next;
+    });
+  }
+
+  function selectAll(expenseIds: string[]) {
+    setSelected(new Set(expenseIds));
+  }
+
+  function clear() {
+    setSelected(new Set());
   }
 
   return {
     filter,
     selected,
-    isFilterSelection,
     filteredExpenses,
     changeFilter,
     toggle,
-    toggleAll,
+    select,
+    deselect,
+    selectAll,
+    clear,
   };
 }

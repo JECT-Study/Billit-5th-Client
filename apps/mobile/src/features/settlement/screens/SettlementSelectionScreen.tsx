@@ -13,18 +13,18 @@ import { useSettlementFlow } from '@/features/settlement/flow/SettlementPreparat
 import {
   cancelPreparation,
   startPreparation,
-  type PreparationInput,
 } from '@/features/settlement/services/settlementApi';
 import { savePreparation } from '@/features/settlement/services/settlementPreparationStorage';
 import {
-  isSettlementExpenseSelectable,
+  checkSettlementExpense,
+  findUnavailableExpenses,
+  getSelectableSettlementExpenses,
   isSettlementExpenseVisible,
   MAX_SETTLEMENT_EXPENSES,
 } from '@/features/settlement/settlementSelection';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import { canStartSettlement } from '@/features/trip/tripPermission';
-import { toExpenseDateQuery } from '@/features/trip/detail/tripExpenseFilter';
 import { parseApiError } from '@/lib/apiError';
 import { reportError } from '@/lib/sentry';
 import { Button } from '@/shared/ui/Button';
@@ -94,6 +94,11 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     starter.initialExpenseIds,
     ownPreparationId,
   );
+  // 목록을 다시 받는 동안 바뀐 필터와 선택을 확인하는 데 쓴다.
+  const selectionRef = useRef(selection);
+  useEffect(() => {
+    selectionRef.current = selection;
+  });
   const [toast, setToast] = useState<string | null>(null);
   const [isStarting, setStarting] = useState(false);
   const startingRef = useRef(false);
@@ -104,16 +109,60 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     );
     return () => subscription.remove();
   }, []);
-  const selectable = selection.filteredExpenses.filter((expense) =>
-    isSettlementExpenseSelectable(expense, ownPreparationId),
+  const lockCheckingRef = useRef(false);
+  const selectable = getSelectableSettlementExpenses(
+    expenses,
+    selection.filter,
+    ownPreparationId,
   );
   const isAllSelected =
     selectable.length > 0 &&
     selectable.every((expense) => selection.selected.has(expense.expenseId));
 
+  async function refetchExpenses() {
+    const { data, isError } = await expensesQuery.refetch();
+    if (data && !isError) return data;
+    setToast('지출 내역을 불러오지 못했어요. 다시 시도해주세요.');
+    return null;
+  }
+
+  async function handleLockedExpensePress(expense: ExpenseSummary) {
+    if (lockCheckingRef.current) return;
+    lockCheckingRef.current = true;
+    try {
+      const latestExpenses = await refetchExpenses();
+      if (!latestExpenses || startingRef.current) return;
+      const { filter, selected } = selectionRef.current;
+      if (filter !== selection.filter) return;
+      const status = checkSettlementExpense(
+        latestExpenses,
+        expense.expenseId,
+        ownPreparationId,
+      );
+      if (status === 'missing') {
+        setToast('변경된 지출 내역이 있어요. 다시 선택해주세요.');
+        return;
+      }
+      if (status === 'locked') {
+        setToast('다른 참여자가 수정 중인 지출 내역이에요.');
+        return;
+      }
+      if (
+        !selected.has(expense.expenseId) &&
+        selected.size >= MAX_SETTLEMENT_EXPENSES
+      ) {
+        setToast('지출 내역은 최대 512건까지 선택할 수 있어요.');
+        return;
+      }
+      selection.select(expense.expenseId);
+    } finally {
+      lockCheckingRef.current = false;
+    }
+  }
+
   function handleExpensePress(expense: ExpenseSummary) {
     if (expense.isEditLocked) {
-      setToast('다른 참여자가 수정 중인 지출 내역이에요.');
+      void handleLockedExpensePress(expense);
       return;
     }
     if (
@@ -126,12 +175,53 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     selection.toggle(expense);
   }
 
-  function handleToggleAll() {
-    if (!isAllSelected && selectable.length > MAX_SETTLEMENT_EXPENSES) {
-      setToast('지출 내역은 최대 512건까지 선택할 수 있어요.');
+  async function handleToggleAll() {
+    if (isAllSelected) {
+      selection.clear();
       return;
     }
-    selection.toggleAll();
+    if (lockCheckingRef.current) return;
+    lockCheckingRef.current = true;
+    try {
+      let candidates = selectable;
+      if (selection.filteredExpenses.some((expense) => expense.isEditLocked)) {
+        const latestExpenses = await refetchExpenses();
+        if (!latestExpenses || startingRef.current) return;
+        if (selectionRef.current.filter !== selection.filter) return;
+        candidates = getSelectableSettlementExpenses(
+          latestExpenses,
+          selection.filter,
+          ownPreparationId,
+        );
+      }
+      if (candidates.length > MAX_SETTLEMENT_EXPENSES) {
+        setToast('지출 내역은 최대 512건까지 선택할 수 있어요.');
+        return;
+      }
+      selection.selectAll(candidates.map(({ expenseId }) => expenseId));
+    } finally {
+      lockCheckingRef.current = false;
+    }
+  }
+
+  async function excludeUnavailableExpenses(expenseIds: string[]) {
+    const latestExpenses = await refetchExpenses();
+    if (!latestExpenses) return;
+    const unavailable = findUnavailableExpenses(
+      latestExpenses,
+      expenseIds,
+      ownPreparationId,
+    );
+    if (unavailable.expenseIds.length === 0) {
+      setToast('변경된 지출 내역이 있어요. 다시 시도해주세요.');
+      return;
+    }
+    selection.deselect(unavailable.expenseIds);
+    setToast(
+      unavailable.hasLocked
+        ? '다른 참여자가 수정 중인 지출 내역이 있어\n선택에서 제외했어요.'
+        : '변경된 지출 내역이 있어 선택에서 제외했어요.',
+    );
   }
 
   async function handleStart() {
@@ -139,18 +229,10 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     startingRef.current = true;
     setStarting(true);
     starter.setStarting(true);
-    const input: PreparationInput = selection.isFilterSelection
-      ? {
-          selectionMode: 'FILTER',
-          filter: toExpenseDateQuery(selection.filter),
-          excludedExpenseIds: selectable
-            .filter((expense) => !selection.selected.has(expense.expenseId))
-            .map((expense) => expense.expenseId),
-        }
-      : { selectionMode: 'EXPLICIT', expenseIds: [...selection.selected] };
+    const expenseIds = [...selection.selected];
     try {
       if (!(await flow.release())) return;
-      const result = await startPreparation(trip.tripId, input);
+      const result = await startPreparation(trip.tripId, { expenseIds });
       try {
         await savePreparation(trip.tripId, result);
       } catch (saveError) {
@@ -173,22 +255,19 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     } catch (error) {
       reportError(error);
       const apiError = parseApiError(error);
-      const code = apiError?.code;
+      if (apiError?.code === 'SETTLEMENT_EXPENSE_UNAVAILABLE') {
+        await excludeUnavailableExpenses(expenseIds);
+        return;
+      }
       setToast(
-        code === 'SETTLEMENT_EXPENSE_UNAVAILABLE'
-          ? '변경된 지출 내역이 있어요. 다시 선택해주세요.'
-          : apiError?.status === 400
-            ? '선택한 지출 내역을 확인해주세요. 1~512건을 선택할 수 있어요.'
-            : apiError?.status === 403
-              ? '정산을 시작할 권한이 없어요.'
-              : apiError?.status === 404
-                ? '여행을 찾을 수 없어요.'
-                : apiError?.status === null
-                  ? '정산 준비 결과를 확인하지 못했어요. 잠시 후 다시 시도해주세요.'
-                  : '정산 준비를 시작하지 못했어요. 잠시 후 다시 시도해주세요.',
+        apiError?.status === 403
+          ? '정산을 시작할 권한이 없어요.'
+          : apiError?.status === 404
+            ? '여행을 찾을 수 없어요.'
+            : apiError?.status === null
+              ? '정산 준비 결과를 확인하지 못했어요. 잠시 후 다시 시도해주세요.'
+              : '정산 준비를 시작하지 못했어요. 잠시 후 다시 시도해주세요.',
       );
-      if (code === 'SETTLEMENT_EXPENSE_UNAVAILABLE')
-        void expensesQuery.refetch();
       if (apiError?.status === 403 || apiError?.status === 404)
         void tripQuery.refetch();
     } finally {
@@ -215,7 +294,7 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
         error={expensesQuery.isError && !expensesQuery.data}
         isSelected={(expense) => selection.selected.has(expense.expenseId)}
         onExpensePress={handleExpensePress}
-        onToggleAll={handleToggleAll}
+        onToggleAll={() => void handleToggleAll()}
         onSelectAllDates={() => selection.changeFilter({ type: 'SELECT_ALL' })}
         onSelectDate={(date) =>
           selection.changeFilter({ type: 'SELECT_DATE', date })
