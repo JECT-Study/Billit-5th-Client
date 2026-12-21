@@ -58,6 +58,8 @@ jobs:
         run: pnpm typecheck
       - if: ${{ !inputs.web_only }}
         run: pnpm test
+      - if: ${{ !inputs.web_only }}
+        run: pnpm --filter @billit/web build
 
       - name: Check web only
         if: ${{ inputs.web_only }}
