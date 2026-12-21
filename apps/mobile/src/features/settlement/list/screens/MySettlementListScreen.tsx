@@ -13,12 +13,16 @@ import { SettlementFilterChips } from '@/features/settlement/components/Settleme
 import { useMySettlementStatementsQuery } from '@/features/settlement/hooks/useMySettlementStatementsQuery';
 import { MySettlementList } from '@/features/settlement/list/components/MySettlementList';
 import type { SettlementStatus } from '@/features/settlement/settlementSchema';
-import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Text } from '@/shared/ui/Text';
 
-const EMPTY_MESSAGE = '아직 정산 내용이 없어요.';
+const EMPTY_MESSAGES: Record<SettlementStatus | 'ALL', string> = {
+  ALL: '아직 정산 내용이 없어요.',
+  IN_PROGRESS: '정산중인 내역이 없어요.',
+  COMPLETED: '정산완료된 내역이 없어요.',
+  CANCELED: '취소된 정산이 없어요.',
+};
 const SCROLL_END_THRESHOLD = 200;
 
 type MySettlementListScreenProps = {
@@ -31,8 +35,9 @@ export function MySettlementListScreen({
   const [status, setStatus] = useState<SettlementStatus | undefined>(undefined);
   const [scrollEndCount, setScrollEndCount] = useState(0);
   const [isManualRefresh, setIsManualRefresh] = useState(false);
-  const tripQuery = useTripQuery(tripId);
+  const tripNameQuery = useMySettlementStatementsQuery(tripId);
   const settlementsQuery = useMySettlementStatementsQuery(tripId, status);
+  const tripName = tripNameQuery.data?.pages[0]?.data[0]?.tripName;
 
   function handlePressBack() {
     if (router.canGoBack()) router.back();
@@ -45,7 +50,10 @@ export function MySettlementListScreen({
 
   function handleRefresh() {
     setIsManualRefresh(true);
-    void Promise.all([tripQuery.refetch(), settlementsQuery.refetch()]).finally(
+    const refreshQueries = status
+      ? [tripNameQuery, settlementsQuery]
+      : [settlementsQuery];
+    void Promise.all(refreshQueries.map((query) => query.refetch())).finally(
       () => setIsManualRefresh(false),
     );
   }
@@ -78,24 +86,24 @@ export function MySettlementListScreen({
         }
         showsVerticalScrollIndicator={false}
       >
-        {tripQuery.data ? (
+        {tripName ? (
           <Text
             accessibilityRole="header"
             numberOfLines={2}
             className="text-title-3 text-strong font-bold"
           >
-            {tripQuery.data.name}
+            {tripName}
           </Text>
-        ) : (
+        ) : tripNameQuery.isPending ? (
           <Skeleton className="rounded-6 h-[32px] w-[200px]" />
-        )}
+        ) : null}
         <View className="mt-16">
           <SettlementFilterChips value={status} onChange={handleChangeStatus} />
         </View>
         <MySettlementList
           tripId={tripId}
           status={status}
-          emptyMessage={EMPTY_MESSAGE}
+          emptyMessage={EMPTY_MESSAGES[status ?? 'ALL']}
           scrollEndCount={scrollEndCount}
         />
       </ScrollView>

@@ -3,6 +3,7 @@ import {
   formatKrw,
   formatTripSpentAmount,
   getTripElapsedRatio,
+  getTripScheduleStatus,
 } from '@/features/trip/list/tripListDisplay';
 
 const trip = {
@@ -36,5 +37,25 @@ describe('formatKrw', () => {
     ['-5000.00', '-5,000원'],
   ])('%s → %s', (amount, expected) => {
     expect(formatKrw(amount)).toBe(expected);
+  });
+});
+
+describe('getTripScheduleStatus', () => {
+  const startDate = '2026-10-12';
+  const endDate = '2026-10-18';
+
+  it.each([
+    ['2026-10-11', 'UPCOMING'],
+    ['2026-10-12', 'ONGOING'],
+    ['2026-10-18', 'ONGOING'],
+    ['2026-10-19', 'ENDED'],
+  ] as const)('오늘이 %s이면 %s이다', (today, expected) => {
+    expect(getTripScheduleStatus(startDate, endDate, today)).toBe(expected);
+  });
+
+  it('하루짜리 여행은 그날만 진행중이다', () => {
+    expect(getTripScheduleStatus(startDate, startDate, '2026-10-12')).toBe(
+      'ONGOING',
+    );
   });
 });

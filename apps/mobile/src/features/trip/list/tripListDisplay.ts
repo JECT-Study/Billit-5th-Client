@@ -70,3 +70,13 @@ export function getTodayIsoDate(now: Date = new Date()) {
   const day = String(now.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
+
+export function getTripScheduleStatus(
+  startDate: string,
+  endDate: string,
+  today: string,
+): Exclude<TripScheduleStatus, 'INVITING'> {
+  if (today < startDate) return 'UPCOMING';
+  if (today > endDate) return 'ENDED';
+  return 'ONGOING';
+}
