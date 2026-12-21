@@ -246,7 +246,7 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
       <NotificationLogoHeader />
       <View
         className="bg-surface-default px-24 pb-8 pt-4"
-        style={{ elevation: 1, zIndex: 1 }}
+        style={{ zIndex: 1 }}
       >
         {isOngoingPending ? (
           // 카드 자리가 접혔다 펴지면 아래 탭이 튀므로, 지연 중에도 높이는 유지하고 보이지만 않게 한다.
