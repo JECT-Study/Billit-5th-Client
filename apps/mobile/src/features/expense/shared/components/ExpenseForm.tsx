@@ -25,6 +25,7 @@ import { ExpensePaymentFields } from '@/features/expense/shared/components/Expen
 import { ExpenseSplitTypeTabs } from '@/features/expense/shared/components/ExpenseSplitTypeTabs';
 import {
   getFirstExpenseErrorField,
+  getItemScrollKey,
   isParticipantErrorField,
   type ExpenseFormField,
 } from '@/features/expense/shared/expenseFormErrorField';
@@ -155,6 +156,7 @@ export function ExpenseForm({
   const [hasPressedSubmit, setHasPressedSubmit] = useState(false);
   // 다음 버튼을 눌렀거나 영수증 인식 결과를 채운 뒤에는 빈 필수 항목을 빨갛게 표시한다.
   const shouldShowRequiredErrors = hasPressedSubmit || receiptAppliedCount > 0;
+  const [selectionConfirmCount, setSelectionConfirmCount] = useState(0);
   const [isNameMenuOpen, setIsNameMenuOpen] = useState(false);
   const [isCurrencyMenuOpen, setIsCurrencyMenuOpen] = useState(false);
   const [dateAnchor, setDateAnchor] = useState<PopoverAnchor | null>(null);
@@ -286,7 +288,7 @@ export function ExpenseForm({
     if (errorField)
       scrollToField(() =>
         errorField.kind === 'item'
-          ? itemErrorFieldRefs.current[errorField.key]
+          ? itemErrorFieldRefs.current[getItemScrollKey(errorField.key)]
           : fieldRefs[errorField.field].current,
       );
     return errorField;
@@ -312,6 +314,19 @@ export function ExpenseForm({
     // 인식 결과를 채운 직후 한 번만 실행한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [receiptAppliedCount]);
+
+  function handleConfirmSelection() {
+    setSelectionConfirmCount((count) => count + 1);
+  }
+
+  // 빨간 표시가 켜진 뒤 시트에서 값을 고르면 다음 빈 필수 항목으로 스크롤한다.
+  useEffect(() => {
+    if (!selectionConfirmCount || !shouldShowRequiredErrors || result.isValid)
+      return;
+    scrollToFirstError();
+    // 선택을 확인했을 때만 실행한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectionConfirmCount]);
 
   const nameError =
     shouldShowRequiredErrors && !name.trim()
@@ -480,6 +495,7 @@ export function ExpenseForm({
       <ExpenseFormSheets
         participantForm={participantForm}
         itemForm={itemForm}
+        onConfirmSelection={handleConfirmSelection}
       />
       {toast.sequence > 0 ? (
         <Toast

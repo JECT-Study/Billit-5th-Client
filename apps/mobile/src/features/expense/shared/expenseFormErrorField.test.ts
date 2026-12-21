@@ -1,5 +1,6 @@
 import {
   getFirstExpenseErrorField,
+  getItemScrollKey,
   isParticipantErrorField,
 } from './expenseFormErrorField';
 import type { ExpenseItemInput } from './expenseItemValidation';
@@ -119,5 +120,12 @@ describe('isParticipantErrorField', () => {
     expect(isParticipantErrorField({ kind: 'item', key: 'item-1:name' })).toBe(
       false,
     );
+  });
+});
+
+describe('getItemScrollKey', () => {
+  it('품목 참여자 오류는 품목명 칸으로 스크롤한다', () => {
+    expect(getItemScrollKey('item-1:participants')).toBe('item-1:name');
+    expect(getItemScrollKey('item-1:amount')).toBe('item-1:amount');
   });
 });

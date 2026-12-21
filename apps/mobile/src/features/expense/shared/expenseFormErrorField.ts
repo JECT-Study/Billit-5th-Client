@@ -74,3 +74,10 @@ export function isParticipantErrorField(errorField: ExpenseFormErrorField) {
     ? errorField.key.endsWith(':participants')
     : errorField.field === 'participants';
 }
+
+/** 품목 참여자를 고를 때 어떤 품목인지 알 수 있게 품목명 칸부터 보이도록 스크롤한다. */
+export function getItemScrollKey(key: string) {
+  return key.endsWith(':participants')
+    ? `${key.slice(0, -':participants'.length)}:name`
+    : key;
+}
