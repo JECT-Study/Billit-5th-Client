@@ -17,6 +17,7 @@ export function useTripListQuery(
   today: string,
   filter?: TripListFilter,
   session = 0,
+  shouldRefetchOnAppFocus = true,
 ) {
   const queryClient = useQueryClient();
   const filterKey = filter ?? 'ALL';
@@ -24,6 +25,7 @@ export function useTripListQuery(
     queryKey: tripKeys.list(today, filter, session),
     queryFn: ({ pageParam }) =>
       listTrips({ today, page: pageParam, size: tripListPageSize, filter }),
+    refetchOnWindowFocus: shouldRefetchOnAppFocus,
     initialPageParam: 0,
     getNextPageParam: (lastPage) =>
       lastPage.page.hasNext ? lastPage.page.page + 1 : undefined,

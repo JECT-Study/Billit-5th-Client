@@ -55,8 +55,14 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
   }));
   const hasFocused = useRef(false);
   const { today, id: sessionId } = listSession;
-  const tripListQuery = useTripListQuery(today, filter, sessionId);
-  const ongoingTripListQuery = useTripListQuery(today, 'ONGOING', sessionId);
+  // 앱 복귀 시 아래 AppState 리스너가 새 세션으로 조회하므로 React Query의 포커스 조회는 끈다.
+  const tripListQuery = useTripListQuery(today, filter, sessionId, false);
+  const ongoingTripListQuery = useTripListQuery(
+    today,
+    'ONGOING',
+    sessionId,
+    false,
+  );
   const prefetchTrip = usePrefetchTrip();
 
   const handleRefreshList = useCallback(() => {

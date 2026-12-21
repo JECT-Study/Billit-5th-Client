@@ -4,6 +4,7 @@ import {
   useFocusEffect,
   useIsFocused,
   useNavigation,
+  useNavigationContainerRef,
 } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, Share, View } from 'react-native';
@@ -40,6 +41,7 @@ type Props = { tripId: string };
 export function TripParticipantSheet({ tripId }: Props) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
+  const rootNavigation = useNavigationContainerRef();
   const isFocused = useIsFocused();
   const queryClient = useQueryClient();
   const [message, setMessage] = useState<string | null>(null);
@@ -101,10 +103,11 @@ export function TripParticipantSheet({ tripId }: Props) {
         if (isBusy) return;
         animateClose(() => {
           allowRemove.current = true;
-          navigation.dispatch(event.data.action);
+          // 상위 스택의 이동에 시트의 source가 붙으면 무시되므로 루트에서 재실행한다.
+          rootNavigation.current?.dispatch(event.data.action);
         });
       }),
-    [animateClose, isBusy, navigation],
+    [animateClose, isBusy, navigation, rootNavigation],
   );
 
   useFocusEffect(
