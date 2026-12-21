@@ -219,7 +219,7 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     selection.deselect(unavailable.expenseIds);
     setToast(
       unavailable.hasLocked
-        ? '다른 참여자가 수정 중인 지출 내역이 있어 선택에서 제외했어요.'
+        ? '다른 참여자가 수정 중인 지출 내역이 있어\n선택에서 제외했어요.'
         : '변경된 지출 내역이 있어 선택에서 제외했어요.',
     );
   }
