@@ -14,11 +14,17 @@ import {
 } from '@/shared/ui/SelectionChip';
 import { Text } from '@/shared/ui/Text';
 
-type TripListItemProps = {
-  trip: TripListItemData;
+type TripListItemRow = Pick<
+  TripListItemData,
+  'name' | 'startDate' | 'endDate' | 'scheduleStatus'
+> &
+  Partial<Pick<TripListItemData, 'myShareAmountKrw'>>;
+
+type TripListItemProps<Trip extends TripListItemRow> = {
+  trip: Trip;
   today: string;
-  onPressIn: (trip: TripListItemData) => void;
-  onPress: (trip: TripListItemData) => void;
+  onPressIn: (trip: Trip) => void;
+  onPress: (trip: Trip) => void;
   isSpentAmountVisible?: boolean;
 };
 
@@ -30,13 +36,13 @@ const CHIP_TONES: Record<TripDisplayStatus, SelectionChipTone> = {
 };
 
 // 여행방 목록 행
-export function TripListItem({
+export function TripListItem<Trip extends TripListItemRow>({
   trip,
   today,
   onPressIn,
   onPress,
   isSpentAmountVisible = true,
-}: TripListItemProps) {
+}: TripListItemProps<Trip>) {
   const status: TripDisplayStatus = trip.scheduleStatus;
   const isOngoing = status === 'ONGOING';
   const progressPercent = Math.round(getTripElapsedRatio(trip, today) * 100);
@@ -87,7 +93,7 @@ export function TripListItem({
           ) : null}
         </View>
       </View>
-      {isSpentAmountVisible ? (
+      {isSpentAmountVisible && trip.myShareAmountKrw !== undefined ? (
         <View className="items-end">
           <Text className="text-caption-2 text-gray-6 font-semibold">
             {formatTripSpentAmount(trip.myShareAmountKrw)}

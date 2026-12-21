@@ -24,13 +24,8 @@ export function MySettlementList({
 
   function handlePressSettlement(settlement: StatementSummary) {
     router.push({
-      pathname:
-        '/trips/[tripId]/settlements/[settlementId]/statements/[tripMemberId]',
-      params: {
-        tripId: settlement.tripId,
-        settlementId: settlement.settlementId,
-        tripMemberId: settlement.tripMemberId,
-      },
+      pathname: '/my/settlement-statements/[settlementId]',
+      params: { settlementId: settlement.settlementId },
     });
   }
 

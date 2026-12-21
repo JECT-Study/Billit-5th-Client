@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 
 import { settlementKeys } from '@/features/settlement/settlementKeys';
 import type { SettlementStatus } from '@/features/settlement/settlementSchema';
@@ -6,11 +6,11 @@ import { getMySettlementStatements } from '@/features/settlement/services/settle
 
 const settlementPageSize = 20;
 
-export function useMySettlementStatementsQuery(
+export function mySettlementStatementsQueryOptions(
   tripId: string,
   status?: SettlementStatus,
 ) {
-  return useInfiniteQuery({
+  return infiniteQueryOptions({
     queryKey: settlementKeys.myList(tripId, status),
     queryFn: ({ pageParam }) =>
       getMySettlementStatements({
@@ -23,4 +23,11 @@ export function useMySettlementStatementsQuery(
     getNextPageParam: (lastPage) =>
       lastPage.page.hasNext ? lastPage.page.page + 1 : undefined,
   });
+}
+
+export function useMySettlementStatementsQuery(
+  tripId: string,
+  status?: SettlementStatus,
+) {
+  return useInfiniteQuery(mySettlementStatementsQueryOptions(tripId, status));
 }

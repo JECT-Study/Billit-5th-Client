@@ -117,7 +117,7 @@ export async function getTripSettlements({
   return settlementListResponseSchema.parse(response.data);
 }
 type MySettlementStatementsParams = {
-  tripId: string;
+  tripId?: string;
   status?: SettlementStatus;
   page?: number;
   size?: number;

@@ -4,12 +4,15 @@ import { FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NotificationLogoHeader } from '@/features/notification/components/NotificationLogoHeader';
-import { usePrefetchTrip } from '@/features/trip/hooks/usePrefetchTrip';
+import { useMySettlementTripsQuery } from '@/features/settlement/hooks/useMySettlementTripsQuery';
+import { usePrefetchMySettlementStatements } from '@/features/settlement/hooks/usePrefetchMySettlementStatements';
+import type { SettlementTrip } from '@/features/settlement/list/settlementTripList';
 import { TripListItem } from '@/features/trip/list/components/TripListItem';
 import { TripListItemSkeleton } from '@/features/trip/list/components/TripListItemSkeleton';
-import { useTripListQuery } from '@/features/trip/list/hooks/useTripListQuery';
-import { getTodayIsoDate } from '@/features/trip/list/tripListDisplay';
-import type { TripListItem as TripListItemData } from '@/features/trip/list/tripListSchema';
+import {
+  getTodayIsoDate,
+  getTripScheduleStatus,
+} from '@/features/trip/list/tripListDisplay';
 import { useRefetchOnScreenFocus } from '@/shared/hooks/useRefetchOnScreenFocus';
 import { useSkeletonVisible } from '@/shared/hooks/useSkeletonVisible';
 import { Button } from '@/shared/ui/Button';
@@ -17,26 +20,35 @@ import { Text } from '@/shared/ui/Text';
 
 const SKELETON_KEYS = ['first', 'second', 'third'] as const;
 
+type SettlementTripRow = SettlementTrip & {
+  scheduleStatus: ReturnType<typeof getTripScheduleStatus>;
+};
+
 export function SettlementTripSelectScreen() {
   const [today] = useState(getTodayIsoDate);
   const [isManualRefresh, setIsManualRefresh] = useState(false);
-  const tripListQuery = useTripListQuery(today);
-  const prefetchTrip = usePrefetchTrip();
+  const tripListQuery = useMySettlementTripsQuery();
+  const prefetchMySettlementStatements = usePrefetchMySettlementStatements();
   const isSkeletonVisible = useSkeletonVisible(tripListQuery.isPending);
   useRefetchOnScreenFocus(tripListQuery.refetch);
   const trips = useMemo(
     () =>
-      (tripListQuery.data?.pages.flatMap((page) => page.data) ?? []).filter(
-        (trip) => trip.scheduleStatus !== 'INVITING',
-      ),
-    [tripListQuery.data],
+      (tripListQuery.data ?? []).map<SettlementTripRow>((trip) => ({
+        ...trip,
+        scheduleStatus: getTripScheduleStatus(
+          trip.startDate,
+          trip.endDate,
+          today,
+        ),
+      })),
+    [tripListQuery.data, today],
   );
 
-  function handlePressInTrip(trip: TripListItemData) {
-    prefetchTrip(trip.tripId);
+  function handlePressInTrip(trip: SettlementTrip) {
+    prefetchMySettlementStatements(trip.tripId);
   }
 
-  function handlePressTrip(trip: TripListItemData) {
+  function handlePressTrip(trip: SettlementTrip) {
     router.push({
       pathname: '/settlements/[tripId]',
       params: { tripId: trip.tripId },
@@ -48,17 +60,11 @@ export function SettlementTripSelectScreen() {
     void tripListQuery.refetch().finally(() => setIsManualRefresh(false));
   }
 
-  function handleEndReached() {
-    if (tripListQuery.hasNextPage && !tripListQuery.isFetching) {
-      void tripListQuery.fetchNextPage();
-    }
-  }
-
   function handleRetry() {
     void tripListQuery.refetch();
   }
 
-  function renderItem({ item }: { item: TripListItemData }) {
+  function renderItem({ item }: { item: SettlementTripRow }) {
     return (
       <TripListItem
         trip={item}
@@ -120,12 +126,8 @@ export function SettlementTripSelectScreen() {
             </Text>
           }
           ListEmptyComponent={renderEmpty()}
-          ListFooterComponent={
-            tripListQuery.isFetchingNextPage ? <TripListItemSkeleton /> : null
-          }
           ItemSeparatorComponent={Separator}
           contentContainerClassName="grow px-24 pb-24 pt-30"
-          onEndReached={handleEndReached}
           refreshControl={
             <RefreshControl
               refreshing={isManualRefresh}
@@ -134,10 +136,7 @@ export function SettlementTripSelectScreen() {
           }
           showsVerticalScrollIndicator={false}
         />
-        {tripListQuery.data &&
-        !isSkeletonVisible &&
-        !tripListQuery.isFetchingNextPage &&
-        trips.length === 0 ? (
+        {tripListQuery.data && !isSkeletonVisible && trips.length === 0 ? (
           <View
             pointerEvents="none"
             className="absolute inset-0 items-center justify-center pt-48"
