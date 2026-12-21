@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   Keyboard,
@@ -25,6 +25,7 @@ import { ExpensePaymentFields } from '@/features/expense/shared/components/Expen
 import { ExpenseSplitTypeTabs } from '@/features/expense/shared/components/ExpenseSplitTypeTabs';
 import {
   getFirstExpenseErrorField,
+  isParticipantErrorField,
   type ExpenseFormField,
 } from '@/features/expense/shared/expenseFormErrorField';
 import {
@@ -74,6 +75,8 @@ type ExpenseFormProps = {
   // 수정할 때는 분배 방식을 바꿀 수 없어 탭을 숨긴다.
   isSplitTypeLocked?: boolean;
   isSubmitDisabled?: boolean;
+  // 영수증 인식 결과를 채운 횟수. 바뀌면 빈 필수 항목을 강조하고 그 위치로 스크롤한다.
+  receiptAppliedCount?: number;
   headerAction?: ExpenseFormHeaderAction;
   // 화면마다 따로 띄우는 대화상자나 로딩 표시
   overlay?: ReactNode;
@@ -82,6 +85,9 @@ type ExpenseFormProps = {
   // 입력값이 모두 올바를 때만 부른다.
   onSubmit: () => void;
 };
+
+const RECEIPT_PARTICIPANT_MESSAGE =
+  '영수증 내용을 불러왔어요. 정산 대상자를 선택해주세요.';
 
 /** 지출 등록과 수정이 같이 쓰는 입력 화면. */
 export function ExpenseForm({
@@ -95,6 +101,7 @@ export function ExpenseForm({
   submitLabel,
   isSplitTypeLocked = false,
   isSubmitDisabled = false,
+  receiptAppliedCount = 0,
   headerAction,
   overlay,
   onPressBack: handlePressBack,
@@ -145,8 +152,9 @@ export function ExpenseForm({
     rate: rateFieldRef,
   };
 
-  const [shouldShowRequiredErrors, setShouldShowRequiredErrors] =
-    useState(false);
+  const [hasPressedSubmit, setHasPressedSubmit] = useState(false);
+  // 다음 버튼을 눌렀거나 영수증 인식 결과를 채운 뒤에는 빈 필수 항목을 빨갛게 표시한다.
+  const shouldShowRequiredErrors = hasPressedSubmit || receiptAppliedCount > 0;
   const [isNameMenuOpen, setIsNameMenuOpen] = useState(false);
   const [isCurrencyMenuOpen, setIsCurrencyMenuOpen] = useState(false);
   const [dateAnchor, setDateAnchor] = useState<PopoverAnchor | null>(null);
@@ -263,12 +271,8 @@ export function ExpenseForm({
     itemErrorFieldRefs.current[key] = view;
   }
 
-  function handleSubmit() {
-    if (result.isValid) {
-      onSubmit();
-      return;
-    }
-    setShouldShowRequiredErrors(true);
+  // 화면 위에서부터 처음 만나는 잘못된 입력란으로 스크롤한다.
+  function scrollToFirstError() {
     const errorField = getFirstExpenseErrorField({
       splitType,
       name,
@@ -285,9 +289,29 @@ export function ExpenseForm({
           ? itemErrorFieldRefs.current[errorField.key]
           : fieldRefs[errorField.field].current,
       );
+    return errorField;
+  }
+
+  function handleSubmit() {
+    if (result.isValid) {
+      onSubmit();
+      return;
+    }
+    setHasPressedSubmit(true);
+    scrollToFirstError();
     const message = getExpenseFormInvalidMessage(result);
     if (message) toast.show(message);
   }
+
+  // 영수증 인식 후 정산 대상자처럼 채워지지 않은 필수 항목을 바로 알려준다.
+  useEffect(() => {
+    if (!receiptAppliedCount || result.isValid) return;
+    const errorField = scrollToFirstError();
+    if (errorField && isParticipantErrorField(errorField))
+      toast.show(RECEIPT_PARTICIPANT_MESSAGE, 'compact');
+    // 인식 결과를 채운 직후 한 번만 실행한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [receiptAppliedCount]);
 
   const nameError =
     shouldShowRequiredErrors && !name.trim()

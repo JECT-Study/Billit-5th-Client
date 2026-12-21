@@ -1,5 +1,5 @@
 import { randomUUID } from 'expo-crypto';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { InteractionManager } from 'react-native';
 
 import { markReceiptApplied } from '@/features/expense/creation/expenseTracking';
@@ -31,6 +31,9 @@ export function useExpenseReceipt({
   fields,
   toast,
 }: ExpenseReceiptParams) {
+  // 인식 결과를 채운 횟수. 바뀔 때마다 폼이 빈 필수 항목을 강조한다.
+  const [appliedCount, setAppliedCount] = useState(0);
+
   function applyReceipt({ values, splitType, items }: RecognizedExpense) {
     markReceiptApplied();
     fields.setSplitType(splitType);
@@ -41,6 +44,7 @@ export function useExpenseReceipt({
     fields.setDiscount(values.discount ?? '');
     fields.itemForm.handleReplaceItems(toReceiptItems(items, randomUUID));
     toast.show('영수증 내용을 불러왔어요. 확인 후 수정해주세요.', 'compact');
+    setAppliedCount((count) => count + 1);
   }
 
   const isInitialResultApplied = useRef(false);
@@ -88,6 +92,7 @@ export function useExpenseReceipt({
     openScan,
     consentDialog: consent.consentDialog,
     isRecognizing,
+    appliedCount,
     isReading: scan.isPicking || isRecognizing,
   };
 }

@@ -67,3 +67,10 @@ export function getFirstExpenseErrorField({
     return { kind: 'field', field: 'rate' };
   return null;
 }
+
+/** 정산 대상자(1/N) 또는 품목별 참여자가 비어 있는 오류인지 확인한다. */
+export function isParticipantErrorField(errorField: ExpenseFormErrorField) {
+  return errorField.kind === 'item'
+    ? errorField.key.endsWith(':participants')
+    : errorField.field === 'participants';
+}
