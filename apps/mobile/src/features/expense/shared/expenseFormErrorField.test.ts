@@ -1,7 +1,6 @@
 import {
   getFirstExpenseErrorField,
   getItemScrollKey,
-  isParticipantErrorField,
 } from './expenseFormErrorField';
 import type { ExpenseItemInput } from './expenseItemValidation';
 
@@ -103,23 +102,6 @@ describe('getFirstExpenseErrorField', () => {
     expect(
       getFirstExpenseErrorField({ ...base, result, isRateFetching: true }),
     ).toBeNull();
-  });
-});
-
-describe('isParticipantErrorField', () => {
-  it('정산 대상자나 품목별 참여자 오류만 참여자 오류로 본다', () => {
-    expect(
-      isParticipantErrorField({ kind: 'field', field: 'participants' }),
-    ).toBe(true);
-    expect(
-      isParticipantErrorField({ kind: 'item', key: 'item-1:participants' }),
-    ).toBe(true);
-    expect(isParticipantErrorField({ kind: 'field', field: 'payer' })).toBe(
-      false,
-    );
-    expect(isParticipantErrorField({ kind: 'item', key: 'item-1:name' })).toBe(
-      false,
-    );
   });
 });
 

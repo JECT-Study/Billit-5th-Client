@@ -26,7 +26,6 @@ import { ExpenseSplitTypeTabs } from '@/features/expense/shared/components/Expen
 import {
   getFirstExpenseErrorField,
   getItemScrollKey,
-  isParticipantErrorField,
   type ExpenseFormField,
 } from '@/features/expense/shared/expenseFormErrorField';
 import {
@@ -86,9 +85,6 @@ type ExpenseFormProps = {
   // 입력값이 모두 올바를 때만 부른다.
   onSubmit: () => void;
 };
-
-const RECEIPT_PARTICIPANT_MESSAGE =
-  '영수증 내용을 불러왔어요. 정산 대상자를 선택해주세요.';
 
 /** 지출 등록과 수정이 같이 쓰는 입력 화면. */
 export function ExpenseForm({
@@ -305,12 +301,10 @@ export function ExpenseForm({
     if (message) toast.show(message);
   }
 
-  // 영수증 인식 후 정산 대상자처럼 채워지지 않은 필수 항목을 바로 알려준다.
+  // 영수증 인식 후 정산 대상자처럼 채워지지 않은 필수 항목으로 바로 스크롤한다.
   useEffect(() => {
     if (!receiptAppliedCount || result.isValid) return;
-    const errorField = scrollToFirstError();
-    if (errorField && isParticipantErrorField(errorField))
-      toast.show(RECEIPT_PARTICIPANT_MESSAGE, 'compact');
+    scrollToFirstError();
     // 인식 결과를 채운 직후 한 번만 실행한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [receiptAppliedCount]);
