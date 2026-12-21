@@ -15,8 +15,8 @@ export type ExpenseEntryMethod = 'manual' | 'receipt' | 'quick';
 export type ExpenseSplitMethod = 'equal' | 'itemized';
 export type ExpenseErrorType = 'network' | 'validation' | 'server' | 'unknown';
 type PaymentMethod = 'cash' | 'card' | 'travel_card';
-type SettlementType = string;
-type ShareMethod = string;
+export type SettlementType = 'krw_unified' | 'by_currency';
+export type ShareMethod = 'save_image' | 'share_image';
 
 export type AnalyticsEvents = {
   sign_up: { method?: LoginMethod };
@@ -35,11 +35,11 @@ export type AnalyticsEvents = {
   };
   complete_ocr: { elapsed_sec: number };
   change_exchange_rate: { payment_method: PaymentMethod };
-  start_settlement: { settlement_type: SettlementType };
+  start_settlement: { expense_count: number };
   view_settlement_preview: { expense_count: number };
   confirm_settlement: { settlement_type: SettlementType; elapsed_sec: number };
-  view_settlement_result: { settlement_type: SettlementType };
-  share_settlement_result: { share_method: ShareMethod };
+  view_settlement_statement: { settlement_type: SettlementType };
+  share_settlement_statement: { share_method: ShareMethod };
   confirm_receipt_payment: { settlement_type: SettlementType };
   complete_settlement: { settlement_type: SettlementType; elapsed_sec: number };
 };
