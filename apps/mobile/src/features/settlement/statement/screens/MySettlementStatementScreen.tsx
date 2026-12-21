@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 
 import { useMySettlementStatementQuery } from '@/features/settlement/hooks/useMySettlementStatementQuery';
 import { SettlementStatementView } from '@/features/settlement/statement/components/SettlementStatementView';
+import { useStatementViewTracking } from '@/features/settlement/statement/hooks/useStatementViewTracking';
 
 type MySettlementStatementScreenProps = {
   settlementId: string;
@@ -13,6 +14,7 @@ export function MySettlementStatementScreen({
 }: MySettlementStatementScreenProps) {
   const statementQuery = useMySettlementStatementQuery(settlementId);
   const statement = statementQuery.data;
+  useStatementViewTracking(statement);
 
   function handleRefresh() {
     return statementQuery.refetch();
