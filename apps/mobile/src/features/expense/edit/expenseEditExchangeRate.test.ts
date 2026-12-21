@@ -6,6 +6,7 @@ import {
 const autoInitial = {
   currency: 'USD' as const,
   paidDate: '2026-11-12',
+  payerId: 'payer-me',
   exchangeRate: '1500.00',
   exchangeRateSource: 'AUTO' as const,
   exchangeRateOrigin: { provider: 'ECB', baseDate: '2026-11-11' },
@@ -29,6 +30,7 @@ describe('shouldFetchEditReferenceRate', () => {
         initial: autoInitial,
         currency: 'USD',
         paidDate: '2026-11-12',
+        payerId: 'payer-me',
       }),
     ).toBe(false);
   });
@@ -39,6 +41,7 @@ describe('shouldFetchEditReferenceRate', () => {
         initial: autoInitial,
         currency: 'EUR',
         paidDate: '2026-11-12',
+        payerId: 'payer-me',
       }),
     ).toBe(true);
     expect(
@@ -46,6 +49,7 @@ describe('shouldFetchEditReferenceRate', () => {
         initial: autoInitial,
         currency: 'USD',
         paidDate: '2026-11-10',
+        payerId: 'payer-me',
       }),
     ).toBe(true);
     expect(
@@ -53,6 +57,28 @@ describe('shouldFetchEditReferenceRate', () => {
         initial: autoInitial,
         currency: 'KRW',
         paidDate: '2026-11-10',
+        payerId: 'payer-me',
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('shouldFetchEditReferenceRate 결제자', () => {
+  it('결제자를 바꾸면 조회하고, 원래 결제자로 되돌리면 조회하지 않는다', () => {
+    expect(
+      shouldFetchEditReferenceRate({
+        initial: autoInitial,
+        currency: 'USD',
+        paidDate: '2026-11-12',
+        payerId: 'payer-other',
+      }),
+    ).toBe(true);
+    expect(
+      shouldFetchEditReferenceRate({
+        initial: autoInitial,
+        currency: 'USD',
+        paidDate: '2026-11-12',
+        payerId: 'payer-me',
       }),
     ).toBe(false);
   });
@@ -65,6 +91,7 @@ describe('getEditExchangeRate', () => {
         initial: autoInitial,
         currency: 'USD',
         paidDate: '2026-11-12',
+        payerId: 'payer-me',
         manualRate: null,
         referenceRate: undefined,
       }),
@@ -83,6 +110,7 @@ describe('getEditExchangeRate', () => {
         initial: autoInitial,
         currency: 'USD',
         paidDate: '2026-11-08',
+        payerId: 'payer-me',
         manualRate: null,
         referenceRate: reference,
       }),
@@ -100,6 +128,7 @@ describe('getEditExchangeRate', () => {
         initial: autoInitial,
         currency: 'EUR',
         paidDate: '2026-11-12',
+        payerId: 'payer-me',
         manualRate: null,
         referenceRate: undefined,
       }),
@@ -112,6 +141,7 @@ describe('getEditExchangeRate', () => {
         initial: autoInitial,
         currency: 'USD',
         paidDate: '2026-11-12',
+        payerId: 'payer-me',
         manualRate: '1510.00',
         referenceRate: undefined,
       }),
@@ -129,6 +159,7 @@ describe('getEditExchangeRate', () => {
         initial: autoInitial,
         currency: 'USD',
         paidDate: '2026-11-12',
+        payerId: 'payer-me',
         manualRate: '1500',
         referenceRate: undefined,
       }),
@@ -141,6 +172,7 @@ describe('getEditExchangeRate', () => {
         initial: manualInitial,
         currency: 'USD',
         paidDate: '2026-11-12',
+        payerId: 'payer-me',
         manualRate: null,
         referenceRate: undefined,
       }),
@@ -159,10 +191,43 @@ describe('getEditExchangeRate', () => {
         initial: manualInitial,
         currency: 'USD',
         paidDate: '2026-11-08',
+        payerId: 'payer-me',
         manualRate: null,
         referenceRate: reference,
       }),
     ).toMatchObject({ exchangeRate: '1450.00', isRateAuto: true });
+  });
+
+  it('직접 입력 환율 지출도 결제자를 바꾸면 결제일 기준 환율로 자동이 된다', () => {
+    expect(
+      getEditExchangeRate({
+        initial: manualInitial,
+        currency: 'USD',
+        paidDate: '2026-11-12',
+        payerId: 'payer-other',
+        manualRate: null,
+        referenceRate: reference,
+      }),
+    ).toEqual({
+      exchangeRate: '1450.00',
+      shouldFetchReference: true,
+      isManualRateChanged: false,
+      isRateAuto: true,
+      rateOrigin: { provider: 'ECB', baseDate: '2026-11-07' },
+    });
+  });
+
+  it('결제자를 바꾸고 기준 환율을 받기 전이면 저장된 직접 입력 환율을 쓰지 않는다', () => {
+    expect(
+      getEditExchangeRate({
+        initial: manualInitial,
+        currency: 'USD',
+        paidDate: '2026-11-12',
+        payerId: 'payer-other',
+        manualRate: null,
+        referenceRate: undefined,
+      }),
+    ).toMatchObject({ exchangeRate: '', isRateAuto: false });
   });
 
   it('원화는 1.00 고정이고 자동이 아니다', () => {
@@ -171,6 +236,7 @@ describe('getEditExchangeRate', () => {
         initial: autoInitial,
         currency: 'KRW',
         paidDate: '2026-11-12',
+        payerId: 'payer-me',
         manualRate: null,
         referenceRate: reference,
       }),

@@ -12,9 +12,11 @@ type EditExchangeRateInput = {
     | 'exchangeRate'
     | 'exchangeRateSource'
     | 'exchangeRateOrigin'
+    | 'payerId'
   >;
   currency: Currency;
   paidDate: string;
+  payerId: string | null;
   manualRate: string | null;
   referenceRate:
     Pick<ReferenceExchangeRate, 'rate' | 'provider' | 'baseDate'> | undefined;
@@ -22,30 +24,34 @@ type EditExchangeRateInput = {
 
 type RateContext = Pick<
   EditExchangeRateInput,
-  'initial' | 'currency' | 'paidDate'
+  'initial' | 'currency' | 'paidDate' | 'payerId'
 >;
 
 export function shouldFetchEditReferenceRate({
   initial,
   currency,
   paidDate,
+  payerId,
 }: RateContext) {
   return (
     currency !== 'KRW' &&
-    (currency !== initial.currency || paidDate !== initial.paidDate)
+    (currency !== initial.currency ||
+      paidDate !== initial.paidDate ||
+      payerId !== initial.payerId)
   );
 }
 
 /**
  * 수정 폼의 환율을 정한다.
- * - 통화와 결제일이 저장된 값 그대로면 저장된 환율과 출처를 쓰고 기준 환율을 조회하지 않는다.
- * - 통화나 결제일을 바꾸면 기준 환율을 다시 조회해 그 환율과 출처를 쓴다.
+ * - 통화, 결제일, 결제자가 저장된 값 그대로면 저장된 환율과 출처를 쓰고 기준 환율을 조회하지 않는다.
+ * - 통화, 결제일, 결제자 중 하나라도 바꾸면 결제일 기준 환율을 다시 조회해 그 환율과 출처를 쓴다.
  * - 자동 환율과 다르게 직접 고치면 MANUAL이 된다(등록 화면과 같은 규칙).
  */
 export function getEditExchangeRate({
   initial,
   currency,
   paidDate,
+  payerId,
   manualRate,
   referenceRate,
 }: EditExchangeRateInput) {
@@ -62,6 +68,7 @@ export function getEditExchangeRate({
     initial,
     currency,
     paidDate,
+    payerId,
   });
   const isSavedAuto = initial.exchangeRateSource === 'AUTO';
   const autoRate = isSavedRateContext

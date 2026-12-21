@@ -16,6 +16,7 @@ type EditExchangeRateParams = {
   initial: ExpenseEditFormValues;
   currency: Currency;
   paidDate: string;
+  payerId: string | null;
 };
 
 /** 수정 폼의 환율 입력란 상태. 등록 폼의 useExpenseExchangeRate와 같은 모양으로 돌려준다. */
@@ -23,19 +24,21 @@ export function useEditExchangeRate({
   initial,
   currency,
   paidDate,
+  payerId,
 }: EditExchangeRateParams) {
-  // 직접 입력한 환율은 그때의 통화와 결제일에만 쓴다.
+  // 직접 입력한 환율은 그때의 통화, 결제일, 결제자에만 쓴다.
   const [manualRate, setManualRate] = useState<{
     context: string;
     value: string;
   } | null>(null);
-  const context = `${currency}:${paidDate}`;
+  const context = `${currency}:${paidDate}:${payerId ?? ''}`;
   const effectiveManualRate =
     manualRate?.context === context ? manualRate.value : null;
   const isReferenceEnabled = shouldFetchEditReferenceRate({
     initial,
     currency,
     paidDate,
+    payerId,
   });
   const referenceRate = useReferenceExchangeRate(
     currency,
@@ -47,6 +50,7 @@ export function useEditExchangeRate({
       initial,
       currency,
       paidDate,
+      payerId,
       manualRate: effectiveManualRate,
       referenceRate: isReferenceEnabled ? referenceRate.data : undefined,
     });
