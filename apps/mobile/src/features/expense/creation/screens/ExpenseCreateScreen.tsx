@@ -228,6 +228,7 @@ export function ExpenseCreateScreen({
       isRateFetching={isRateFetching}
       toast={toast}
       submitLabel="다음"
+      receiptAppliedCount={receipt.appliedCount}
       headerAction={{
         accessibilityLabel: '영수증으로 입력하기',
         icon: <CameraFillIcon />,

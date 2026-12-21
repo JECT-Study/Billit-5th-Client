@@ -4,12 +4,16 @@ import type { ExpenseFormFields } from '@/features/expense/shared/hooks/useExpen
 type ExpenseFormSheetsProps = Pick<
   ExpenseFormFields,
   'participantForm' | 'itemForm'
->;
+> & {
+  // 시트에서 선택을 확인한 뒤 부른다.
+  onConfirmSelection?: () => void;
+};
 
 /** 정산 대상자, 품목 부담자, 결제자를 고르는 시트. */
 export function ExpenseFormSheets({
   participantForm,
   itemForm,
+  onConfirmSelection,
 }: ExpenseFormSheetsProps) {
   const {
     participants,
@@ -20,6 +24,20 @@ export function ExpenseFormSheets({
     isPayerSheetOpen,
     participantName,
   } = participantForm;
+
+  function handleConfirmParticipants() {
+    participantForm.handleConfirmParticipants();
+    onConfirmSelection?.();
+  }
+  function handleConfirmItemParticipants() {
+    itemForm.handleConfirmItemParticipants();
+    onConfirmSelection?.();
+  }
+  function handleConfirmPayer() {
+    participantForm.handleConfirmPayer();
+    onConfirmSelection?.();
+  }
+
   return (
     <>
       <ExpenseParticipantSheet
@@ -31,7 +49,7 @@ export function ExpenseFormSheets({
         onSelect={participantForm.handleToggleParticipant}
         onToggleAll={participantForm.handleToggleAllParticipants}
         onClose={participantForm.handleCloseParticipants}
-        onConfirm={participantForm.handleConfirmParticipants}
+        onConfirm={handleConfirmParticipants}
       />
       <ExpenseParticipantSheet
         visible={itemForm.isItemSheetOpen}
@@ -42,7 +60,7 @@ export function ExpenseFormSheets({
         onSelect={itemForm.handleToggleItemParticipant}
         onToggleAll={itemForm.handleToggleAllItemParticipants}
         onClose={itemForm.handleCloseItemParticipants}
-        onConfirm={itemForm.handleConfirmItemParticipants}
+        onConfirm={handleConfirmItemParticipants}
       />
       <ExpenseParticipantSheet
         visible={isPayerSheetOpen}
@@ -52,7 +70,7 @@ export function ExpenseFormSheets({
         getName={participantName}
         onSelect={participantForm.handleSelectPayer}
         onClose={participantForm.handleClosePayer}
-        onConfirm={participantForm.handleConfirmPayer}
+        onConfirm={handleConfirmPayer}
       />
     </>
   );

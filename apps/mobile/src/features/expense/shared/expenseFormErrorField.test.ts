@@ -1,4 +1,7 @@
-import { getFirstExpenseErrorField } from './expenseFormErrorField';
+import {
+  getFirstExpenseErrorField,
+  getItemScrollKey,
+} from './expenseFormErrorField';
 import type { ExpenseItemInput } from './expenseItemValidation';
 
 const validResult = {
@@ -99,5 +102,12 @@ describe('getFirstExpenseErrorField', () => {
     expect(
       getFirstExpenseErrorField({ ...base, result, isRateFetching: true }),
     ).toBeNull();
+  });
+});
+
+describe('getItemScrollKey', () => {
+  it('품목 참여자 오류는 품목명 칸으로 스크롤한다', () => {
+    expect(getItemScrollKey('item-1:participants')).toBe('item-1:name');
+    expect(getItemScrollKey('item-1:amount')).toBe('item-1:amount');
   });
 });

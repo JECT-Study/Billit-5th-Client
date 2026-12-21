@@ -40,6 +40,12 @@ export function useExpenseFormScroll(isAmountSticky: boolean) {
 
   const [amountFieldY, setAmountFieldY] = useState(0);
   const [amountFieldHeight, setAmountFieldHeight] = useState(0);
+  // 스크롤은 잠시 뒤에 실행되므로 영수증 인식처럼 레이아웃이 바뀐 직후에도 최신 값을 읽는다.
+  const latestAmountFieldHeight = useRef(0);
+  const latestIsAmountSticky = useRef(isAmountSticky);
+  useEffect(() => {
+    latestIsAmountSticky.current = isAmountSticky;
+  }, [isAmountSticky]);
   const [detailsY, setDetailsY] = useState(0);
   const [paymentDividerY, setPaymentDividerY] = useState(0);
   const stickyTravel = Math.max(
@@ -58,6 +64,7 @@ export function useExpenseFormScroll(isAmountSticky: boolean) {
   function handleAmountLayout(event: LayoutChangeEvent) {
     setAmountFieldY(event.nativeEvent.layout.y);
     setAmountFieldHeight(event.nativeEvent.layout.height);
+    latestAmountFieldHeight.current = event.nativeEvent.layout.height;
   }
   function handleDetailsLayout(event: LayoutChangeEvent) {
     setDetailsY(event.nativeEvent.layout.y);
@@ -106,7 +113,9 @@ export function useExpenseFormScroll(isAmountSticky: boolean) {
         if (!field || !scroll) return;
         scroll.getNativeScrollRef()?.measureInWindow((_x, scrollY) => {
           field.measureInWindow((_fieldX, fieldY) => {
-            const stickyHeight = isAmountSticky ? amountFieldHeight : 0;
+            const stickyHeight = latestIsAmountSticky.current
+              ? latestAmountFieldHeight.current
+              : 0;
             scroll.scrollTo({
               y: Math.max(
                 0,
