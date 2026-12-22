@@ -105,3 +105,35 @@ it('기기 저장이 실패하면 호출자에게 오류를 전달한다', async
     'write failed',
   );
 });
+
+it('정산 시작 시각을 함께 저장하고 복원한다', async () => {
+  await savePreparation('123', { ...preparation, startedAt: 1_700_000 });
+
+  await expect(getSavedPreparation('123')).resolves.toEqual({
+    settlementId: preparation.settlementId,
+    lockToken: preparation.lockToken,
+    startedAt: 1_700_000,
+  });
+});
+
+it('시작 시각 없이 저장된 이전 준비 정보도 읽는다', async () => {
+  mockStore.set(
+    storageKey,
+    JSON.stringify({
+      '123': {
+        ownerMemberId: '11',
+        preparation: {
+          settlementId: preparation.settlementId,
+          lockToken: preparation.lockToken,
+        },
+      },
+    }),
+  );
+
+  const saved = await getSavedPreparation('123');
+  expect(saved).toEqual({
+    settlementId: preparation.settlementId,
+    lockToken: preparation.lockToken,
+  });
+  expect(saved?.startedAt).toBeUndefined();
+});

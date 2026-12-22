@@ -23,6 +23,10 @@ import {
 import { clearSavedPreparation } from '@/features/settlement/services/settlementPreparationStorage';
 import { createSettlementLockRenewal } from '@/features/settlement/services/settlementLockRenewal';
 import { checkSettlementConfirmation } from '@/features/settlement/services/settlementRecovery';
+import {
+  trackSettlementConfirmed,
+  trackSettlementPreview,
+} from '@/features/settlement/settlementTracking';
 import type {
   Preparation,
   SettlementConfirmation,
@@ -38,6 +42,7 @@ import { Toast } from '@/shared/ui/Toast';
 type Props = {
   trip: TripDetail;
   preparation: Preparation | null;
+  startedAt: number | null;
   isRestoredPreparation: boolean;
   initialMethod: SettlementMethod | null;
   onExit: (message?: string, wasCanceled?: boolean) => void;
@@ -73,6 +78,7 @@ export function useSettlementFlow() {
 export function SettlementPreparationFlowProvider({
   trip,
   preparation,
+  startedAt,
   isRestoredPreparation,
   initialMethod,
   onExit,
@@ -267,6 +273,7 @@ export function SettlementPreparationFlowProvider({
   function showPreview(result: SettlementPreview) {
     if (!active.current) return;
     setPreview(result);
+    trackSettlementPreview(result.expenseCount);
     router.push({
       pathname: '/trips/[tripId]/settlements/new/preview',
       params: { tripId: trip.tripId },
@@ -279,6 +286,7 @@ export function SettlementPreparationFlowProvider({
     }
     active.current = false;
     setConfirmationUncertain(false);
+    trackSettlementConfirmed(detail, startedAt);
     confirmedRef.current(detail);
     router.replace({
       pathname: '/trips/[tripId]/settlements/new/complete',

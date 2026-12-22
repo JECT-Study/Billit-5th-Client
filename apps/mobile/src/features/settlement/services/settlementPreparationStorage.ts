@@ -10,8 +10,14 @@ const storageKey = 'billit.settlement.preparations.v1';
 const savedPreparationSchema = z.object({
   settlementId: z.string(),
   lockToken: z.uuid(),
+  startedAt: z.number().optional(),
 });
-export type SavedPreparation = Pick<Preparation, 'settlementId' | 'lockToken'>;
+export type SavedPreparation = Pick<
+  Preparation,
+  'settlementId' | 'lockToken'
+> & {
+  startedAt?: number;
+};
 const savedSchema = z.record(
   z.string(),
   z.object({ ownerMemberId: z.string(), preparation: savedPreparationSchema }),
@@ -84,6 +90,7 @@ export async function savePreparation(
       preparation: {
         settlementId: preparation.settlementId,
         lockToken: preparation.lockToken,
+        startedAt: preparation.startedAt,
       },
     };
   });

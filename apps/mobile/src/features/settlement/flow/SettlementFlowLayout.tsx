@@ -31,7 +31,7 @@ import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Text } from '@/shared/ui/Text';
 
 type Starter = {
-  setPreparation: (preparation: Preparation) => void;
+  setPreparation: (preparation: Preparation, startedAt?: number) => void;
   visiblePreparationId: string | null;
   initialExpenseIds: string[];
   message: string | null;
@@ -48,6 +48,9 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
   const tripQuery = useTripQuery(tripId);
   const queryClient = useQueryClient();
   const [preparation, setPreparation] = useState<Preparation | null>(null);
+  const [preparationStartedAt, setPreparationStartedAt] = useState<
+    number | null
+  >(null);
   const [visiblePreparationId, setVisiblePreparationId] = useState<
     string | null
   >(null);
@@ -97,6 +100,7 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
           await savePreparation(tripId, restored).catch(() => undefined);
           if (!isCurrent) return;
           setPreparation(restored);
+          setPreparationStartedAt(saved.startedAt ?? null);
           setRestoredPreparation(true);
           setVisiblePreparationId(restored.settlementId);
           setInitialExpenseIds(view.expenseIds);
@@ -219,9 +223,10 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
   return (
     <StarterContext.Provider
       value={{
-        setPreparation: (nextPreparation) => {
+        setPreparation: (nextPreparation, startedAt) => {
           setRestoredPreparation(false);
           setPreparation(nextPreparation);
+          setPreparationStartedAt(startedAt ?? null);
           setVisiblePreparationId(nextPreparation.settlementId);
         },
         visiblePreparationId,
@@ -234,6 +239,7 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
       <SettlementPreparationFlowProvider
         trip={trip}
         preparation={preparation}
+        startedAt={preparationStartedAt}
         isRestoredPreparation={isRestoredPreparation}
         initialMethod={initialMethod}
         onExit={(nextMessage, wasCanceled) => {
@@ -244,6 +250,7 @@ export function SettlementFlowLayout({ tripId }: { tripId?: string }) {
               preparation.settlementId,
             ).catch(() => undefined);
           setPreparation(null);
+          setPreparationStartedAt(null);
           setRestoredPreparation(false);
           if (!wasCanceled) setVisiblePreparationId(null);
           setMessage(nextMessage ?? null);

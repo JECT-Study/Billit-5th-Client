@@ -15,6 +15,7 @@ import {
   startPreparation,
 } from '@/features/settlement/services/settlementApi';
 import { savePreparation } from '@/features/settlement/services/settlementPreparationStorage';
+import { trackSettlementStart } from '@/features/settlement/settlementTracking';
 import {
   checkSettlementExpense,
   findUnavailableExpenses,
@@ -233,8 +234,9 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
     try {
       if (!(await flow.release())) return;
       const result = await startPreparation(trip.tripId, { expenseIds });
+      const startedAt = Date.now();
       try {
-        await savePreparation(trip.tripId, result);
+        await savePreparation(trip.tripId, { ...result, startedAt });
       } catch (saveError) {
         reportError(saveError);
         try {
@@ -247,7 +249,8 @@ function SettlementSelectionContent({ trip }: { trip: TripDetail }) {
         setToast('정산 준비 정보를 저장하지 못했어요. 다시 시도해주세요.');
         return;
       }
-      starter.setPreparation(result);
+      trackSettlementStart(expenseIds.length);
+      starter.setPreparation(result, startedAt);
       router.push({
         pathname: '/trips/[tripId]/settlements/new/method',
         params: { tripId: trip.tripId },

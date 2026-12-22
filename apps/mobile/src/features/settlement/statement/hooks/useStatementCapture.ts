@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { ScrollView } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
+import { trackStatementShare } from '@/features/settlement/settlementTracking';
 import {
   saveStatementImage,
   shareStatementImage,
@@ -29,7 +30,10 @@ export function useStatementCapture() {
     isBusyRef.current = true;
     setIsBusy(true);
     try {
-      return await action(capture);
+      const result = await action(capture);
+      if (result === 'saved') trackStatementShare('save_image');
+      else if (result === 'shared') trackStatementShare('share_image');
+      return result;
     } finally {
       isBusyRef.current = false;
       setIsBusy(false);

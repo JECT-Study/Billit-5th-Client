@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useCurrentMemberId } from '@/features/expense/shared/hooks/useCurrentMemberId';
 import { useSettlementStatementQuery } from '@/features/settlement/hooks/useSettlementStatementQuery';
 import { SettlementStatementView } from '@/features/settlement/statement/components/SettlementStatementView';
+import { useStatementViewTracking } from '@/features/settlement/statement/hooks/useStatementViewTracking';
 import { findMyTripMemberId } from '@/features/settlement/statement/settlementStatement';
 import { useTripQuery } from '@/features/trip/hooks/useTripQuery';
 
@@ -22,6 +23,7 @@ export function SettlementStatementScreen({
     settlementId,
     tripMemberId,
   );
+  useStatementViewTracking(statementQuery.data);
   const tripQuery = useTripQuery(tripId);
   const currentMemberId = useCurrentMemberId(tripQuery.data);
   const myTripMemberId = tripQuery.data
