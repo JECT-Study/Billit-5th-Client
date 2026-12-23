@@ -86,18 +86,56 @@ it('동의 기록이 없는 회원은 모두 꺼짐으로 받는다', async () =
   expect(settings.consentsQuery.data).toEqual(allOff);
 });
 
-it('켜면 화면에 바로 반영하고 그 항목만 보낸다', async () => {
+it('켜면 동의 팝업만 띄우고 저장하지 않는다', async () => {
   await renderSettings(allOff);
+
+  await act(() => settings.handleChange('isUsageAnalyticsAgreed', true));
+
+  expect(settings.dialogField).toBe('isUsageAnalyticsAgreed');
+  expect(getConsents()?.isUsageAnalyticsAgreed).toBe(false);
+  expect(changeOptionalConsents).not.toHaveBeenCalled();
+});
+
+it('팝업에서 동의하면 팝업을 닫고 화면에 바로 반영한 뒤 그 항목만 보낸다', async () => {
+  await renderSettings(allOff);
+  jest
+    .mocked(changeOptionalConsents)
+    .mockReturnValue(new Promise(() => undefined));
+  await act(() => settings.handleChange('isUsageAnalyticsAgreed', true));
+
+  await act(async () => {
+    void settings.handleAgreeDialog();
+  });
+
+  expect(settings.dialogField).toBeNull();
+  expect(getConsents()?.isUsageAnalyticsAgreed).toBe(true);
+  expect(getSentChanges()).toEqual([{ isUsageAnalyticsAgreed: true }]);
+});
+
+it('팝업을 취소하면 저장하지 않고 꺼진 상태로 둔다', async () => {
+  await renderSettings(allOff);
+  await act(() => settings.handleChange('isErrorAnalyticsAgreed', true));
+
+  act(() => settings.handleCancelDialog());
+
+  expect(settings.dialogField).toBeNull();
+  expect(getConsents()?.isErrorAnalyticsAgreed).toBe(false);
+  expect(changeOptionalConsents).not.toHaveBeenCalled();
+});
+
+it('끄면 팝업 없이 바로 철회한다', async () => {
+  await renderSettings(allOn);
   jest
     .mocked(changeOptionalConsents)
     .mockReturnValue(new Promise(() => undefined));
 
   await act(async () => {
-    void settings.handleChange('isUsageAnalyticsAgreed', true);
+    void settings.handleChange('isOverseasTransferAgreed', false);
   });
 
-  expect(getConsents()?.isUsageAnalyticsAgreed).toBe(true);
-  expect(getSentChanges()).toEqual([{ isUsageAnalyticsAgreed: true }]);
+  expect(settings.dialogField).toBeNull();
+  expect(getConsents()?.isOverseasTransferAgreed).toBe(false);
+  expect(getSentChanges()).toEqual([{ isOverseasTransferAgreed: false }]);
 });
 
 it('철회하면 그 항목만 보내고 다른 항목은 그대로 둔다', async () => {
@@ -115,8 +153,9 @@ it('철회하면 그 항목만 보내고 다른 항목은 그대로 둔다', asy
 it('저장에 실패하면 이전 값으로 되돌리고 안내한다', async () => {
   await renderSettings(allOff);
   jest.mocked(changeOptionalConsents).mockRejectedValue(new Error('server'));
-
   await act(() => settings.handleChange('isOverseasTransferAgreed', true));
+
+  await act(() => settings.handleAgreeDialog());
 
   expect(getConsents()?.isOverseasTransferAgreed).toBe(false);
   expect(onError).toHaveBeenCalledWith(OPTIONAL_CONSENT_SAVE_FAILURE_MESSAGE);
@@ -129,13 +168,16 @@ it('저장하는 동안 같은 항목을 다시 누르면 무시한다', async (
     .mocked(changeOptionalConsents)
     .mockReturnValue(new Promise(() => undefined));
 
+  await act(() => settings.handleChange('isOverseasTransferAgreed', true));
   await act(async () => {
-    void settings.handleChange('isOverseasTransferAgreed', true);
+    void settings.handleAgreeDialog();
   });
   await act(async () => {
     void settings.handleChange('isOverseasTransferAgreed', false);
   });
+  await act(() => settings.handleChange('isOverseasTransferAgreed', true));
 
+  expect(settings.dialogField).toBeNull();
   expect(settings.savingFields).toEqual(['isOverseasTransferAgreed']);
   expect(changeOptionalConsents).toHaveBeenCalledTimes(1);
 });

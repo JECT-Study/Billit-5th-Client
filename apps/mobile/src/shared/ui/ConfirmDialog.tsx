@@ -17,6 +17,8 @@ type ConfirmDialogProps = {
   isConfirming?: boolean;
   inline?: boolean;
   children?: ReactNode;
+  // 네이티브 Modal은 화면 위에 따로 그려져서, 팝업이 떠 있는 동안 보여줄 토스트는 이 안에 넣는다.
+  overlay?: ReactNode;
 };
 
 export function ConfirmDialog({
@@ -32,6 +34,7 @@ export function ConfirmDialog({
   isConfirming = false,
   inline = false,
   children,
+  overlay,
 }: ConfirmDialogProps) {
   function handleCancel() {
     if (isConfirming) return;
@@ -92,7 +95,13 @@ export function ConfirmDialog({
     </View>
   );
 
-  if (inline) return visible ? content : null;
+  if (inline)
+    return visible ? (
+      <>
+        {content}
+        {overlay}
+      </>
+    ) : null;
 
   return (
     <Modal
@@ -102,6 +111,7 @@ export function ConfirmDialog({
       onRequestClose={handleCancel}
     >
       {content}
+      {overlay}
     </Modal>
   );
 }

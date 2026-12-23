@@ -3,10 +3,14 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { OptionalConsentDialog } from '@/features/settings/components/OptionalConsentDialog';
 import { OptionalConsentRow } from '@/features/settings/components/OptionalConsentRow';
 import { SentryTestSection } from '@/features/settings/components/SentryTestSection';
 import { useOptionalConsentSettings } from '@/features/settings/hooks/useOptionalConsentSettings';
-import { OPTIONAL_CONSENT_ITEMS } from '@/features/settings/optionalConsentItems';
+import {
+  findOptionalConsentItem,
+  OPTIONAL_CONSENT_ITEMS,
+} from '@/features/settings/optionalConsentItems';
 import { Button } from '@/shared/ui/Button';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
 import { Text } from '@/shared/ui/Text';
@@ -14,10 +18,22 @@ import { Toast } from '@/shared/ui/Toast';
 
 export function OptionalConsentsScreen() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const { consentsQuery, savingFields, handleChange } =
-    useOptionalConsentSettings(showToast);
+  const {
+    consentsQuery,
+    savingFields,
+    dialogField,
+    handleChange,
+    handleAgreeDialog,
+    handleCancelDialog,
+  } = useOptionalConsentSettings(showToast);
   const consents = consentsQuery.data;
   const isLoadFailed = consentsQuery.isError && !consents;
+  const dialogItem = dialogField
+    ? (findOptionalConsentItem(dialogField) ?? null)
+    : null;
+  const toast = toastMessage ? (
+    <Toast message={toastMessage} onDismiss={handleDismissToast} />
+  ) : null;
 
   function showToast(message: string) {
     setToastMessage(message);
@@ -33,6 +49,14 @@ export function OptionalConsentsScreen() {
 
   function handleRetry() {
     void consentsQuery.refetch();
+  }
+
+  function handleAgreeConsent() {
+    void handleAgreeDialog();
+  }
+
+  function handleDialogError(message: string) {
+    showToast(message);
   }
 
   return (
@@ -59,9 +83,14 @@ export function OptionalConsentsScreen() {
         )}
         <SentryTestSection />
       </ScrollView>
-      {toastMessage ? (
-        <Toast message={toastMessage} onDismiss={handleDismissToast} />
-      ) : null}
+      <OptionalConsentDialog
+        item={dialogItem}
+        toast={dialogItem ? toast : null}
+        onCancel={handleCancelDialog}
+        onAgree={handleAgreeConsent}
+        onError={handleDialogError}
+      />
+      {dialogItem ? null : toast}
     </SafeAreaView>
   );
 }
