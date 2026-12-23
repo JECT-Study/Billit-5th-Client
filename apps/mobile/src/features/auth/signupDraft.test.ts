@@ -2,11 +2,12 @@ import type { RegistrationTerms } from '@/features/auth/registrationInfoSchema';
 import {
   initialSignupDraft,
   isAllAgreed,
-  isAnyAnalyticsAgreed,
+  isAnalyticsAgreed,
   isRequiredAgreed,
   resetAgreements,
   toggleAll,
-  toggleAnalytics,
+  toggleAnalyticsConsent,
+  toggleAnalyticsService,
   toSignupFormValues,
   type SignupDraft,
 } from '@/features/auth/signupDraft';
@@ -30,7 +31,6 @@ const receipt = term('2', 'ocr');
 const usage = term('3', 'usage_analytics');
 const error = term('4', 'error_analytics');
 const terms = [error, receipt, usage, service];
-const { analytics } = groupSignupTerms(terms);
 
 const both = { isCollectionAgreed: true, isOverseasTransferAgreed: true };
 const collectionOnly = {
@@ -93,7 +93,10 @@ describe('전체 선택', () => {
 
     const unchecked = toggleAll(checked, terms);
     expect(isAllAgreed(unchecked, terms)).toBe(false);
-    expect(isAnyAnalyticsAgreed(unchecked, analytics)).toBe(false);
+    expect(toSignupFormValues(unchecked, terms).agreements).toMatchObject({
+      3: false,
+      4: false,
+    });
   });
 
   it('상세 항목이 하나라도 빠지면 체크하지 않는다', () => {
@@ -111,31 +114,46 @@ describe('전체 선택', () => {
   });
 });
 
-describe('통계와 오류 묶음', () => {
-  it('두 항목을 모두 선택한 서비스가 하나라도 있으면 체크한다', () => {
-    expect(isAnyAnalyticsAgreed(withAnalytics({ 3: both }), analytics)).toBe(
-      true,
-    );
-    expect(
-      isAnyAnalyticsAgreed(
-        withAnalytics({ 3: collectionOnly, 4: collectionOnly }),
-        analytics,
-      ),
-    ).toBe(false);
+describe('서비스별 상위 항목', () => {
+  it('하위 두 항목을 모두 선택했을 때만 동의로 본다', () => {
+    expect(isAnalyticsAgreed({ 3: both }, '3')).toBe(true);
+    expect(isAnalyticsAgreed({ 3: collectionOnly }, '3')).toBe(false);
+    expect(isAnalyticsAgreed({}, '3')).toBe(false);
   });
 
-  it('꺼져 있으면 모두 선택하고, 켜져 있으면 모두 해제한다', () => {
-    const checked = toggleAnalytics(
-      withAnalytics({ 3: collectionOnly }),
-      analytics,
-    );
-    expect(checked.analyticsConsents).toEqual({ 3: both, 4: both });
+  it('꺼져 있거나 하나만 켜져 있으면 둘 다 켜고, 다른 서비스는 그대로 둔다', () => {
+    expect(
+      toggleAnalyticsService(withAnalytics({}), '3').analyticsConsents,
+    ).toEqual({ 3: both });
+    expect(
+      toggleAnalyticsService(
+        withAnalytics({ 3: collectionOnly, 4: collectionOnly }),
+        '3',
+      ).analyticsConsents,
+    ).toEqual({ 3: both, 4: collectionOnly });
+  });
 
-    const unchecked = toggleAnalytics(withAnalytics({ 4: both }), analytics);
-    expect(toSignupFormValues(unchecked, terms).agreements).toMatchObject({
-      3: false,
-      4: false,
+  it('둘 다 켜져 있으면 둘 다 끈다', () => {
+    expect(
+      toggleAnalyticsService(withAnalytics({ 3: both }), '3').analyticsConsents,
+    ).toEqual({
+      3: { isCollectionAgreed: false, isOverseasTransferAgreed: false },
     });
+  });
+
+  it('하위 항목은 하나씩 바꾼다', () => {
+    const draft = toggleAnalyticsConsent(
+      withAnalytics({}),
+      '4',
+      'isOverseasTransferAgreed',
+    );
+    expect(draft.analyticsConsents).toEqual({
+      4: { isCollectionAgreed: false, isOverseasTransferAgreed: true },
+    });
+    expect(
+      toggleAnalyticsConsent(draft, '4', 'isCollectionAgreed')
+        .analyticsConsents,
+    ).toEqual({ 4: both });
   });
 });
 

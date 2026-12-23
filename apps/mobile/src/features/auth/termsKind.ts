@@ -17,3 +17,9 @@ export function getTermsKind(contentUrl: string): TermsKind | null {
   const kind = CONTENT_URL_PATTERN.exec(contentUrl.trim())?.[1];
   return TERMS_KINDS.find((item) => item === kind) ?? null;
 }
+
+// 처리방침은 가입 약관 목록에 없어서, 같은 웹을 쓰도록 약관 주소의 {종류}/{버전}을 privacy로 바꾼다.
+export function toPrivacyPolicyUrl(contentUrl: string): string | null {
+  if (!getTermsKind(contentUrl)) return null;
+  return contentUrl.trim().replace(/\/[^/]+\/[^/]+\/?$/, '/privacy');
+}

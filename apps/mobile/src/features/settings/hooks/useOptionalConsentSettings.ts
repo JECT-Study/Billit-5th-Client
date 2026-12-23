@@ -17,6 +17,9 @@ export function useOptionalConsentSettings(onError: (message: string) => void) {
   const [savingFields, setSavingFields] = useState<
     readonly OptionalConsentField[]
   >([]);
+  const [dialogField, setDialogField] = useState<OptionalConsentField | null>(
+    null,
+  );
 
   function setField(field: OptionalConsentField, isAgreed: boolean) {
     queryClient.setQueryData<OptionalConsents>(
@@ -31,7 +34,7 @@ export function useOptionalConsentSettings(onError: (message: string) => void) {
     )?.[field];
   }
 
-  async function handleChange(field: OptionalConsentField, isAgreed: boolean) {
+  async function save(field: OptionalConsentField, isAgreed: boolean) {
     const isPreviouslyAgreed = readField(field);
     if (isPreviouslyAgreed === undefined || savingFields.includes(field))
       return;
@@ -48,5 +51,31 @@ export function useOptionalConsentSettings(onError: (message: string) => void) {
     }
   }
 
-  return { consentsQuery, savingFields, handleChange };
+  async function handleChange(field: OptionalConsentField, isAgreed: boolean) {
+    if (!isAgreed) {
+      await save(field, false);
+      return;
+    }
+    if (readField(field) === undefined || savingFields.includes(field)) return;
+    setDialogField(field);
+  }
+
+  async function handleAgreeDialog() {
+    if (!dialogField) return;
+    setDialogField(null);
+    await save(dialogField, true);
+  }
+
+  function handleCancelDialog() {
+    setDialogField(null);
+  }
+
+  return {
+    consentsQuery,
+    savingFields,
+    dialogField,
+    handleChange,
+    handleAgreeDialog,
+    handleCancelDialog,
+  };
 }

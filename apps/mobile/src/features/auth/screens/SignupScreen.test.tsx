@@ -68,8 +68,19 @@ const allTerms = [
 const ALL = '전체 선택';
 const SERVICE = '서비스 이용약관 동의, 필수';
 const AGE = '만 18세 이상입니다., 필수';
-const ANALYTICS = '앱 이용 통계 및 오류 분석 동의, 선택';
+const USAGE = '앱 이용 통계 분석 동의, 선택';
+const USAGE_COLLECTION = '앱 이용 통계 분석 개인정보 수집·이용 동의, 선택';
+const USAGE_TRANSFER = '앱 이용 통계 분석 개인정보 국외 이전 동의, 선택';
+const ERROR = '앱 오류 분석 동의, 선택';
+const ERROR_COLLECTION = '앱 오류 분석 개인정보 수집·이용 동의, 선택';
+const ERROR_TRANSFER = '앱 오류 분석 개인정보 국외 이전 동의, 선택';
 const RECEIPT = '영수증 자동 입력 국외 이전 동의, 선택';
+const USAGE_GROUP = [USAGE, USAGE_COLLECTION, USAGE_TRANSFER];
+const ERROR_GROUP = [ERROR, ERROR_COLLECTION, ERROR_TRANSFER];
+
+function detailLabel(label: string) {
+  return `${label.replace(/, (필수|선택)$/, '')} 내용 보기`;
+}
 
 const originalOs = Platform.OS;
 const originalWebUrl = process.env.EXPO_PUBLIC_WEB_URL;
@@ -162,8 +173,17 @@ describe('동의 목록', () => {
     await renderScreen();
 
     const labels = getCheckboxes();
-    expect(labels).toEqual([ALL, SERVICE, AGE, ANALYTICS, RECEIPT]);
+    expect(labels).toEqual([
+      ALL,
+      SERVICE,
+      AGE,
+      ...USAGE_GROUP,
+      ...ERROR_GROUP,
+      RECEIPT,
+    ]);
     labels.forEach((label) => expect(isChecked(label)).toBe(false));
+    expect(getText()).toContain('Google Analytics');
+    expect(getText()).toContain('Sentry');
   });
 
   it('모르는 약관은 서버 제목으로 필수와 선택 끝에 보여준다', async () => {
@@ -178,147 +198,117 @@ describe('동의 목록', () => {
       SERVICE,
       AGE,
       'location 서버 제목, 필수',
-      ANALYTICS,
+      ...USAGE_GROUP,
+      ...ERROR_GROUP,
       RECEIPT,
       'marketing 서버 제목, 선택',
     ]);
   });
 
-  it('통계와 오류 중 하나만 내려오면 그 서비스 이름만 보여준다', async () => {
+  it('통계와 오류 중 하나만 내려오면 그 서비스만 보여준다', async () => {
     await renderScreen([allTerms[0], allTerms[3]]);
 
-    expect(getCheckboxes()).toEqual([
-      ALL,
-      SERVICE,
-      AGE,
-      '앱 오류 분석 동의, 선택',
-    ]);
-  });
-
-  it('전체 선택과 묶음 체크박스가 서로 맞춰 바뀐다', async () => {
-    await renderScreen();
-
-    await press(ALL);
-    getCheckboxes().forEach((label) => expect(isChecked(label)).toBe(true));
-
-    await press(ANALYTICS);
-    expect(isChecked(ANALYTICS)).toBe(false);
-    expect(isChecked(ALL)).toBe(false);
-
-    await press(ANALYTICS);
-    expect(isChecked(ALL)).toBe(true);
+    expect(getCheckboxes()).toEqual([ALL, SERVICE, AGE, ...ERROR_GROUP]);
   });
 
   it('화살표마다 맞는 문서를 연다', async () => {
     await renderScreen();
 
-    await press('서비스 이용약관 동의 내용 보기');
-    await press('만 18세 이상입니다. 내용 보기');
-    await press('영수증 자동 입력 국외 이전 동의 내용 보기');
-
-    expect(jest.mocked(openTermsContent).mock.calls).toEqual([
-      [`${BASE_URL}/terms/v1`],
-      [`${BASE_URL}/terms/v1`],
-      [`${BASE_URL}/ocr/v1`],
-    ]);
-  });
-});
-
-describe('통계와 오류 상세 화면', () => {
-  const OPEN = '앱 이용 통계 및 오류 분석 동의 내용 보기';
-  const USAGE_COLLECTION = '앱 이용 통계 분석 개인정보 수집·이용 동의';
-  const USAGE_TRANSFER = '앱 이용 통계 분석 개인정보 국외 이전 동의';
-  const ERROR_COLLECTION = '앱 오류 분석 개인정보 수집·이용 동의';
-  const ERROR_TRANSFER = '앱 오류 분석 개인정보 국외 이전 동의';
-
-  function pressConsent(label: string) {
-    return press(`${label}, 선택`);
-  }
-
-  it('서비스마다 두 항목을 보여주고 각 문서를 연다', async () => {
-    await renderScreen();
-    await press(OPEN);
-
-    const labels = [
+    for (const label of [
+      SERVICE,
       USAGE_COLLECTION,
       USAGE_TRANSFER,
       ERROR_COLLECTION,
       ERROR_TRANSFER,
-    ];
-    expect(getCheckboxes()).toEqual(labels.map((label) => `${label}, 선택`));
-    for (const label of labels) await press(`${label} 내용 보기`);
+      RECEIPT,
+    ]) {
+      await press(detailLabel(label));
+    }
 
     expect(jest.mocked(openTermsContent).mock.calls).toEqual([
+      [`${BASE_URL}/terms/v1`],
       [`${BASE_URL}/usage_analytics/v1/collection`],
       [`${BASE_URL}/usage_analytics/v1/overseas-transfer`],
       [`${BASE_URL}/error_analytics/v1/collection`],
       [`${BASE_URL}/error_analytics/v1/overseas-transfer`],
+      [`${BASE_URL}/ocr/v1`],
     ]);
   });
 
-  it('내려온 서비스만 보여준다', async () => {
-    await renderScreen([allTerms[0], allTerms[2]]);
-    await press('앱 이용 통계 분석 동의 내용 보기');
+  it('만 18세와 통계·오류 상위 항목에는 화살표가 없다', async () => {
+    await renderScreen();
 
-    expect(getCheckboxes()).toEqual([
-      `${USAGE_COLLECTION}, 선택`,
-      `${USAGE_TRANSFER}, 선택`,
-    ]);
+    [AGE, USAGE, ERROR].forEach((label) =>
+      expect(
+        screen.root.findAll(
+          (node) =>
+            node.props.accessibilityLabel === detailLabel(label) &&
+            typeof node.props.onPress === 'function',
+        ),
+      ).toHaveLength(0),
+    );
+  });
+});
+
+describe('통계와 오류 동의', () => {
+  it('상위 항목을 누르면 하위 두 항목을 함께 켜고 끈다', async () => {
+    await renderScreen();
+
+    await press(USAGE);
+    USAGE_GROUP.forEach((label) => expect(isChecked(label)).toBe(true));
+    ERROR_GROUP.forEach((label) => expect(isChecked(label)).toBe(false));
+
+    await press(USAGE);
+    USAGE_GROUP.forEach((label) => expect(isChecked(label)).toBe(false));
   });
 
-  it('저장하면 가입 화면에 반영하고, 두 항목을 모두 선택한 서비스만 동의로 보낸다', async () => {
+  it('하위 두 항목을 모두 선택해야 상위 항목이 선택되고, 하나만 켜져 있을 때 누르면 둘 다 켠다', async () => {
+    await renderScreen();
+
+    await press(ERROR_COLLECTION);
+    expect(isChecked(ERROR)).toBe(false);
+
+    await press(ERROR_TRANSFER);
+    expect(isChecked(ERROR)).toBe(true);
+
+    await press(ERROR_COLLECTION);
+    expect(isChecked(ERROR)).toBe(false);
+
+    await press(ERROR);
+    ERROR_GROUP.forEach((label) => expect(isChecked(label)).toBe(true));
+  });
+
+  it('전체 선택과 상·하위 항목이 서로 맞춰 바뀐다', async () => {
+    await renderScreen();
+
+    await press(ALL);
+    getCheckboxes().forEach((label) => expect(isChecked(label)).toBe(true));
+
+    await press(USAGE_TRANSFER);
+    expect(isChecked(USAGE)).toBe(false);
+    expect(isChecked(ALL)).toBe(false);
+
+    await press(USAGE);
+    expect(isChecked(ALL)).toBe(true);
+
+    await press(ALL);
+    getCheckboxes().forEach((label) => expect(isChecked(label)).toBe(false));
+  });
+
+  it('하위 두 항목에 모두 동의한 서비스만 동의로 보낸다', async () => {
     await renderScreen();
     await press(SERVICE);
     await press(AGE);
-    await press(OPEN);
-    await pressConsent(ERROR_COLLECTION);
-    await pressConsent(ERROR_TRANSFER);
-    await pressConsent(USAGE_COLLECTION);
-    await pressButton('저장하기');
-
-    expect(isChecked(SERVICE)).toBe(true);
-    expect(isChecked(ANALYTICS)).toBe(true);
-    expect(isChecked(ALL)).toBe(false);
+    await press(ERROR_COLLECTION);
+    await press(ERROR_TRANSFER);
+    await press(USAGE_COLLECTION);
 
     await pressButton('동의하고 회원가입 완료하기');
+
     expect(getAgreements()).toEqual({ 1: true, 2: false, 3: false, 4: true });
   });
 
-  it('한 항목씩만 저장하면 동의로 표시하지 않지만 선택은 남는다', async () => {
-    await renderScreen();
-    await press(OPEN);
-    await pressConsent(USAGE_COLLECTION);
-    await pressButton('저장하기');
-    expect(isChecked(ANALYTICS)).toBe(false);
-
-    await press(OPEN);
-    expect(isChecked(`${USAGE_COLLECTION}, 선택`)).toBe(true);
-    expect(isChecked(`${USAGE_TRANSFER}, 선택`)).toBe(false);
-  });
-
-  it.each([
-    ['헤더', () => press('뒤로 가기')],
-    ['Android', () => act(async () => pressHardwareBack?.())],
-  ])(
-    '%s 뒤로 가기는 변경을 버리고 가입 화면으로 돌아간다',
-    async (_name, goBack) => {
-      await renderScreen();
-      await press(SERVICE);
-      await press(OPEN);
-      await pressConsent(USAGE_COLLECTION);
-      await pressConsent(USAGE_TRANSFER);
-      await goBack();
-
-      expect(router.replace).not.toHaveBeenCalled();
-      expect(isChecked(SERVICE)).toBe(true);
-      expect(isChecked(ANALYTICS)).toBe(false);
-
-      await press(OPEN);
-      expect(isChecked(`${USAGE_COLLECTION}, 선택`)).toBe(false);
-    },
-  );
-
-  it('약관이 개정되면 상세 항목 4개도 초기화한다', async () => {
+  it('약관이 개정되면 상·하위 항목도 초기화한다', async () => {
     await renderScreen();
     await press(ALL);
     mockMutateAsync.mockRejectedValue({
@@ -326,12 +316,12 @@ describe('통계와 오류 상세 화면', () => {
       response: { status: 400, data: { code: 'COMMON_INVALID_REQUEST' } },
     });
     mockRefetch.mockResolvedValue({ data: mockQuery.data, error: null });
+
     await pressButton('동의하고 회원가입 완료하기');
 
-    await press(OPEN);
-    const labels = getCheckboxes();
-    expect(labels).toHaveLength(4);
-    labels.forEach((label) => expect(isChecked(label)).toBe(false));
+    [...USAGE_GROUP, ...ERROR_GROUP].forEach((label) =>
+      expect(isChecked(label)).toBe(false),
+    );
   });
 });
 
@@ -353,21 +343,30 @@ describe('개인정보 처리방침', () => {
     });
   }
 
-  it('웹 기본 주소의 처리방침을 연다', async () => {
-    process.env.EXPO_PUBLIC_WEB_URL = 'https://billit.kr';
+  it('서버가 준 이용약관 주소와 같은 웹의 처리방침을 연다', async () => {
+    process.env.EXPO_PUBLIC_WEB_URL = 'http://192.168.0.10:3000';
     await renderScreen();
+
+    await pressPrivacyPolicy();
+
+    expect(openTermsContent).toHaveBeenCalledWith(`${BASE_URL}/privacy`);
+    expect(getText()).not.toContain('Google AI');
+  });
+
+  it('이용약관이 없으면 웹 기본 주소의 처리방침을 연다', async () => {
+    process.env.EXPO_PUBLIC_WEB_URL = 'https://billit.kr';
+    await renderScreen([allTerms[2]]);
 
     await pressPrivacyPolicy();
 
     expect(openTermsContent).toHaveBeenCalledWith(
       'https://billit.kr/terms/privacy',
     );
-    expect(getText()).not.toContain('Google AI');
   });
 
-  it('웹 기본 주소가 없으면 준비 중이라고 알린다', async () => {
+  it('이용약관도 웹 기본 주소도 없으면 준비 중이라고 알린다', async () => {
     delete process.env.EXPO_PUBLIC_WEB_URL;
-    await renderScreen();
+    await renderScreen([allTerms[2]]);
 
     await pressPrivacyPolicy();
 
@@ -410,8 +409,8 @@ describe('제출', () => {
     await pressButton('동의하고 회원가입 완료하기');
 
     expect(
-      [ALL, SERVICE, ANALYTICS, RECEIPT].map((label) => isChecked(label)),
-    ).toEqual([false, false, false, false]);
+      [ALL, SERVICE, USAGE, ERROR, RECEIPT].map((label) => isChecked(label)),
+    ).toEqual([false, false, false, false, false]);
     expect(isChecked(AGE)).toBe(true);
     expect(router.replace).not.toHaveBeenCalled();
   });

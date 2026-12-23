@@ -37,7 +37,10 @@ export function getAnalyticsConsent(
   );
 }
 
-function isAnalyticsAgreed(consents: AnalyticsConsents, termsId: string) {
+export function isAnalyticsAgreed(
+  consents: AnalyticsConsents,
+  termsId: string,
+) {
   const consent = getAnalyticsConsent(consents, termsId);
   return consent.isCollectionAgreed && consent.isOverseasTransferAgreed;
 }
@@ -93,15 +96,6 @@ export function isRequiredAgreed(
   );
 }
 
-export function isAnyAnalyticsAgreed(
-  draft: SignupDraft,
-  analyticsTerms: readonly AnalyticsTerms[],
-) {
-  return analyticsTerms.some(({ termsId }) =>
-    isAnalyticsAgreed(draft.analyticsConsents, termsId),
-  );
-}
-
 export function toggleAll(
   draft: SignupDraft,
   terms: readonly RegistrationTerms[],
@@ -119,16 +113,36 @@ export function toggleAll(
   };
 }
 
-export function toggleAnalytics(
+// 하나만 켜져 있을 때 누르면 둘 다 켠다.
+export function toggleAnalyticsService(
   draft: SignupDraft,
-  analyticsTerms: readonly AnalyticsTerms[],
+  termsId: string,
 ): SignupDraft {
+  const isAgreed = !isAnalyticsAgreed(draft.analyticsConsents, termsId);
   return {
     ...draft,
-    analyticsConsents: toAnalyticsConsents(
-      analyticsTerms,
-      !isAnyAnalyticsAgreed(draft, analyticsTerms),
-    ),
+    analyticsConsents: {
+      ...draft.analyticsConsents,
+      [termsId]: {
+        isCollectionAgreed: isAgreed,
+        isOverseasTransferAgreed: isAgreed,
+      },
+    },
+  };
+}
+
+export function toggleAnalyticsConsent(
+  draft: SignupDraft,
+  termsId: string,
+  field: keyof AnalyticsConsent,
+): SignupDraft {
+  const consent = getAnalyticsConsent(draft.analyticsConsents, termsId);
+  return {
+    ...draft,
+    analyticsConsents: {
+      ...draft.analyticsConsents,
+      [termsId]: { ...consent, [field]: !consent[field] },
+    },
   };
 }
 
