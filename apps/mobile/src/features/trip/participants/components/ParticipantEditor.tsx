@@ -91,7 +91,9 @@ export function ParticipantEditor({
             endColor={COLORS['teal-gradient-end']}
           />
           <Text className="text-primary text-caption-1 mt-12 font-semibold">
-            여행 참여자들이 알아볼 수 있는 닉네임을 적어주세요
+            {
+              '여행 참여자들이 알아볼 수 있는 닉네임을 적어주세요.\n실명이나 연락처는 입력하지 말아 주세요.'
+            }
           </Text>
           <View className="mt-24">
             <TextField

@@ -135,6 +135,9 @@ export function TripJoinScreen() {
             <Text className="text-secondary text-caption-1 ml-4 font-semibold">
               {'•  여행방 참여 이후에 수정할 수 있습니다.'}
             </Text>
+            <Text className="text-secondary text-caption-1 ml-4 font-semibold">
+              {'•  실명이나 연락처는 입력하지 말아 주세요.'}
+            </Text>
           </View>
           <Button
             label="이 여행 참여하기"

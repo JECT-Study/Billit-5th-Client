@@ -90,7 +90,7 @@ export function SettlementMethodScreen({
       description: '모든 결제 금액을 원화로 환산해 정산해요.',
       points: [
         '송금 횟수 최소화',
-        '국내 계좌로 간편 송금',
+        '국내 계좌로 직접 송금',
         '각 결제 내역의 환율 적용',
       ],
     },
@@ -100,7 +100,7 @@ export function SettlementMethodScreen({
       description: '달러, 엔화, 원화 등을 각각 정산해요.',
       points: [
         '실제 결제한 통화 그대로 정산',
-        '외화 계좌로 간편 송금',
+        '국내 계좌로 직접 송금',
         '각 결제 내역의 환율 적용',
       ],
     },
