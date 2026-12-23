@@ -426,7 +426,9 @@ export function TripCreateScreen() {
         <View className="px-24 pb-8 pt-8">
           {step === NICKNAME_STEP ? (
             <Text className="text-secondary text-caption-1 mb-12 text-center font-medium">
-              앞으로 이 여행방에서 사용할 닉네임이에요.
+              {
+                '앞으로 이 여행방에서 사용할 닉네임이에요.\n실명이나 연락처는 입력하지 말아 주세요.'
+              }
             </Text>
           ) : null}
           {/* 비어 있어도 눌러서 필수 입력 안내를 띄우므로 disabled 대신 같은 모습의 secondary로 보여준다. */}
