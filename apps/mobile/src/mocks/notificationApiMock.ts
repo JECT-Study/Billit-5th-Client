@@ -65,6 +65,12 @@ const mockNotifications = [
     hours: 3,
   }),
   createNotification({
+    type: 'EXPENSE_CREATED',
+    targetId: 'expense-manual-usd',
+    hours: 4,
+    actorName: '나간 회원 1',
+  }),
+  createNotification({
     type: 'SETTLEMENT_CANCELED',
     targetId: 'settlement-canceled',
     hours: 23,

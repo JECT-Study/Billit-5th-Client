@@ -77,7 +77,7 @@ describe('formatExpenseMemberName', () => {
     {
       tripMemberId: '202',
       memberId: '2',
-      tripNickname: '나간 친구',
+      tripNickname: '나간 회원 1',
       role: 'MEMBER',
       participantStatus: 'LEFT',
       shareAmountKrw: '0.00',
@@ -99,9 +99,9 @@ describe('formatExpenseMemberName', () => {
     expect(formatExpenseMemberName(participants, '201', '2')).toBe('김예은');
   });
 
-  it('나간 사용자는 닉네임 뒤에 표시를 붙이고, 탈퇴한 사용자는 서버 닉네임을 그대로 쓴다', () => {
+  it('나간 회원과 탈퇴 회원은 서버 닉네임을 그대로 쓴다', () => {
     expect(formatExpenseMemberName(participants, '202', '1')).toBe(
-      '나간 친구 (나간 사용자)',
+      '나간 회원 1',
     );
     expect(formatExpenseMemberName(participants, '203', null)).toBe(
       '탈퇴한 사용자 1',

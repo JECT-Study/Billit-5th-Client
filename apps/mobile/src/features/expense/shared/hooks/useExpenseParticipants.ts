@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Keyboard } from 'react-native';
 
 import { useCurrentMemberId } from '@/features/expense/shared/hooks/useCurrentMemberId';
-import { formatParticipantNickname } from '@/features/trip/detail/tripDetailDisplay';
 import type { Participant, TripDetail } from '@/features/trip/tripDetailSchema';
 
 type InitialParticipants = {
@@ -86,7 +85,7 @@ export function useExpenseParticipants(
     setIsPayerSheetOpen(false);
   }
   function participantName(participant: Participant) {
-    return `${formatParticipantNickname(participant)}${participant.memberId && participant.memberId === currentMemberId ? ' (나)' : ''}`;
+    return `${participant.tripNickname}${participant.memberId && participant.memberId === currentMemberId ? ' (나)' : ''}`;
   }
   return {
     currentMemberId,

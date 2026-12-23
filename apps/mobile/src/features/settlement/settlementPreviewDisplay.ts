@@ -1,4 +1,3 @@
-import { formatParticipantNickname } from '@/features/trip/detail/tripDetailDisplay';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 import type { SettlementPreview } from '@/features/settlement/settlementSchema';
 import type { Currency } from '@/shared/currency';
@@ -35,12 +34,11 @@ export function formatSettlementAmount(amount: string) {
 }
 
 export function formatSettlementParticipantName(
-  participant:
-    Pick<Participant, 'tripNickname' | 'participantStatus'> | undefined,
+  participant: Pick<Participant, 'tripNickname'> | undefined,
   isMe: boolean,
 ) {
   if (!participant) return '알 수 없는 참여자';
-  const nickname = formatParticipantNickname(participant);
+  const nickname = participant.tripNickname;
   return isMe ? `${nickname} (나)` : nickname;
 }
 

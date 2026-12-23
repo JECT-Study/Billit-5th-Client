@@ -99,7 +99,7 @@ describe('getSettlementParticipants', () => {
   const participants = [
     participant(1),
     participant(2),
-    participant(3, { participantStatus: 'LEFT' }),
+    participant(3, { tripNickname: '나간 회원 1', participantStatus: 'LEFT' }),
   ];
 
   it('정산 참여자 순서를 따르되 나를 맨 위로 올리고 (나)를 붙인다', () => {
@@ -112,7 +112,7 @@ describe('getSettlementParticipants', () => {
     ).toEqual([
       { tripMemberId: 'm-2', label: '닉네임2 (나)', kind: 'me' },
       { tripMemberId: 'm-1', label: '닉네임1', kind: 'member' },
-      { tripMemberId: 'm-3', label: '닉네임3 (나간 사용자)', kind: 'member' },
+      { tripMemberId: 'm-3', label: '나간 회원 1', kind: 'member' },
     ]);
   });
 
