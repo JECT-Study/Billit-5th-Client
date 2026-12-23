@@ -7,7 +7,8 @@ export const RECEIPT_CONSENT_SAVE_FAILURE_MESSAGE =
 
 export const RECEIPT_CONSENT_DIALOG_CONTENT = {
   title: '영수증을 자동으로 입력할까요?',
-  description: '영수증 사진을 인식하려면\n개인정보 국외 이전 동의가 필요해요.',
+  description:
+    '영수증 사진을 해외에 있는 Google AI로\n보내 인식해요. 이용하려면 개인정보 국외 이전\n동의가 필요해요.',
   termsLabel: '국외 이전 내용 보기',
   cancelLabel: '취소',
   agreeLabel: '동의하기',

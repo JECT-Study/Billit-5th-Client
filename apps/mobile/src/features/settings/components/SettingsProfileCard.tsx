@@ -9,7 +9,7 @@ import { COLORS } from '@/theme/theme.generated';
 
 type SettingsProfileCardProps = {
   profile: Me | undefined;
-  onPressAvatar: () => void;
+  onPressAvatar?: () => void;
   isAvatarDisabled?: boolean;
   isAvatarUploading?: boolean;
 };
@@ -23,28 +23,42 @@ export function SettingsProfileCard({
   const isDisabled = !profile || isAvatarDisabled;
 
   function handlePressAvatar() {
-    onPressAvatar();
+    onPressAvatar?.();
   }
+
+  const avatarClassName = 'h-32 w-32 overflow-hidden rounded-full';
+  const avatar = (
+    <>
+      <ProfileAvatar imageUrl={profile?.profileImageUrl} size={32} />
+      {isAvatarUploading ? (
+        <View className="absolute inset-0 items-center justify-center bg-black/40">
+          <ActivityIndicator size="small" color={COLORS.white} />
+        </View>
+      ) : null}
+    </>
+  );
 
   return (
     <View className="h-[50px] flex-row items-center justify-between px-24">
       <View className="flex-1 flex-row items-center gap-12">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="프로필 사진 변경"
-          accessibilityState={{ disabled: isDisabled, busy: isAvatarUploading }}
-          disabled={isDisabled}
-          onPress={handlePressAvatar}
-          hitSlop={6}
-          className="h-32 w-32 overflow-hidden rounded-full"
-        >
-          <ProfileAvatar imageUrl={profile?.profileImageUrl} size={32} />
-          {isAvatarUploading ? (
-            <View className="absolute inset-0 items-center justify-center bg-black/40">
-              <ActivityIndicator size="small" color={COLORS.white} />
-            </View>
-          ) : null}
-        </Pressable>
+        {onPressAvatar ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="프로필 사진 변경"
+            accessibilityState={{
+              disabled: isDisabled,
+              busy: isAvatarUploading,
+            }}
+            disabled={isDisabled}
+            onPress={handlePressAvatar}
+            hitSlop={6}
+            className={avatarClassName}
+          >
+            {avatar}
+          </Pressable>
+        ) : (
+          <View className={avatarClassName}>{avatar}</View>
+        )}
         {profile ? (
           <Text
             numberOfLines={1}

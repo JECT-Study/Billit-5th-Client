@@ -16,6 +16,8 @@ type ConfirmDialogProps = {
   onConfirm?: () => void;
   isConfirming?: boolean;
   inline?: boolean;
+  compactActions?: boolean;
+  narrowPadding?: boolean;
   children?: ReactNode;
   // 네이티브 Modal은 화면 위에 따로 그려져서, 팝업이 떠 있는 동안 보여줄 토스트는 이 안에 넣는다.
   overlay?: ReactNode;
@@ -33,6 +35,8 @@ export function ConfirmDialog({
   onConfirm,
   isConfirming = false,
   inline = false,
+  compactActions = false,
+  narrowPadding = false,
   children,
   overlay,
 }: ConfirmDialogProps) {
@@ -50,7 +54,9 @@ export function ConfirmDialog({
       accessibilityViewIsModal
       className={`${inline ? 'absolute inset-0' : 'flex-1'} items-center justify-center bg-black/60 px-24`}
     >
-      <View className="rounded-30 bg-surface-default pt-30 pb-30 w-full px-20">
+      <View
+        className={`rounded-30 bg-surface-default pt-30 pb-30 w-full ${narrowPadding ? 'px-16' : 'px-20'}`}
+      >
         <Text className="text-strong text-heading-1 text-center font-semibold">
           {title}
         </Text>
@@ -73,7 +79,9 @@ export function ConfirmDialog({
           </Text>
         )}
         {children}
-        <View className="mt-[42px] flex-row gap-12">
+        <View
+          className={`${compactActions ? 'mt-[22px]' : 'mt-[42px]'} flex-row gap-12`}
+        >
           <Button
             label={cancelLabel}
             variant={cancelVariant}

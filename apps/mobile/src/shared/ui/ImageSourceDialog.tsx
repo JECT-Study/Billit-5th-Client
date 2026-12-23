@@ -22,6 +22,7 @@ const SOURCE_OPTIONS: { source: ImageSource; label: string }[] = [
 type ImageSourceDialogProps = {
   visible: boolean;
   title: string;
+  description?: string;
   onClose: () => void;
   onSelect: (source: ImageSource) => void;
   overlay?: ReactNode;
@@ -31,6 +32,7 @@ type ImageSourceDialogProps = {
 export function ImageSourceDialog({
   visible,
   title,
+  description,
   onClose,
   onSelect,
   overlay,
@@ -82,7 +84,9 @@ export function ImageSourceDialog({
           className="rounded-30 bg-surface-default pt-30 pb-30 w-full max-w-[328px] overflow-hidden"
           style={{ transform: [{ translateY: -12 }] }}
         >
-          <View className="mb-[22px] w-full px-24">
+          <View
+            className={`w-full px-24 ${description ? 'mb-16 gap-12' : 'mb-[22px]'}`}
+          >
             <GradientText
               centered
               text={title}
@@ -93,6 +97,11 @@ export function ImageSourceDialog({
               endColor={COLORS['teal-gradient-end']}
               accessibilityRole="header"
             />
+            {description ? (
+              <Text className="text-caption-1 text-secondary text-center font-semibold">
+                {description}
+              </Text>
+            ) : null}
           </View>
           {SOURCE_OPTIONS.map((option) => {
             const isSelected = selected === option.source;

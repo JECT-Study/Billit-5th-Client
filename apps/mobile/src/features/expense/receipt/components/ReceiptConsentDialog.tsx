@@ -53,14 +53,15 @@ export function ReceiptConsentDialog({
       onCancel={handleCancel}
       onConfirm={handleAgree}
       isConfirming={isSaving}
+      compactActions
     >
       <Pressable
         accessibilityRole="link"
         onPress={handlePressTerms}
         hitSlop={8}
-        className="mt-16 self-center"
+        className="mt-[22px] self-center"
       >
-        <Text className="text-secondary text-label-1 font-medium underline">
+        <Text className="text-body-2 text-sky-60 font-semibold underline">
           {RECEIPT_CONSENT_DIALOG_CONTENT.termsLabel}
         </Text>
       </Pressable>

@@ -39,6 +39,8 @@ export function useReceiptScan(
     scanDialog: {
       visible: isOpen,
       title: '스캔 방식을 골라주세요',
+      description:
+        '영수증 사진은 Google AI로 보내 인식해요.\n카드번호나 이름은 가리고 촬영해주세요.',
       onClose: () => setIsOpen(false),
       onSelect: handleSelect,
     },
