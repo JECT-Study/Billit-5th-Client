@@ -100,7 +100,7 @@ export function SettlementMethodScreen({
       description: '달러, 엔화, 원화 등을 각각 정산해요.',
       points: [
         '실제 결제한 통화 그대로 정산',
-        '국내 계좌로 직접 송금',
+        '외화 계좌로 직접 송금',
         '각 결제 내역의 환율 적용',
       ],
     },
