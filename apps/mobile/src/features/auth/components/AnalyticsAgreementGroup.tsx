@@ -2,27 +2,37 @@ import { View } from 'react-native';
 
 import { SignupAgreementRow } from '@/features/auth/components/SignupAgreementRow';
 import type { AnalyticsConsent } from '@/features/auth/signupDraft';
-import { Text } from '@/shared/ui/Text';
 
-type AnalyticsConsentCardProps = {
+export type AnalyticsDocument = 'collection' | 'overseas-transfer';
+
+type AnalyticsAgreementGroupProps = {
   title: string;
   provider: string;
-  description: string;
   consent: AnalyticsConsent;
+  onToggleService: () => void;
   onToggleConsent: (field: keyof AnalyticsConsent) => void;
-  onPressCollectionDetail: () => void;
-  onPressOverseasTransferDetail: () => void;
+  onPressDetail: (document: AnalyticsDocument) => void;
 };
 
-export function AnalyticsConsentCard({
+// 상위와 하위 줄 사이 10px, 하위 줄 사이 6px라 터치 영역이 겹치지 않게 위아래를 줄인다.
+const SERVICE_HIT_SLOP = 7;
+const CONSENT_HIT_SLOP = 3;
+
+export function AnalyticsAgreementGroup({
   title,
   provider,
-  description,
   consent,
+  onToggleService,
   onToggleConsent,
-  onPressCollectionDetail,
-  onPressOverseasTransferDetail,
-}: AnalyticsConsentCardProps) {
+  onPressDetail,
+}: AnalyticsAgreementGroupProps) {
+  const isServiceAgreed =
+    consent.isCollectionAgreed && consent.isOverseasTransferAgreed;
+
+  function handleToggleService() {
+    onToggleService();
+  }
+
   function handleToggleCollection() {
     onToggleConsent('isCollectionAgreed');
   }
@@ -32,35 +42,29 @@ export function AnalyticsConsentCard({
   }
 
   function handlePressCollectionDetail() {
-    onPressCollectionDetail();
+    onPressDetail('collection');
   }
 
   function handlePressOverseasTransferDetail() {
-    onPressOverseasTransferDetail();
+    onPressDetail('overseas-transfer');
   }
 
   return (
-    <View className="bg-light-gray rounded-10 min-h-[183px] justify-center gap-[22px] px-16 py-12">
-      <View className="gap-4">
-        <View className="flex-row items-center justify-between gap-10">
-          <Text
-            accessibilityRole="header"
-            className="text-headline-1 text-strong shrink font-semibold"
-          >
-            {title}
-          </Text>
-          <Text className="text-caption-1 text-strong font-medium">
-            {provider}
-          </Text>
-        </View>
-        <Text className="text-body-2 text-secondary font-medium">
-          {description}
-        </Text>
-      </View>
-      <View className="gap-18">
+    <View className="gap-10">
+      <SignupAgreementRow
+        label={`${title} 동의`}
+        caption={provider}
+        isEmphasized
+        verticalHitSlop={SERVICE_HIT_SLOP}
+        isRequired={false}
+        isChecked={isServiceAgreed}
+        onToggle={handleToggleService}
+      />
+      <View className="gap-6 pl-[34px]">
         <SignupAgreementRow
           label="개인정보 수집·이용 동의"
           accessibilityContext={title}
+          verticalHitSlop={CONSENT_HIT_SLOP}
           isRequired={false}
           isChecked={consent.isCollectionAgreed}
           onToggle={handleToggleCollection}
@@ -69,6 +73,7 @@ export function AnalyticsConsentCard({
         <SignupAgreementRow
           label="개인정보 국외 이전 동의"
           accessibilityContext={title}
+          verticalHitSlop={CONSENT_HIT_SLOP}
           isRequired={false}
           isChecked={consent.isOverseasTransferAgreed}
           onToggle={handleToggleOverseasTransfer}

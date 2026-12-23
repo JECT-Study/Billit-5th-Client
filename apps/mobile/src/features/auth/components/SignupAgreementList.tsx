@@ -1,11 +1,16 @@
 import { Pressable, View } from 'react-native';
 
+import { ANALYTICS_SERVICES } from '@/features/auth/analyticsServices';
+import {
+  AnalyticsAgreementGroup,
+  type AnalyticsDocument,
+} from '@/features/auth/components/AnalyticsAgreementGroup';
 import { SignupAgreementRow } from '@/features/auth/components/SignupAgreementRow';
 import type { RegistrationTerms } from '@/features/auth/registrationInfoSchema';
-import { getAnalyticsTitle } from '@/features/auth/analyticsServices';
 import {
+  getAnalyticsConsent,
   isAllAgreed,
-  isAnyAnalyticsAgreed,
+  type AnalyticsConsent,
   type SignupDraft,
 } from '@/features/auth/signupDraft';
 import { groupSignupTerms } from '@/features/auth/signupTerms';
@@ -18,8 +23,11 @@ type SignupAgreementListProps = {
   onToggleAll: () => void;
   onToggleAgeEligible: () => void;
   onToggleTerms: (termsId: string) => void;
-  onToggleAnalytics: () => void;
-  onPressAnalyticsDetail: () => void;
+  onToggleAnalyticsService: (termsId: string) => void;
+  onToggleAnalyticsConsent: (
+    termsId: string,
+    field: keyof AnalyticsConsent,
+  ) => void;
   onPressTermsDetail: (contentUrl: string) => void;
 };
 
@@ -29,8 +37,8 @@ export function SignupAgreementList({
   onToggleAll,
   onToggleAgeEligible,
   onToggleTerms,
-  onToggleAnalytics,
-  onPressAnalyticsDetail,
+  onToggleAnalyticsService,
+  onToggleAnalyticsConsent,
   onPressTermsDetail,
 }: SignupAgreementListProps) {
   const { service, receipt, analytics, otherRequired, otherOptional } =
@@ -45,17 +53,12 @@ export function SignupAgreementList({
     onToggleAgeEligible();
   }
 
-  function handleToggleAnalytics() {
-    onToggleAnalytics();
+  function handlePressAnalyticsDetail(
+    contentUrl: string,
+    document: AnalyticsDocument,
+  ) {
+    onPressTermsDetail(`${contentUrl.trim().replace(/\/+$/, '')}/${document}`);
   }
-
-  function handlePressAnalyticsDetail() {
-    onPressAnalyticsDetail();
-  }
-
-  const handlePressAgeDetail = service
-    ? () => onPressTermsDetail(service.contentUrl)
-    : undefined;
 
   function renderTermsRow(item: RegistrationTerms, label = item.title) {
     return (
@@ -90,18 +93,23 @@ export function SignupAgreementList({
           isRequired
           isChecked={draft.isAgeEligible}
           onToggle={handleToggleAgeEligible}
-          onPressDetail={handlePressAgeDetail}
         />
         {otherRequired.map((item) => renderTermsRow(item))}
-        {analytics.length > 0 && (
-          <SignupAgreementRow
-            label={`${getAnalyticsTitle(analytics)} 동의`}
-            isRequired={false}
-            isChecked={isAnyAnalyticsAgreed(draft, analytics)}
-            onToggle={handleToggleAnalytics}
-            onPressDetail={handlePressAnalyticsDetail}
+        {analytics.map(({ termsId, kind, contentUrl }) => (
+          <AnalyticsAgreementGroup
+            key={termsId}
+            title={ANALYTICS_SERVICES[kind].title}
+            provider={ANALYTICS_SERVICES[kind].provider}
+            consent={getAnalyticsConsent(draft.analyticsConsents, termsId)}
+            onToggleService={() => onToggleAnalyticsService(termsId)}
+            onToggleConsent={(field) =>
+              onToggleAnalyticsConsent(termsId, field)
+            }
+            onPressDetail={(document) =>
+              handlePressAnalyticsDetail(contentUrl, document)
+            }
           />
-        )}
+        ))}
         {receipt && renderTermsRow(receipt, '영수증 자동 입력 국외 이전 동의')}
         {otherOptional.map((item) => renderTermsRow(item))}
       </View>

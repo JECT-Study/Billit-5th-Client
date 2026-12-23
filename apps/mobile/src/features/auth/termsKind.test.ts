@@ -1,4 +1,4 @@
-import { getTermsKind } from '@/features/auth/termsKind';
+import { getTermsKind, toPrivacyPolicyUrl } from '@/features/auth/termsKind';
 
 const BASE_URL = 'https://billit.kr/terms';
 
@@ -30,4 +30,20 @@ it.each([
   'javascript:alert(1)/ocr/v1',
 ])('잘못된 주소 %p는 null을 돌려준다', (url) => {
   expect(getTermsKind(url)).toBeNull();
+});
+
+describe('toPrivacyPolicyUrl', () => {
+  it('약관 주소와 같은 웹의 처리방침 주소를 만든다', () => {
+    expect(toPrivacyPolicyUrl(`${BASE_URL}/terms/v1`)).toBe(
+      `${BASE_URL}/privacy`,
+    );
+    expect(toPrivacyPolicyUrl(` ${BASE_URL}/terms/test-v1/ `)).toBe(
+      `${BASE_URL}/privacy`,
+    );
+  });
+
+  it('형식을 알 수 없는 주소면 null을 돌려준다', () => {
+    expect(toPrivacyPolicyUrl('')).toBeNull();
+    expect(toPrivacyPolicyUrl(`${BASE_URL}/marketing/v1`)).toBeNull();
+  });
 });

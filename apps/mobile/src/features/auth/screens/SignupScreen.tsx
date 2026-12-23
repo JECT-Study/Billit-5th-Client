@@ -21,7 +21,6 @@ import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 import { COLORS, TEXT_COLORS } from '@/theme/theme.generated';
 
-import { AnalyticsConsentStep } from '@/features/auth/components/AnalyticsConsentStep';
 import { SignupAgreementList } from '@/features/auth/components/SignupAgreementList';
 import { useCompleteRegistrationMutation } from '@/features/auth/hooks/useCompleteRegistrationMutation';
 import { useRegistrationQuery } from '@/features/auth/hooks/useRegistrationQuery';
@@ -37,9 +36,10 @@ import {
   isRequiredAgreed,
   resetAgreements,
   toggleAll,
-  toggleAnalytics,
+  toggleAnalyticsConsent,
+  toggleAnalyticsService,
   toSignupFormValues,
-  type AnalyticsConsents,
+  type AnalyticsConsent,
   type SignupDraft,
 } from '@/features/auth/signupDraft';
 import {
@@ -47,6 +47,7 @@ import {
   toCompleteRegistrationRequest,
 } from '@/features/auth/signupForm';
 import { groupSignupTerms } from '@/features/auth/signupTerms';
+import { toPrivacyPolicyUrl } from '@/features/auth/termsKind';
 
 export function SignupScreen() {
   const registrationQuery = useRegistrationQuery();
@@ -56,28 +57,20 @@ export function SignupScreen() {
   const [isRegistrationTokenValid, setIsRegistrationTokenValid] = useState<
     boolean | null
   >(null);
-  const [isAnalyticsStepOpen, setIsAnalyticsStepOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const isSubmittingRef = useRef(false);
   const terms = registrationQuery.data?.terms;
-  const analyticsTerms = groupSignupTerms(terms ?? []).analytics;
-  const isAnalyticsStepVisible =
-    isAnalyticsStepOpen && analyticsTerms.length > 0;
   const isRequiredAgreementComplete =
     terms !== undefined && isRequiredAgreed(form, terms);
 
   const handlePressBack = useCallback(() => {
-    if (isAnalyticsStepVisible) {
-      setIsAnalyticsStepOpen(false);
-      return;
-    }
     // 요청이 끝난 뒤 성공 이동이 로그인 화면 위에서 /onboarding으로 이어지지 않게 막는다.
     if (isRegistrationPending || isSubmittingRef.current) {
       return;
     }
     clearRegistrationSession();
     router.replace('/login');
-  }, [isAnalyticsStepVisible, isRegistrationPending]);
+  }, [isRegistrationPending]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -137,17 +130,15 @@ export function SignupScreen() {
     setForm((current) => toggleAll(current, terms ?? []));
   }
 
-  function handleToggleAnalytics() {
-    setForm((current) => toggleAnalytics(current, analyticsTerms));
+  function handleToggleAnalyticsService(termsId: string) {
+    setForm((current) => toggleAnalyticsService(current, termsId));
   }
 
-  function handlePressAnalyticsDetail() {
-    setIsAnalyticsStepOpen(true);
-  }
-
-  function handleSaveAnalytics(analyticsConsents: AnalyticsConsents) {
-    setForm((current) => ({ ...current, analyticsConsents }));
-    setIsAnalyticsStepOpen(false);
+  function handleToggleAnalyticsConsent(
+    termsId: string,
+    field: keyof AnalyticsConsent,
+  ) {
+    setForm((current) => toggleAnalyticsConsent(current, termsId, field));
   }
 
   function handleToggleAgeEligible() {
@@ -184,7 +175,10 @@ export function SignupScreen() {
   }
 
   function handlePressPrivacyPolicy() {
-    void openContent(getPrivacyPolicyUrl(), '안내 내용을 준비하고 있어요.');
+    const serviceUrl = groupSignupTerms(terms ?? []).service?.contentUrl;
+    const url =
+      (serviceUrl && toPrivacyPolicyUrl(serviceUrl)) ?? getPrivacyPolicyUrl();
+    void openContent(url, '안내 내용을 준비하고 있어요.');
   }
 
   function showExpiredAndLeave() {
@@ -306,23 +300,6 @@ export function SignupScreen() {
     return null;
   }
 
-  if (isAnalyticsStepVisible) {
-    return (
-      <SafeAreaView className="bg-surface-default flex-1">
-        <NavigationHeader title="정보 입력" onPressBack={handlePressBack} />
-        <AnalyticsConsentStep
-          terms={analyticsTerms}
-          savedConsents={form.analyticsConsents}
-          onSave={handleSaveAnalytics}
-          onPressTermsDetail={handlePressTermsDetail}
-        />
-        {toastMessage ? (
-          <Toast message={toastMessage} onDismiss={handleDismissToast} />
-        ) : null}
-      </SafeAreaView>
-    );
-  }
-
   return (
     <SafeAreaView className="bg-surface-default flex-1">
       <NavigationHeader
@@ -348,8 +325,8 @@ export function SignupScreen() {
               onToggleAll={handleToggleAll}
               onToggleAgeEligible={handleToggleAgeEligible}
               onToggleTerms={handleToggleTerms}
-              onToggleAnalytics={handleToggleAnalytics}
-              onPressAnalyticsDetail={handlePressAnalyticsDetail}
+              onToggleAnalyticsService={handleToggleAnalyticsService}
+              onToggleAnalyticsConsent={handleToggleAnalyticsConsent}
               onPressTermsDetail={handlePressTermsDetail}
             />
           ) : registrationQuery.isError ? (
