@@ -1,6 +1,6 @@
 import Image from 'next/image';
 
-import { LandingDecorations } from '@/components/LandingDecorations';
+import { LandingDecorations } from '@/components/landing/LandingDecorations';
 import { StoreButtons } from '@/components/StoreButtons';
 import { getStoreUrls } from '@/lib/storeUrls';
 
