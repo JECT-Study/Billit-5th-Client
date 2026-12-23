@@ -14,7 +14,7 @@ export default async function InvitationPage({ params }: InvitationPageProps) {
 
   return (
     <main className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-hidden bg-white px-6 pb-6 pt-[88px]">
-      <h1 className="from-billit-gray-008 mx-auto w-fit bg-gradient-to-r to-[#43a0bf] bg-clip-text text-[24px] font-bold leading-[1.334] tracking-[-0.552px] text-transparent">
+      <h1 className="text-billit-gradient mx-auto w-fit text-[24px] font-bold leading-[1.334] tracking-[-0.552px]">
         Billit 여행에 초대받았어요
       </h1>
 

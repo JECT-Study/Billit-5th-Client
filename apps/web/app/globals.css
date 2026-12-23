@@ -5,3 +5,10 @@
 body {
   min-height: 100vh;
 }
+
+@layer components {
+  /* 제목 그라데이션 글자 */
+  .text-billit-gradient {
+    @apply from-billit-gray-008 bg-gradient-to-r to-[#43a0bf] bg-clip-text text-transparent;
+  }
+}
