@@ -61,14 +61,15 @@ export function OptionalConsentDialog({
       onCancel={handleCancel}
       onConfirm={handleAgree}
       overlay={toast}
+      narrowPadding
     >
       <Pressable
         accessibilityRole="link"
         onPress={handlePressTerms}
         hitSlop={8}
-        className="mt-16 self-center"
+        className="mt-12 self-center"
       >
-        <Text className="text-secondary text-label-1 font-medium underline">
+        <Text className="text-body-2 text-sky-60 font-semibold underline">
           동의서 보기
         </Text>
       </Pressable>
