@@ -117,6 +117,7 @@ function ParticipantEditorContent({
         message={editor.message}
         toast={editor.toast}
         onNicknameChange={editor.handleNicknameChange}
+        onNicknameBlur={editor.handleNicknameBlur}
         onBack={handleBack}
         onDelete={editor.handleDelete}
         onSave={() => void editor.handleSave()}

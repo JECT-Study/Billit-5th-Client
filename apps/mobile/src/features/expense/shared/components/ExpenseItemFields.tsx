@@ -31,6 +31,7 @@ import {
 } from '@/features/expense/shared/expenseItemValidation';
 import {
   formatMoneyInput,
+  isDecimalPointPending,
   unformatMoneyInput,
 } from '@/features/expense/shared/moneyInput';
 import type { Participant } from '@/features/trip/tripDetailSchema';
@@ -208,11 +209,19 @@ export function ExpenseItemFields({
           lengthErrorItemId === item.id ||
           (shouldShowItemRequiredErrors && missing.name) ||
           (item.name.length > 0 && !itemValidation.isNameValid);
+        // 소수점까지만 입력한 금액은 제출 전까지 형식 오류로 보지 않는다.
+        const isAmountTyping =
+          !showRequiredErrors && isDecimalPointPending(item.amount);
+        const isDiscountTyping =
+          !showRequiredErrors && isDecimalPointPending(item.discount);
         const isAmountError =
           (shouldShowItemRequiredErrors && missing.amount) ||
-          (Boolean(item.amount) && itemValidation.amount === null);
+          (Boolean(item.amount) &&
+            !isAmountTyping &&
+            itemValidation.amount === null);
         const isDiscountError =
           Boolean(item.discount) &&
+          !isDiscountTyping &&
           (itemValidation.discount === null ||
             (itemValidation.amount !== null &&
               itemValidation.discount > itemValidation.amount));

@@ -6,10 +6,8 @@ import {
   deleteTripGuest,
   saveTripGuest,
 } from '@/features/trip/services/tripApi';
-import {
-  getTripCreationTextFieldError,
-  nicknameSchema,
-} from '@/features/trip/shared/tripCreationSchema';
+import { useDelayedTripTextFieldError } from '@/features/trip/shared/hooks/useDelayedTripTextFieldError';
+import { nicknameSchema } from '@/features/trip/shared/tripCreationSchema';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 import { participantErrorMessage } from '@/features/trip/participants/tripParticipantError';
 import { isUnchangedParticipantNickname } from '@/features/trip/participants/participantEditorState';
@@ -57,15 +55,20 @@ export function useParticipantEditor({
     onSuccess: refresh,
   });
   const isBusy = save.isPending || remove.isPending;
-  const nicknameError = getTripCreationTextFieldError('nickname', nickname);
+  const nicknameError = useDelayedTripTextFieldError('nickname', nickname);
   const isNicknameUnchanged = isUnchangedParticipantNickname(target, nickname);
 
   function handleNicknameChange(value: string) {
+    nicknameError.clearError();
     setNickname(value);
     setMessage(null);
     setNicknameDuplicated(false);
     setNicknameRequired(false);
     setToast(null);
+  }
+
+  function handleNicknameBlur() {
+    nicknameError.validateNow();
   }
 
   async function handleSave() {
@@ -78,7 +81,11 @@ export function useParticipantEditor({
       });
       return;
     }
-    if (!nicknameSchema.safeParse(nickname).success) return;
+    if (!nicknameSchema.safeParse(nickname).success) {
+      // 입력 직후 바로 누른 경우에도 형식 오류 문구를 보여준다
+      nicknameError.validateNow();
+      return;
+    }
     try {
       await save.mutateAsync();
       Keyboard.dismiss();
@@ -122,7 +129,7 @@ export function useParticipantEditor({
 
   return {
     nickname,
-    nicknameError,
+    nicknameError: nicknameError.errorMessage,
     isNicknameUnchanged,
     isNicknameDuplicated,
     isNicknameRequired,
@@ -132,6 +139,7 @@ export function useParticipantEditor({
     isBusy,
     isRemoving: remove.isPending,
     handleNicknameChange,
+    handleNicknameBlur,
     handleSave,
     handleDelete,
     handleCancelDelete,

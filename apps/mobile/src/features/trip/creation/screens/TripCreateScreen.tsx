@@ -22,7 +22,7 @@ import { TripCurrencyField } from '@/features/trip/shared/components/TripCurrenc
 import { TripDateRangeField } from '@/features/trip/shared/components/TripDateRangeField';
 import { TripMemberCapacityField } from '@/features/trip/shared/components/TripMemberCapacityField';
 import { useCreateTripMutation } from '@/features/trip/creation/hooks/useCreateTripMutation';
-import { useDelayedTripTextFieldError } from '@/features/trip/creation/hooks/useDelayedTripTextFieldError';
+import { useDelayedTripTextFieldError } from '@/features/trip/shared/hooks/useDelayedTripTextFieldError';
 import {
   INITIAL_TRIP_DRAFT,
   TRIP_COUNTRIES,

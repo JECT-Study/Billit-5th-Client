@@ -27,7 +27,7 @@ import type {
   TripCountryCode,
   TripCurrency,
 } from '@/features/trip/shared/tripCreationForm';
-import { getTripCreationTextFieldError } from '@/features/trip/shared/tripCreationSchema';
+import { useDelayedTripTextFieldError } from '@/features/trip/shared/hooks/useDelayedTripTextFieldError';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import {
   canChangeTripCapacity,
@@ -133,7 +133,7 @@ function TripSettingsForm({ trip }: TripSettingsFormProps) {
     hasTripUpdateChanges(request) &&
     isTripUpdateDraftValid(trip, draft) &&
     !isBusy;
-  const nameErrorMessage = getTripCreationTextFieldError('name', draft.name);
+  const nameError = useDelayedTripTextFieldError('name', draft.name);
 
   useFocusEffect(
     useCallback(() => {
@@ -151,7 +151,12 @@ function TripSettingsForm({ trip }: TripSettingsFormProps) {
   }
 
   function handleChangeName(name: string) {
+    nameError.clearError();
     updateDraft({ name });
+  }
+
+  function handleBlurName() {
+    nameError.validateNow();
   }
 
   function handleSelectCountry(countryCode: TripCountryCode) {
@@ -256,7 +261,8 @@ function TripSettingsForm({ trip }: TripSettingsFormProps) {
             placeholder="여행명을 입력해주세요"
             maxLength={TRIP_NAME_MAX_LENGTH}
             onChangeText={handleChangeName}
-            errorMessage={nameErrorMessage}
+            onBlur={handleBlurName}
+            errorMessage={nameError.errorMessage}
             hasError={draft.name.trim() === ''}
           />
           <TripCountrySelect

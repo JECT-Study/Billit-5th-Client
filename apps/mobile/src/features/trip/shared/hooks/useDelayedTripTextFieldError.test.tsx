@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
-import { useDelayedTripTextFieldError } from '@/features/trip/creation/hooks/useDelayedTripTextFieldError';
+import { useDelayedTripTextFieldError } from '@/features/trip/shared/hooks/useDelayedTripTextFieldError';
 
 let result: ReturnType<typeof useDelayedTripTextFieldError>;
 let changeValue: (value: string) => void;

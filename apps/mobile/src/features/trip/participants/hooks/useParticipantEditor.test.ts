@@ -9,6 +9,13 @@ jest.mock('react', () => ({
   useRef: jest.fn((value) => ({ current: value })),
 }));
 jest.mock('@tanstack/react-query', () => ({ useMutation: jest.fn() }));
+jest.mock('@/features/trip/shared/hooks/useDelayedTripTextFieldError', () => ({
+  useDelayedTripTextFieldError: () => ({
+    errorMessage: undefined,
+    clearError: jest.fn(),
+    validateNow: jest.fn(),
+  }),
+}));
 jest.mock('@/features/trip/services/tripApi', () => ({
   deleteTripGuest: jest.fn(),
   saveTripGuest: jest.fn(),

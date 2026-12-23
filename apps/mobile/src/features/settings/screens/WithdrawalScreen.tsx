@@ -7,7 +7,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -26,10 +25,7 @@ import {
   getWithdrawalErrorMessage,
   getWithdrawalFailure,
 } from '@/features/settings/withdrawalError';
-import {
-  createWithdrawalRequest,
-  selectWithdrawalReason,
-} from '@/features/settings/withdrawalForm';
+import { createWithdrawalRequest } from '@/features/settings/withdrawalForm';
 import { useDisableBackGesture } from '@/shared/hooks/useDisableBackGesture';
 import { Button } from '@/shared/ui/Button';
 import { Checkbox } from '@/shared/ui/Checkbox';
@@ -46,8 +42,6 @@ import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
 import { COLORS } from '@/theme/theme.generated';
 
-const OTHER_REASON_MAX_LENGTH = 100;
-
 const REASONS: { value: WithdrawalReason; label: string }[] = [
   { value: 'SETTLEMENT_DONE', label: '정산을 모두 완료했어요' },
   { value: 'NO_CURRENCY', label: '지원 통화가 없어요' },
@@ -60,7 +54,6 @@ export function WithdrawalScreen() {
   const [step, setStep] = useState(0);
   const [isAgreed, setAgreed] = useState(false);
   const [reasons, setReasons] = useState<WithdrawalReason[]>([]);
-  const [otherText, setOtherText] = useState('');
   const [isConfirming, setConfirming] = useState(false);
   const [agreementNoticeKey, setAgreementNoticeKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -135,7 +128,7 @@ export function WithdrawalScreen() {
   function handleSubmit() {
     if (!profile.data || mutation.isPending) return;
     setError(null);
-    mutation.mutate(createWithdrawalRequest(reasons, otherText), {
+    mutation.mutate(createWithdrawalRequest(reasons), {
       onError: (requestError) => {
         setConfirming(false);
         const failure = getWithdrawalFailure(requestError);
@@ -317,34 +310,6 @@ export function WithdrawalScreen() {
                           {reason.label}
                         </Text>
                       </Pressable>
-                      {reason.value === 'ETC' ? (
-                        <View className="border-gray-2 rounded-14 px-18 mt-12 h-[120px] border py-12">
-                          <TextInput
-                            accessibilityLabel="기타 탈퇴 사유"
-                            accessibilityHint="최대 100자까지 입력할 수 있어요."
-                            placeholder="이유를 적어주세요"
-                            multiline
-                            maxLength={OTHER_REASON_MAX_LENGTH}
-                            value={otherText}
-                            onChangeText={(value) => {
-                              setOtherText(value);
-                              if (value) {
-                                setReasons((current) =>
-                                  selectWithdrawalReason(current, 'ETC'),
-                                );
-                              }
-                            }}
-                            textAlignVertical="top"
-                            className="text-body-2 text-primary flex-1 p-0"
-                          />
-                          <Text
-                            accessibilityLabel={`${otherText.length}자 / 최대 ${OTHER_REASON_MAX_LENGTH}자`}
-                            className="text-caption-2 text-secondary self-end font-semibold"
-                          >
-                            {otherText.length}/{OTHER_REASON_MAX_LENGTH}
-                          </Text>
-                        </View>
-                      ) : null}
                     </View>
                   ))}
                 </View>
