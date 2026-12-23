@@ -1,11 +1,56 @@
-import { apiBaseUrl } from '@/lib/api';
+import Image from 'next/image';
 
-export default function Home() {
+import { LandingDecorations } from '@/components/LandingDecorations';
+import { StoreButtons } from '@/components/StoreButtons';
+import { getStoreUrls } from '@/lib/storeUrls';
+
+import styles from './page.module.css';
+
+export default async function Home() {
+  const { appStoreUrl, playStoreUrl } = await getStoreUrls();
+
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-6 px-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-brand text-3xl font-bold">Billit</h1>
-        <p className="text-neutral-700">API {apiBaseUrl || '/api'}</p>
+    <main className={styles.page}>
+      <div aria-hidden className={styles.background} />
+
+      <div className={styles.inner}>
+        <LandingDecorations layout="desktop" />
+
+        <section className={styles.hero}>
+          <Image
+            src="/landing/logo.svg"
+            alt="Billit"
+            width={199}
+            height={54}
+            preload
+            className={styles.logo}
+          />
+          <h1 className={`text-billit-gradient ${styles.title}`}>
+            해외여행 정산을
+            <br />
+            쉽고 간편하게
+          </h1>
+          <div className={styles.badges}>
+            <StoreButtons
+              appStoreUrl={appStoreUrl}
+              playStoreUrl={playStoreUrl}
+            />
+          </div>
+        </section>
+
+        <div className={styles.phoneArea}>
+          <div className={styles.phoneBox}>
+            <LandingDecorations layout="tablet" />
+            <Image
+              src="/landing/phone.webp"
+              alt="Billit 앱의 여행 관리 홈 화면"
+              width={840}
+              height={1819}
+              preload
+              className={styles.phone}
+            />
+          </div>
+        </div>
       </div>
     </main>
   );
