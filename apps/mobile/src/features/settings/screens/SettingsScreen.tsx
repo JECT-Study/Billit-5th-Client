@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLogoutMutation } from '@/features/auth/hooks/useLogoutMutation';
 import { NotificationLogoHeader } from '@/features/notification/components/NotificationLogoHeader';
 import { NotificationPermissionBanner } from '@/features/notification/components/NotificationPermissionBanner';
+import { canChangeProfileImage } from '@/features/settings/canChangeProfileImage';
 import { NotificationSettingsSection } from '@/features/settings/components/NotificationSettingsSection';
 import { SettingsMenuRow } from '@/features/settings/components/SettingsMenuRow';
 import { SettingsMenuSection } from '@/features/settings/components/SettingsMenuSection';
@@ -95,7 +96,9 @@ export function SettingsScreen() {
       <ScrollView contentContainerClassName="pb-40 pt-20">
         <SettingsProfileCard
           profile={profileQuery.data}
-          onPressAvatar={profileImage.handleOpen}
+          onPressAvatar={
+            canChangeProfileImage() ? profileImage.handleOpen : undefined
+          }
           isAvatarDisabled={profileImage.isBusy}
           isAvatarUploading={profileImage.isUploading}
         />
