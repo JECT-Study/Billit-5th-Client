@@ -100,7 +100,7 @@ export function ParticipantEditor({
               '여행 참여자들이 알아볼 수 있는 닉네임을 적어주세요.\n실명이나 연락처는 입력하지 말아 주세요.'
             }
           </Text>
-          <View className="mt-24">
+          <View className="mt-12">
             <TextField
               label="닉네임"
               showLabel={false}
