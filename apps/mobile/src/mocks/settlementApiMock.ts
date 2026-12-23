@@ -23,7 +23,7 @@ type MockSettlement = Omit<SettlementDetail, 'transfers'> & {
   mySendTotals: CurrencyAmount[] | null;
 };
 
-// 여행 목(tripApiMock)의 참여자 ID와 맞춘다. 1: 관리자, 3: 게스트, 5: 탈퇴 회원
+// 여행 목(tripApiMock)의 참여자 ID와 맞춘다. 1: 관리자, 3: 게스트, 4: 나간 회원, 5: 탈퇴 회원
 const member = (tripId: string, index: number) => `${tripId}-member-${index}`;
 
 function hoursAgo(hours: number) {
@@ -97,19 +97,20 @@ function createOngoingTripSettlements(): MockSettlement[] {
       ],
     },
     {
-      // 받은 송금이 있어 취소할 수 없는 정산, 같은 날짜 세 번째
+      // 받은 송금이 있어 취소할 수 없는 정산, 같은 날짜 세 번째. 나간 회원(4)이 나에게 보낼 송금이 있다.
       settlementId: 'settlement-received',
       tripId,
       status: 'IN_PROGRESS',
       settlementMethod: 'KRW_UNIFIED',
       expenseCount: 2,
       createdAt: hoursAgo(3),
-      totals: [{ currency: 'KRW', amount: '300000.00' }],
+      totals: [{ currency: 'KRW', amount: '400000.00' }],
       hasDeletedRecords: false,
-      tripMemberIds: [m(1), m(2), m(3)],
+      tripMemberIds: [m(1), m(2), m(3), m(4)],
       transfers: [
         transfer('t-rcv-1', m(2), m(1), 'KRW', '100000.00', hoursAgo(1)),
         transfer('t-rcv-2', m(3), m(1), 'KRW', '100000.00'),
+        transfer('t-rcv-3', m(4), m(1), 'KRW', '100000.00'),
       ],
       mySendTotals: [],
     },

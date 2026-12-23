@@ -217,7 +217,10 @@ const mockTripDetails = new Map<string, MockTripDetail>([
           tripNickname: '게스트',
           participantStatus: 'GUEST',
         }),
-        toParticipant('trip-ongoing', 3, { participantStatus: 'LEFT' }),
+        toParticipant('trip-ongoing', 3, {
+          tripNickname: '나간 회원 1',
+          participantStatus: 'LEFT',
+        }),
         toParticipant('trip-ongoing', 4, {
           memberId: null,
           tripNickname: '탈퇴한 사용자 1',

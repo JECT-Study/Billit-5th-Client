@@ -1,5 +1,4 @@
 import type { SettlementDetail } from '@/features/settlement/settlementSchema';
-import { formatParticipantNickname } from '@/features/trip/detail/tripDetailDisplay';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 import { parseApiError } from '@/lib/apiError';
 
@@ -58,7 +57,7 @@ export function getSettlementParticipants(
       };
     const isMe =
       currentMemberId !== null && participant.memberId === currentMemberId;
-    const nickname = formatParticipantNickname(participant);
+    const nickname = participant.tripNickname;
     return isMe
       ? { tripMemberId, label: `${nickname} (나)`, kind: 'me' }
       : { tripMemberId, label: nickname, kind: 'member' };

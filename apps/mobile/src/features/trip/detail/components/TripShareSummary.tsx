@@ -3,10 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import CoinBagSvg from '@/assets/images/trip/share-summary-coin-bag.svg';
 import type { Participant } from '@/features/trip/tripDetailSchema';
-import {
-  formatParticipantNickname,
-  sortTripParticipants,
-} from '@/features/trip/detail/tripDetailDisplay';
+import { sortTripParticipants } from '@/features/trip/detail/tripDetailDisplay';
 import { formatKrw } from '@/features/trip/list/tripListDisplay';
 import { CaretDownSmIcon, CaretUpSmIcon } from '@/shared/ui/icons';
 import { ProfileAvatar } from '@/shared/ui/ProfileAvatar';
@@ -100,7 +97,7 @@ function TripShareSummaryRow({ participant, isMe }: TripShareSummaryRowProps) {
           numberOfLines={1}
           className="text-label-1 shrink font-semibold text-sky-100"
         >
-          {formatParticipantNickname(participant)}
+          {participant.tripNickname}
           {isMe ? ' (나)' : ''}
         </Text>
       </View>

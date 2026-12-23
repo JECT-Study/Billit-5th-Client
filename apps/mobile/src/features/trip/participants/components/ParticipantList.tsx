@@ -113,8 +113,7 @@ export function ParticipantList({
           <Text className="text-muted text-body-2">이전 참여자</Text>
           {previous.map((p) => (
             <Text key={p.tripMemberId} className="text-muted px-18">
-              {p.tripNickname} (
-              {p.participantStatus === 'LEFT' ? '나감' : '탈퇴'})
+              {p.tripNickname}
             </Text>
           ))}
         </View>
