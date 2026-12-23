@@ -55,6 +55,8 @@ curl http://localhost:3000/healthz   # ok
 
 약관 본문은 `apps/web/content/terms/{종류}/{버전}.md`에 있습니다. 통계(`usage_analytics`)와 오류(`error_analytics`)는 `{버전}/collection.md`와 `{버전}/overseas-transfer.md`로 나뉩니다. 빌드할 때 정적으로 만들고, 버전을 뺀 주소(예: `/terms/ocr`)는 현재 버전으로 임시 리다이렉트합니다.
 
+고객지원(`/support`)과 회원탈퇴 안내(`/support/delete-account`) 본문은 `apps/web/content/support/`의 `support.md`, `delete-account.md`에 있습니다. 약관처럼 빌드할 때 정적으로 만듭니다.
+
 ### 개정 절차
 
 1. 기존 버전 파일은 고치지 않고 새 버전 파일(예: `v2.md`)을 추가합니다. 이미 동의한 회원이 동의 당시의 본문을 볼 수 있어야 합니다.
