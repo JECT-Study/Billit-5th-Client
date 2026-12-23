@@ -60,21 +60,6 @@ curl http://localhost:3000/healthz   # ok
 1. 기존 버전 파일은 고치지 않고 새 버전 파일(예: `v2.md`)을 추가합니다. 이미 동의한 회원이 동의 당시의 본문을 볼 수 있어야 합니다.
 2. `apps/web/lib/termsVersions.ts`의 현재 버전과 서버 DB의 시행 버전을 함께 바꿉니다.
 
-### 운영 배포 전에 교체
-
-임시 본문입니다. 파일 첫 줄의 `임시 본문` 주석으로 찾을 수 있습니다.
-
-- `ocr/v1.md`
-- `usage_analytics/v1/collection.md`
-- `usage_analytics/v1/overseas-transfer.md`
-- `error_analytics/v1/collection.md`
-- `error_analytics/v1/overseas-transfer.md`
-
-[Billit-5th-Docs](https://github.com/JECT-Study/Billit-5th-Docs)의 원문을 그대로 옮긴 문서입니다. 운영자 성명과 시행일이 빈칸이고, 처리방침의 통계·오류 수집 근거가 선택 동의 방식과 다르므로 원문을 확정한 뒤 교체합니다.
-
-- `terms/v1.md`
-- `privacy/v1.md`
-
 ## 환경 변수
 
 예시는 각 앱의 `.env.example`에 있습니다.
