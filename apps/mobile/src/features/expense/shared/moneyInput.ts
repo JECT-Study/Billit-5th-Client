@@ -9,3 +9,8 @@ export function formatMoneyInput(value: string): string {
 export function unformatMoneyInput(value: string): string {
   return value.replace(/,/g, '');
 }
+
+// 소수점까지만 입력한 상태는 아직 입력 중으로 보고 형식 오류를 미룬다.
+export function isDecimalPointPending(value: string): boolean {
+  return value.endsWith('.');
+}

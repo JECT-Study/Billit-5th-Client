@@ -23,6 +23,7 @@ type Props = {
   message: string | null;
   toast: { id: number; message: string } | null;
   onNicknameChange: (value: string) => void;
+  onNicknameBlur: () => void;
   onBack: () => void;
   onDelete: () => void;
   onSave: () => void;
@@ -40,6 +41,7 @@ export function ParticipantEditor({
   message,
   toast,
   onNicknameChange,
+  onNicknameBlur,
   onBack,
   onDelete,
   onSave,
@@ -60,6 +62,9 @@ export function ParticipantEditor({
   }
   function handleNicknameChange(value: string) {
     onNicknameChange(value);
+  }
+  function handleNicknameBlur() {
+    onNicknameBlur();
   }
   return (
     <View className="flex-1">
@@ -103,6 +108,7 @@ export function ParticipantEditor({
               placeholder="닉네임을 입력해주세요"
               maxLength={10}
               onChangeText={handleNicknameChange}
+              onBlur={handleNicknameBlur}
               hint="한글, 영문, 숫자 1~10자"
               isHintSatisfied={
                 !isNicknameDuplicated &&

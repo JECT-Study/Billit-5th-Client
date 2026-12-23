@@ -37,6 +37,7 @@ import type {
   ExpenseSplitType,
 } from '@/features/expense/shared/hooks/useExpenseFormFields';
 import { useExpenseFormScroll } from '@/features/expense/shared/hooks/useExpenseFormScroll';
+import { isDecimalPointPending } from '@/features/expense/shared/moneyInput';
 import type { ExpenseFormToast } from '@/features/expense/shared/hooks/useExpenseFormToast';
 import { CURRENCY_CODES, type Currency } from '@/shared/currency';
 import { Button } from '@/shared/ui/Button';
@@ -326,8 +327,14 @@ export function ExpenseForm({
     shouldShowRequiredErrors && !name.trim()
       ? '지출명을 입력해주세요.'
       : undefined;
+  // 다음 버튼을 누르기 전에는 소수점까지만 입력한 값의 형식 오류를 보여주지 않는다.
+  function hideWhileTypingDecimal(value: string, error: string | undefined) {
+    return !shouldShowRequiredErrors && isDecimalPointPending(value)
+      ? undefined
+      : error;
+  }
   const amountError =
-    errors.amountError ||
+    hideWhileTypingDecimal(amount, errors.amountError) ||
     errors.amountMismatchError ||
     (shouldShowRequiredErrors && !amount.trim()
       ? '총 금액을 입력해주세요.'
@@ -335,7 +342,7 @@ export function ExpenseForm({
         ? '통화를 선택해주세요.'
         : undefined);
   const rateError =
-    errors.rateError ||
+    hideWhileTypingDecimal(rateField.exchangeRate, errors.rateError) ||
     (shouldShowRequiredErrors &&
     !isRateFetching &&
     !rateField.exchangeRate.trim()
@@ -431,7 +438,10 @@ export function ExpenseForm({
                 scrollRef={scrollRef}
                 discountFieldRef={discountFieldRef}
                 discount={discount}
-                discountError={errors.discountError}
+                discountError={hideWhileTypingDecimal(
+                  discount,
+                  errors.discountError,
+                )}
                 difference={errors.difference}
                 onChangeDiscount={handleChangeDiscount}
                 onErrorFieldRef={handleItemErrorFieldRef}

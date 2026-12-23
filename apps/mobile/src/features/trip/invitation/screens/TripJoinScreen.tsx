@@ -5,10 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { goToTrips } from '@/features/trip/goToTrips';
 import { useJoinTripMutation } from '@/features/trip/invitation/hooks/useJoinTripMutation';
-import {
-  getTripCreationTextFieldError,
-  nicknameSchema,
-} from '@/features/trip/shared/tripCreationSchema';
+import { useDelayedTripTextFieldError } from '@/features/trip/shared/hooks/useDelayedTripTextFieldError';
+import { nicknameSchema } from '@/features/trip/shared/tripCreationSchema';
 import { getTripJoinErrorResult } from '@/features/trip/invitation/tripJoin';
 import { Button } from '@/shared/ui/Button';
 import { GradientText } from '@/shared/ui/GradientText';
@@ -33,10 +31,7 @@ export function TripJoinScreen() {
 
   const isNicknameValid = nicknameSchema.safeParse(nickname).success;
   // 빈 입력은 형식 오류 대신 제출할 때 필수 입력 토스트로 알린다.
-  const nicknameErrorMessage = getTripCreationTextFieldError(
-    'nickname',
-    nickname,
-  );
+  const nicknameError = useDelayedTripTextFieldError('nickname', nickname);
   const isLeaving = toast?.shouldLeave === true;
 
   function handlePressBack() {
@@ -46,7 +41,12 @@ export function TripJoinScreen() {
   function handleChangeNickname(value: string) {
     setIsRequiredErrorShown(false);
     setIsNicknameRejected(false);
+    nicknameError.clearError();
     setNickname(value);
+  }
+
+  function handleBlurNickname() {
+    nicknameError.validateNow();
   }
 
   async function handleSubmit() {
@@ -55,7 +55,10 @@ export function TripJoinScreen() {
       setToast({ message: REQUIRED_INPUT_MESSAGE, shouldLeave: false });
       return;
     }
-    if (!isNicknameValid) return;
+    if (!isNicknameValid) {
+      nicknameError.validateNow();
+      return;
+    }
     if (!inviteCode) {
       goToTrips();
       return;
@@ -115,9 +118,10 @@ export function TripJoinScreen() {
             placeholder="닉네임을 입력해주세요"
             maxLength={10}
             onChangeText={handleChangeNickname}
+            onBlur={handleBlurNickname}
             hint="한글, 영문, 숫자 1~10자"
             isHintSatisfied={isNicknameValid}
-            errorMessage={nicknameErrorMessage}
+            errorMessage={nicknameError.errorMessage}
             hasError={isRequiredErrorShown || isNicknameRejected}
             showLabel={false}
             autoFocus
