@@ -1,7 +1,6 @@
-import { connection } from 'next/server';
-
 import { CopyCodeButton } from '@/components/CopyCodeButton';
 import { StoreButtons } from '@/components/StoreButtons';
+import { getStoreUrls } from '@/lib/storeUrls';
 
 type InvitationPageProps = {
   params: Promise<{ code: string }>;
@@ -11,9 +10,7 @@ export default async function InvitationPage({ params }: InvitationPageProps) {
   // /invitations/ABC123 으로 들어오면 code는 "ABC123"
   const { code } = await params;
 
-  await connection();
-  const appStoreUrl = process.env.APP_STORE_URL;
-  const playStoreUrl = process.env.PLAY_STORE_URL;
+  const { appStoreUrl, playStoreUrl } = await getStoreUrls();
 
   return (
     <main className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-hidden bg-white px-6 pb-6 pt-[88px]">
