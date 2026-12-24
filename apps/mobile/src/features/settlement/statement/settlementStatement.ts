@@ -30,12 +30,17 @@ export const STATEMENT_DELETED_RECORDS_DESCRIPTION =
 
 const ZERO_AMOUNT = '0.00';
 
-export function sumAmounts(amounts: string[]) {
-  const total = amounts.reduce(
-    (sum, amount) => sum + (parseDecimal(amount) ?? 0n),
-    0n,
+function splitBalanceTotals(balance: string | undefined) {
+  if (balance === undefined) {
+    return { receiveTotal: ZERO_AMOUNT, sendTotal: ZERO_AMOUNT };
+  }
+  const isSending = balance.startsWith('-');
+  const amount = decimalString(
+    parseDecimal(isSending ? balance.slice(1) : balance) ?? 0n,
   );
-  return decimalString(total);
+  return isSending
+    ? { receiveTotal: ZERO_AMOUNT, sendTotal: amount }
+    : { receiveTotal: amount, sendTotal: ZERO_AMOUNT };
 }
 
 export function splitTransfers(
@@ -91,23 +96,20 @@ export function buildStatementSections(
     const currencySends = sends.filter(
       (transfer) => transfer.currency === currency,
     );
+    const currencyTotal = statement.totals.find(
+      (total) => total.currency === currency,
+    );
     return {
       currency,
-      totalAmount:
-        statement.totals.find((total) => total.currency === currency)?.amount ??
-        ZERO_AMOUNT,
+      totalAmount: currencyTotal?.amount ?? ZERO_AMOUNT,
       expenseCount: isUnified
         ? statement.expenseCount
-        : statement.expenses.filter((expense) => expense.currency === currency)
-            .length,
+        : (currencyTotal?.expenseCount ?? 0),
       paidAmount: ownerBalance?.paidAmount ?? ZERO_AMOUNT,
       shareAmount: ownerBalance?.shareAmount ?? ZERO_AMOUNT,
       receives: currencyReceives,
       sends: currencySends,
-      receiveTotal: sumAmounts(
-        currencyReceives.map((transfer) => transfer.amount),
-      ),
-      sendTotal: sumAmounts(currencySends.map((transfer) => transfer.amount)),
+      ...splitBalanceTotals(ownerBalance?.balance),
     };
   });
 }
