@@ -4,6 +4,7 @@ import AddSvg from '@/assets/icons/add.svg';
 import AiSvg from '@/assets/icons/ai.svg';
 import AlertSolidSvg from '@/assets/icons/alert-solid.svg';
 import ArrowLeftSvg from '@/assets/icons/arrow-left.svg';
+import AsteriskFillSvg from '@/assets/icons/asterisk-fill.svg';
 import BellSvg from '@/assets/icons/bell.svg';
 import BellNotificationSvg from '@/assets/icons/bell-notification.svg';
 import BookOpenSvg from '@/assets/icons/book-open.svg';
@@ -30,6 +31,7 @@ import CheckboxCheckSvg from '@/assets/icons/checkbox-check.svg';
 import CheckboxUncheckedSvg from '@/assets/icons/checkbox-unchecked.svg';
 import CheckSvg from '@/assets/icons/check.svg';
 import ClearSvg from '@/assets/icons/clear.svg';
+import ClockCircleFilledSvg from '@/assets/icons/clock-circle-filled.svg';
 import CloseCircleSvg from '@/assets/icons/close-circle.svg';
 import CloseLgSvg from '@/assets/icons/close-lg.svg';
 import CloseMdSvg from '@/assets/icons/close-md.svg';
@@ -51,6 +53,7 @@ import HeartFillSvg from '@/assets/icons/heart-fill.svg';
 import HeartSvg from '@/assets/icons/heart.svg';
 import HomeFillSvg from '@/assets/icons/home-fill.svg';
 import HomeSvg from '@/assets/icons/home.svg';
+import IbmWatsonLanguageTranslatorSvg from '@/assets/icons/ibm-watson-language-translator.svg';
 import IdCardSvg from '@/assets/icons/id-card.svg';
 import ImgAddSvg from '@/assets/icons/img-add.svg';
 import InfoSvg from '@/assets/icons/info.svg';
@@ -83,6 +86,11 @@ export const AddIcon = createIcon(AddSvg, 24, 'AddIcon'); // add (2260:17063)
 export const AiIcon = createIcon(AiSvg, 24, 'AiIcon'); // ai (2260:17132)
 export const AlertSolidIcon = createIcon(AlertSolidSvg, 24, 'AlertSolidIcon'); // clarity:alert-solid (3164:38454)
 export const ArrowLeftIcon = createIcon(ArrowLeftSvg, 24, 'ArrowLeftIcon'); // arrow_left (2260:17113)
+export const AsteriskFillIcon = createIcon(
+  AsteriskFillSvg,
+  24,
+  'AsteriskFillIcon',
+); // asterisk_fill (5108:38531)
 export const BellIcon = createIcon(BellSvg, 24, 'BellIcon'); // bell (2260:17111)
 export const BellNotificationIcon = createIcon(
   BellNotificationSvg,
@@ -165,6 +173,11 @@ export const CheckboxUncheckedIcon = createIcon(
 ); // checkbox_unchecked (2260:17080)
 export const CheckIcon = createIcon(CheckSvg, 24, 'CheckIcon'); // check (2260:17123)
 export const ClearIcon = createIcon(ClearSvg, 24, 'ClearIcon'); // clear (2260:17065)
+export const ClockCircleFilledIcon = createIcon(
+  ClockCircleFilledSvg,
+  24,
+  'ClockCircleFilledIcon',
+); // ant-design:clock-circle-filled (4386:35644)
 export const CloseCircleIcon = createIcon(
   CloseCircleSvg,
   24,
@@ -194,6 +207,11 @@ export const HeartFillIcon = createIcon(HeartFillSvg, 24, 'HeartFillIcon'); // h
 export const HeartIcon = createIcon(HeartSvg, 24, 'HeartIcon'); // heart (2260:17078)
 export const HomeFillIcon = createIcon(HomeFillSvg, 24, 'HomeFillIcon'); // home_fill (2438:17409)
 export const HomeIcon = createIcon(HomeSvg, 24, 'HomeIcon'); // home (2260:17097)
+export const IbmWatsonLanguageTranslatorIcon = createIcon(
+  IbmWatsonLanguageTranslatorSvg,
+  24,
+  'IbmWatsonLanguageTranslatorIcon',
+); // carbon:ibm-watson-language-translator (4662:55363)
 export const IdCardIcon = createIcon(IdCardSvg, 24, 'IdCardIcon'); // id_card (2438:17416)
 export const ImgAddIcon = createIcon(ImgAddSvg, 24, 'ImgAddIcon'); // img_add (2260:17127)
 export const InfoIcon = createIcon(InfoSvg, 24, 'InfoIcon'); // info (2260:17136)
@@ -245,7 +263,7 @@ export const StoreAltFilledIcon = createIcon(
 export const TrashFillIcon = createIcon(TrashFillSvg, 24, 'TrashFillIcon'); // trash_fill (2260:17163)
 export const TriangleDownFillIcon = createIcon(
   TriangleDownFillSvg,
-  20,
+  24,
   'TriangleDownFillIcon',
 ); // triangle_down_fill (2260:17153)
 export const UserFillIcon = createIcon(UserFillSvg, 24, 'UserFillIcon'); // user_fill (2260:17107)

@@ -36,7 +36,7 @@ import {
 } from '@/features/expense/shared/moneyInput';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 import type { Currency } from '@/shared/currency';
-import ExpenseItemRemoveIcon from '@/assets/icons/expense-item-remove.svg';
+import ExpenseItemRemoveIcon from '@/assets/images/expense/item-remove.svg';
 import { TriangleDownFillIcon } from '@/shared/ui/icons';
 import { EXPENSE_INPUT_TEXT_STYLE } from '@/features/expense/shared/components/expenseInputStyle';
 import { NumericKeyboardAccessory } from '@/features/expense/shared/components/NumericKeyboardAccessory';

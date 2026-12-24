@@ -2,10 +2,10 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import Won from '@/assets/icons/settlement-method-won.svg';
-import SmallWon from '@/assets/icons/settlement-method-won-small.svg';
-import Dollar from '@/assets/icons/settlement-method-dollar.svg';
-import Yen from '@/assets/icons/settlement-method-yen.svg';
+import Won from '@/assets/images/settlement/method-won.svg';
+import SmallWon from '@/assets/images/settlement/method-won-small.svg';
+import Dollar from '@/assets/images/settlement/method-dollar.svg';
+import Yen from '@/assets/images/settlement/method-yen.svg';
 import { formatExpenseAmount } from '@/features/expense/shared/expenseDisplay';
 import {
   CURRENCY_NAMES,
