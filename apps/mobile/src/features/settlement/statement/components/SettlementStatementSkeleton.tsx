@@ -7,8 +7,8 @@ export function SettlementStatementSkeleton() {
     <View className="gap-30">
       <View className="flex-row items-end justify-between">
         <View className="gap-6">
-          <Skeleton className="rounded-6 h-[32px] w-[160px]" />
-          <Skeleton className="rounded-6 h-[14px] w-[100px]" />
+          <Skeleton className="rounded-6 h-32 w-[160px]" />
+          <Skeleton className="rounded-6 h-14 w-[100px]" />
         </View>
         <Skeleton className="rounded-100 h-30 w-[64px]" />
       </View>

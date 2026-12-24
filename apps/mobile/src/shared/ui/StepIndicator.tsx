@@ -26,7 +26,7 @@ export function StepIndicator({
       {steps.map((stepIndex) => (
         <View
           key={stepIndex}
-          className={`h-[2px] flex-1 ${stepIndex <= currentStepIndex ? 'bg-gray-6' : 'bg-gray-2'}`}
+          className={`h-2 flex-1 ${stepIndex <= currentStepIndex ? 'bg-gray-6' : 'bg-gray-2'}`}
         />
       ))}
     </View>

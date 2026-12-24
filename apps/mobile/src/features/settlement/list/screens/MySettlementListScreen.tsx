@@ -95,7 +95,7 @@ export function MySettlementListScreen({
             {tripName}
           </Text>
         ) : tripNameQuery.isPending ? (
-          <Skeleton className="rounded-6 h-[32px] w-[200px]" />
+          <Skeleton className="rounded-6 h-32 w-[200px]" />
         ) : null}
         <View className="mt-16">
           <SettlementFilterChips value={status} onChange={handleChangeStatus} />

@@ -6,18 +6,18 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 export function TripListItemSkeleton() {
   return (
     <View className="gap-8 px-10 py-12">
-      <View className="gap-[18px]">
+      <View className="gap-18">
         <View className="flex-row items-start justify-between">
           <View className="gap-4">
-            <Skeleton className="rounded-6 my-[2px] h-[20px] w-[134px]" />
-            <Skeleton className="rounded-6 my-[2px] h-[12px] w-[150px]" />
+            <Skeleton className="rounded-6 my-2 h-20 w-[134px]" />
+            <Skeleton className="rounded-6 my-2 h-12 w-[150px]" />
           </View>
           <Skeleton className="rounded-6 h-[22px] w-[46px]" />
         </View>
-        <Skeleton className="rounded-r-6 h-[4px] w-full" />
+        <Skeleton className="rounded-r-6 h-4 w-full" />
       </View>
       <View className="items-end">
-        <Skeleton className="rounded-6 my-[2px] h-[10px] w-[78px]" />
+        <Skeleton className="rounded-6 my-2 h-10 w-[78px]" />
       </View>
     </View>
   );

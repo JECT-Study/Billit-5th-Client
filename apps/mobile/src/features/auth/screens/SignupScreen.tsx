@@ -352,7 +352,7 @@ export function SignupScreen() {
                 {[0, 1, 2, 3].map((key) => (
                   <View key={key} className="h-24 flex-row items-center gap-10">
                     <Skeleton className="rounded-4 h-24 w-24" />
-                    <Skeleton className="rounded-4 h-[16px] w-[160px]" />
+                    <Skeleton className="rounded-4 h-16 w-[160px]" />
                   </View>
                 ))}
               </View>

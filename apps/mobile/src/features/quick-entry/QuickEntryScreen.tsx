@@ -275,8 +275,8 @@ function QuickEntryTripListSkeleton() {
           className="border-gray-3 h-[72px] flex-row items-center justify-between border-b px-6"
         >
           <View className="flex-1">
-            <Skeleton className="rounded-6 my-[4px] h-[14px] w-[140px]" />
-            <Skeleton className="rounded-6 my-[2px] h-[10px] w-[110px]" />
+            <Skeleton className="rounded-6 my-4 h-14 w-[140px]" />
+            <Skeleton className="rounded-6 my-2 h-10 w-[110px]" />
           </View>
           <Skeleton className="rounded-6 h-24 w-24" />
         </View>

@@ -15,7 +15,7 @@ export function ExpenseListSkeleton() {
           key={groupKey}
           className="bg-light-gray rounded-12 px-18 gap-6 pb-2 pt-10"
         >
-          <Skeleton className="rounded-6 h-[14px] w-[96px]" />
+          <Skeleton className="rounded-6 h-14 w-[96px]" />
           <View>
             {ROW_KEYS.map((rowKey) => (
               <ExpenseRowSkeleton key={rowKey} />

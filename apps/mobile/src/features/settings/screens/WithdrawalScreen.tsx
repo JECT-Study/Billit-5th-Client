@@ -202,7 +202,7 @@ export function WithdrawalScreen() {
                   family="suit-semibold"
                   className="text-heading-1 font-semibold"
                   startColor={COLORS['gray-8']}
-                  endColor="#43A0BF"
+                  endColor={COLORS['teal-gradient-end']}
                   accessibilityRole="header"
                 />
                 <Text className="text-caption-1 text-sky-80 mt-10 font-medium">
@@ -243,7 +243,7 @@ export function WithdrawalScreen() {
                     </View>
                   </View>
                 ) : null}
-                {count > 0 ? <View className="min-h-[58px] flex-1" /> : null}
+                {count > 0 ? <View className="min-h-58 flex-1" /> : null}
                 <View
                   className={`bg-gray-1 rounded-16 gap-14 p-16 ${count > 0 ? '' : 'mt-32'}`}
                 >
@@ -288,7 +288,7 @@ export function WithdrawalScreen() {
                   family="suit-semibold"
                   className="text-heading-1 font-semibold"
                   startColor={COLORS['gray-8']}
-                  endColor="#43A0BF"
+                  endColor={COLORS['teal-gradient-end']}
                   accessibilityRole="header"
                 />
                 <Text className="text-caption-1 text-sky-80 mt-10 font-medium">

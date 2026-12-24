@@ -7,8 +7,8 @@ export function TripRowSkeleton() {
   return (
     <View className="border-default pr-18 flex-row items-center justify-between border-b py-12 pl-6">
       <View className="flex-1 pr-12">
-        <Skeleton className="rounded-6 my-[4px] h-[14px] w-[140px]" />
-        <Skeleton className="rounded-6 my-[2px] h-[10px] w-[110px]" />
+        <Skeleton className="rounded-6 my-4 h-14 w-[140px]" />
+        <Skeleton className="rounded-6 my-2 h-10 w-[110px]" />
       </View>
     </View>
   );

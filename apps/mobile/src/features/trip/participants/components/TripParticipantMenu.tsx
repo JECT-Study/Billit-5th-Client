@@ -25,7 +25,7 @@ export function TripParticipantMenu({ onShare, onSettings }: Props) {
       <Pressable
         accessibilityRole="menuitem"
         onPress={handleShare}
-        className="h-[40px] items-center justify-center px-10"
+        className="h-40 items-center justify-center px-10"
       >
         <Text className="text-label-1 text-strong font-medium">
           초대코드 공유
@@ -34,7 +34,7 @@ export function TripParticipantMenu({ onShare, onSettings }: Props) {
       <Pressable
         accessibilityRole="menuitem"
         onPress={handleSettings}
-        className="h-[40px] items-center justify-center px-10"
+        className="h-40 items-center justify-center px-10"
       >
         <Text className="text-label-1 text-strong font-medium">
           여행방 설정

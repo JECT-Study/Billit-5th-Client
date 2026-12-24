@@ -28,7 +28,7 @@ export function TripKebabMenu({
       <Pressable
         accessibilityRole="menuitem"
         onPress={handlePressCreateTrip}
-        className="h-[40px] items-center justify-center px-10 py-6"
+        className="h-40 items-center justify-center px-10 py-6"
       >
         <Text className="text-label-1 text-strong font-medium">
           새 여행방 만들기
@@ -37,7 +37,7 @@ export function TripKebabMenu({
       <Pressable
         accessibilityRole="menuitem"
         onPress={handlePressJoinWithInviteCode}
-        className="h-[40px] items-center justify-center px-10 py-6"
+        className="h-40 items-center justify-center px-10 py-6"
       >
         <Text className="text-label-1 text-strong font-medium">
           초대코드 입력
