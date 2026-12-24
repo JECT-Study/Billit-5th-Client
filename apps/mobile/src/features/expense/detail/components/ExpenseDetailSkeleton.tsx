@@ -15,23 +15,23 @@ export function ExpenseDetailSkeleton() {
       className="px-24 pt-14"
     >
       <View className="flex-row items-center justify-between gap-12">
-        <Skeleton className="rounded-6 my-[2px] h-[12px] w-[120px]" />
-        <Skeleton className="rounded-6 my-[2px] h-[12px] w-[64px]" />
+        <Skeleton className="rounded-6 my-2 h-12 w-[120px]" />
+        <Skeleton className="rounded-6 my-2 h-12 w-[64px]" />
       </View>
       <View className="mt-2">
-        <Skeleton className="rounded-6 my-[4px] h-[22px] w-[160px]" />
+        <Skeleton className="rounded-6 h-22 my-4 w-[160px]" />
       </View>
       <View className="bg-sky-10 rounded-8 mt-12 gap-6 px-12 py-10">
         {INFO_ROW_KEYS.map((key) => (
           <View key={key} className="flex-row items-center justify-between">
-            <Skeleton className="rounded-6 my-[2px] h-[10px] w-[44px]" />
-            <Skeleton className="rounded-6 my-[2px] h-[10px] w-[96px]" />
+            <Skeleton className="rounded-6 my-2 h-10 w-[44px]" />
+            <Skeleton className="rounded-6 my-2 h-10 w-[96px]" />
           </View>
         ))}
       </View>
       <View className="mt-16 h-24 flex-row items-center justify-between">
-        <Skeleton className="rounded-6 h-[14px] w-[88px]" />
-        <Skeleton className="rounded-6 h-[14px] w-[14px]" />
+        <Skeleton className="rounded-6 h-14 w-[88px]" />
+        <Skeleton className="rounded-6 h-14 w-14" />
       </View>
       <View className="mt-14">
         {SHARE_ROW_KEYS.map((key) => (
@@ -42,13 +42,13 @@ export function ExpenseDetailSkeleton() {
             <View className="flex-1 flex-row items-center gap-6 py-2 pr-10">
               <Skeleton className="h-32 w-32 rounded-full" />
               <View className="gap-2">
-                <Skeleton className="rounded-6 my-[3px] h-[14px] w-[64px]" />
-                <Skeleton className="rounded-6 my-[2px] h-[12px] w-[100px]" />
+                <Skeleton className="rounded-6 my-[3px] h-14 w-[64px]" />
+                <Skeleton className="rounded-6 my-2 h-12 w-[100px]" />
               </View>
             </View>
             <View className="items-end gap-2">
-              <Skeleton className="rounded-6 my-[4px] h-[16px] w-[72px]" />
-              <Skeleton className="rounded-6 my-[2px] h-[12px] w-[56px]" />
+              <Skeleton className="rounded-6 my-4 h-16 w-[72px]" />
+              <Skeleton className="rounded-6 my-2 h-12 w-[56px]" />
             </View>
           </View>
         ))}

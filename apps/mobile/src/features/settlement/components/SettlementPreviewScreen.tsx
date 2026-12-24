@@ -8,6 +8,7 @@ import type { SettlementPreview } from '@/features/settlement/settlementSchema';
 import type { TripDetail } from '@/features/trip/tripDetailSchema';
 import { Button } from '@/shared/ui/Button';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
+import { COLORS } from '@/theme/theme.generated';
 
 type Props = {
   preview: SettlementPreview;
@@ -70,8 +71,12 @@ export function SettlementPreviewScreen({
                   x2="0"
                   y2="1"
                 >
-                  <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0} />
-                  <Stop offset="0.6528" stopColor="#FFFFFF" stopOpacity={1} />
+                  <Stop offset="0" stopColor={COLORS.white} stopOpacity={0} />
+                  <Stop
+                    offset="0.6528"
+                    stopColor={COLORS.white}
+                    stopOpacity={1}
+                  />
                 </LinearGradient>
               </Defs>
               <Rect

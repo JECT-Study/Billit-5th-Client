@@ -59,7 +59,7 @@ export function ReceiptConsentDialog({
         accessibilityRole="link"
         onPress={handlePressTerms}
         hitSlop={8}
-        className="mt-[22px] self-center"
+        className="mt-22 self-center"
       >
         <Text className="text-body-2 text-sky-60 font-semibold underline">
           {RECEIPT_CONSENT_DIALOG_CONTENT.termsLabel}

@@ -46,23 +46,23 @@ const TONE_STYLES: Record<
     labelClassName: 'text-caption-2 text-gray-6 font-semibold',
   },
   solid: {
-    containerClassName: 'h-[22px] px-8 bg-sky-50',
+    containerClassName: 'h-22 px-8 bg-sky-50',
     labelClassName: 'text-caption-2 text-white font-semibold',
   },
   light: {
-    containerClassName: 'h-[22px] px-8 bg-sky-10',
+    containerClassName: 'h-22 px-8 bg-sky-10',
     labelClassName: 'text-caption-1 text-sky-50 font-semibold',
   },
   subtle: {
-    containerClassName: 'h-[22px] px-8 bg-gray-1',
+    containerClassName: 'h-22 px-8 bg-gray-1',
     labelClassName: 'text-caption-1 text-gray-6 font-semibold',
   },
   muted: {
-    containerClassName: 'h-[22px] px-10 bg-gray-2',
+    containerClassName: 'h-22 px-10 bg-gray-2',
     labelClassName: 'text-caption-1 text-gray-5 font-semibold',
   },
   badge: {
-    containerClassName: 'h-[22px] px-8 bg-sky-50',
+    containerClassName: 'h-22 px-8 bg-sky-50',
     labelClassName: 'text-caption-1 text-white font-medium',
   },
 };

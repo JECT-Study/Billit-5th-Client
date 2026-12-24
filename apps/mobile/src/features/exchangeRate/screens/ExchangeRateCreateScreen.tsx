@@ -190,7 +190,7 @@ function ExchangeRateCreateForm({
     <>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerClassName="gap-[22px] px-24 pt-[46px]"
+        contentContainerClassName="gap-22 px-24 pt-[46px]"
         contentContainerStyle={{ flexGrow: 1 }}
       >
         <View className="gap-10">

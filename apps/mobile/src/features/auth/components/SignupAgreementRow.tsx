@@ -1,8 +1,8 @@
 import { Pressable, View } from 'react-native';
 
-import AsteriskSvg from '@/assets/images/signup/asterisk.svg';
 import { Checkbox } from '@/shared/ui/Checkbox';
 import { CaretRightMdIcon } from '@/shared/ui/icons';
+import { RequiredMark } from '@/shared/ui/RequiredMark';
 import { Text } from '@/shared/ui/Text';
 import { COLORS } from '@/theme/theme.generated';
 
@@ -89,8 +89,4 @@ export function SignupAgreementRow({
       )}
     </View>
   );
-}
-
-function RequiredMark() {
-  return <AsteriskSvg width={9} height={9} />;
 }

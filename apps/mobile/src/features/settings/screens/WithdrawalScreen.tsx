@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import WithdrawalRequiredIcon from '@/assets/icons/withdrawal-required.svg';
 import { clearLocalSession } from '@/features/auth/services/clearLocalSession';
 import { SessionExpiredError } from '@/features/auth/services/tokenRefresh';
 import { useMyProfileQuery } from '@/features/settings/hooks/useMyProfileQuery';
@@ -37,6 +36,7 @@ import {
   InfoWarningIcon,
 } from '@/shared/ui/icons';
 import { NavigationHeader } from '@/shared/ui/NavigationHeader';
+import { RequiredMark } from '@/shared/ui/RequiredMark';
 import { StepIndicator } from '@/shared/ui/StepIndicator';
 import { Text } from '@/shared/ui/Text';
 import { Toast } from '@/shared/ui/Toast';
@@ -202,7 +202,7 @@ export function WithdrawalScreen() {
                   family="suit-semibold"
                   className="text-heading-1 font-semibold"
                   startColor={COLORS['gray-8']}
-                  endColor="#43A0BF"
+                  endColor={COLORS['teal-gradient-end']}
                   accessibilityRole="header"
                 />
                 <Text className="text-caption-1 text-sky-80 mt-10 font-medium">
@@ -243,7 +243,7 @@ export function WithdrawalScreen() {
                     </View>
                   </View>
                 ) : null}
-                {count > 0 ? <View className="min-h-[58px] flex-1" /> : null}
+                {count > 0 ? <View className="min-h-58 flex-1" /> : null}
                 <View
                   className={`bg-gray-1 rounded-16 gap-14 p-16 ${count > 0 ? '' : 'mt-32'}`}
                 >
@@ -288,7 +288,7 @@ export function WithdrawalScreen() {
                   family="suit-semibold"
                   className="text-heading-1 font-semibold"
                   startColor={COLORS['gray-8']}
-                  endColor="#43A0BF"
+                  endColor={COLORS['teal-gradient-end']}
                   accessibilityRole="header"
                 />
                 <Text className="text-caption-1 text-sky-80 mt-10 font-medium">
@@ -340,7 +340,7 @@ export function WithdrawalScreen() {
                   <Text className="text-label-1 text-primary shrink font-semibold">
                     위 내용을 모두 확인했으며 이에 동의합니다.
                   </Text>
-                  <WithdrawalRequiredIcon accessible={false} />
+                  <RequiredMark />
                 </View>
               </Pressable>
             ) : null}

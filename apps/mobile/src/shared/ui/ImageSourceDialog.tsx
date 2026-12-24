@@ -85,7 +85,7 @@ export function ImageSourceDialog({
           style={{ transform: [{ translateY: -12 }] }}
         >
           <View
-            className={`w-full px-24 ${description ? 'mb-16 gap-12' : 'mb-[22px]'}`}
+            className={`w-full px-24 ${description ? 'mb-16 gap-12' : 'mb-22'}`}
           >
             <GradientText
               centered

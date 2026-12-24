@@ -33,14 +33,14 @@ export function TripAddExpenseMenu({
       <Pressable
         accessibilityRole="menuitem"
         onPress={handlePressManualExpense}
-        className="h-[40px] items-center justify-center px-10 py-6"
+        className="h-40 items-center justify-center px-10 py-6"
       >
         <Text className="text-label-1 text-strong font-medium">수기 기록</Text>
       </Pressable>
       <Pressable
         accessibilityRole="menuitem"
         onPress={handlePressReceiptExpense}
-        className="h-[40px] items-center justify-center px-10 py-6"
+        className="h-40 items-center justify-center px-10 py-6"
       >
         <Text className="text-label-1 text-strong font-medium">
           영수증 기록

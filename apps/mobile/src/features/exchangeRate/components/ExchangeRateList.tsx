@@ -60,7 +60,7 @@ export function ExchangeRateList({
       extraData={selectedIds}
       onEndReached={handleEndReached}
       ListHeaderComponent={header}
-      contentContainerClassName="gap-[22px] px-20 pb-24"
+      contentContainerClassName="gap-22 px-20 pb-24"
       ListFooterComponent={
         isFetchingNextPage ? (
           <ActivityIndicator

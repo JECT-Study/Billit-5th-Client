@@ -63,7 +63,7 @@ export function TripListItem<Trip extends TripListItemRow>({
       onPress={handlePress}
       className="gap-8 px-10 py-12"
     >
-      <View className="gap-[18px]">
+      <View className="gap-18">
         <View className="flex-row items-start justify-between">
           <View className="mr-12 flex-1 gap-4">
             <Text
@@ -84,10 +84,10 @@ export function TripListItem<Trip extends TripListItemRow>({
             tone={CHIP_TONES[status]}
           />
         </View>
-        <View className="bg-gray-2 rounded-r-6 h-[4px] w-full">
+        <View className="bg-gray-2 rounded-r-6 h-4 w-full">
           {isOngoing ? (
             <View
-              className="bg-sky-60 rounded-r-6 h-[4px]"
+              className="bg-sky-60 rounded-r-6 h-4"
               style={{ width: `${progressPercent}%` }}
             />
           ) : null}

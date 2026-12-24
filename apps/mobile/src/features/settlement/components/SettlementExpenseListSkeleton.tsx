@@ -14,12 +14,12 @@ export function SettlementExpenseListSkeleton() {
     >
       <View className="flex-row items-center gap-10 px-24 pb-6 pt-32">
         <Skeleton className="rounded-4 h-24 w-24" />
-        <Skeleton className="rounded-6 my-[4px] h-[16px] w-[64px]" />
+        <Skeleton className="rounded-6 my-4 h-16 w-[64px]" />
       </View>
       {GROUP_KEYS.map((groupKey) => (
         <View key={groupKey}>
           <View className="pt-18 px-24 pb-6">
-            <Skeleton className="rounded-6 my-[3px] h-[14px] w-[40px]" />
+            <Skeleton className="rounded-6 my-[3px] h-14 w-40" />
           </View>
           {ROW_KEYS.map((rowKey) => (
             <View
@@ -28,9 +28,9 @@ export function SettlementExpenseListSkeleton() {
             >
               <View className="flex-1 flex-row items-center gap-10">
                 <Skeleton className="rounded-4 h-24 w-24" />
-                <Skeleton className="rounded-6 h-[16px] w-[120px]" />
+                <Skeleton className="rounded-6 h-16 w-[120px]" />
               </View>
-              <Skeleton className="rounded-6 h-[16px] w-[72px]" />
+              <Skeleton className="rounded-6 h-16 w-[72px]" />
             </View>
           ))}
         </View>

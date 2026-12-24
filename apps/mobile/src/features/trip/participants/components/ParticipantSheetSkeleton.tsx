@@ -18,29 +18,29 @@ export function ParticipantSheetSkeleton({
     >
       <View className="flex-row items-start justify-between gap-10">
         <View className="ml-4 gap-2">
-          <Skeleton className="rounded-6 my-[4px] h-[22px] w-[156px]" />
-          <Skeleton className="rounded-6 my-[2px] h-[12px] w-[130px]" />
+          <Skeleton className="rounded-6 h-22 my-4 w-[156px]" />
+          <Skeleton className="rounded-6 my-2 h-12 w-[130px]" />
         </View>
         <Skeleton className="rounded-100 h-28 w-[109px]" />
       </View>
       <View className="mt-30 gap-30 pb-24">
         {emptyCount > 0 ? (
           <View className="gap-8">
-            <Skeleton className="rounded-6 mx-4 my-[3px] h-[16px] w-[40px]" />
+            <Skeleton className="rounded-6 mx-4 my-[3px] h-16 w-40" />
             <View className="gap-12">
               {Array.from({ length: emptyCount }, (_, key) => (
                 <View
                   key={key}
                   className="border-gray-2 px-18 h-48 justify-center border-b"
                 >
-                  <Skeleton className="rounded-6 h-[16px] w-[60px]" />
+                  <Skeleton className="rounded-6 h-16 w-[60px]" />
                 </View>
               ))}
             </View>
           </View>
         ) : null}
         <View className="gap-8">
-          <Skeleton className="rounded-6 mx-4 my-[3px] h-[16px] w-[53px]" />
+          <Skeleton className="rounded-6 mx-4 my-[3px] h-16 w-[53px]" />
           <View style={{ height: Math.max(1, memberCount) * 56 - 8 }}>
             <Skeleton className="rounded-8 h-full w-full" />
           </View>
@@ -48,11 +48,11 @@ export function ParticipantSheetSkeleton({
       </View>
       {!isAdmin ? (
         <View className="items-center pb-20 pt-8">
-          <Skeleton className="rounded-6 my-[2px] h-[12px] w-[150px]" />
+          <Skeleton className="rounded-6 my-2 h-12 w-[150px]" />
         </View>
       ) : emptyCount > 0 ? (
         <View className="gap-8">
-          <Skeleton className="rounded-6 my-[2px] h-[12px] w-[190px] self-center" />
+          <Skeleton className="rounded-6 my-2 h-12 w-[190px] self-center" />
           <View className="flex-row gap-12">
             <View className="flex-1">
               <Skeleton className="rounded-14 h-[56px] w-full" />
@@ -64,7 +64,7 @@ export function ParticipantSheetSkeleton({
         </View>
       ) : (
         <View className="gap-8">
-          <Skeleton className="rounded-8 h-[30px] w-[260px] self-end" />
+          <Skeleton className="rounded-8 h-30 w-[260px] self-end" />
           <Skeleton className="rounded-100 h-[44px] w-[44px] self-end" />
           <Skeleton className="rounded-14 h-[56px] w-full" />
         </View>

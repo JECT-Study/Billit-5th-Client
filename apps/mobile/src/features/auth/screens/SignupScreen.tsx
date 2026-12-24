@@ -308,7 +308,7 @@ export function SignupScreen() {
         isBackDisabled={isRegistrationPending}
       />
       <ScrollView className="flex-1" contentContainerClassName="pb-24 pt-40">
-        <View className="gap-40 px-24">
+        <View className="gap-24 px-24">
           <GradientText
             text="꼭 필요한 동의를 추렸어요."
             size="title-3"
@@ -352,15 +352,15 @@ export function SignupScreen() {
                 {[0, 1, 2, 3].map((key) => (
                   <View key={key} className="h-24 flex-row items-center gap-10">
                     <Skeleton className="rounded-4 h-24 w-24" />
-                    <Skeleton className="rounded-4 h-[16px] w-[160px]" />
+                    <Skeleton className="rounded-4 h-16 w-[160px]" />
                   </View>
                 ))}
               </View>
             </View>
           )}
         </View>
-        <View className="bg-gray-1 mt-24 h-6" />
-        <View className="px-24 pt-24">
+        <View className="bg-gray-1 mt-12 h-6" />
+        <View className="px-24 pt-12">
           <Pressable
             accessibilityRole="button"
             onPress={handlePressPrivacyPolicy}
@@ -375,13 +375,9 @@ export function SignupScreen() {
           </Pressable>
         </View>
       </ScrollView>
-      <View className="px-24 pb-[19px]">
+      <View className="px-24 pb-[29px]">
         <Button
-          label={
-            isRequiredAgreementComplete
-              ? '동의하고 회원가입 완료하기'
-              : '회원가입 완료하기'
-          }
+          label="동의하고 회원가입 완료하기"
           onPress={handlePressCompleteSignup}
           variant={isRequiredAgreementComplete ? 'primary' : 'secondary'}
           isDisabled={isRegistrationPending}

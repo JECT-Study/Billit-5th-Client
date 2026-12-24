@@ -136,7 +136,7 @@ export function SettlementDetailScreen({
       currentMemberId,
     );
     return (
-      <View className="gap-[22px]">
+      <View className="gap-22">
         <GradientText
           text={formatSettlementTitle(detail.createdAt)}
           size="title-3"

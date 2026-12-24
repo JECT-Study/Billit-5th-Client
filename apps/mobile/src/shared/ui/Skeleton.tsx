@@ -13,7 +13,7 @@ const PULSE_DURATION = 800;
 const PULSE_MAX_OPACITY = 0.6;
 
 type SkeletonProps = {
-  // 크기와 모서리를 정한다. 예: "h-[16px] w-[120px] rounded-6"
+  // 크기와 모서리를 정한다. 예: "h-16 w-[120px] rounded-6"
   className?: string;
 };
 

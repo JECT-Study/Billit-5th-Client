@@ -36,7 +36,7 @@ import {
 } from '@/features/expense/shared/moneyInput';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 import type { Currency } from '@/shared/currency';
-import ExpenseItemRemoveIcon from '@/assets/icons/expense-item-remove.svg';
+import ExpenseItemRemoveIcon from '@/assets/images/expense/item-remove.svg';
 import { TriangleDownFillIcon } from '@/shared/ui/icons';
 import { EXPENSE_INPUT_TEXT_STYLE } from '@/features/expense/shared/components/expenseInputStyle';
 import { NumericKeyboardAccessory } from '@/features/expense/shared/components/NumericKeyboardAccessory';
@@ -231,7 +231,7 @@ export function ExpenseItemFields({
             layout={ITEM_LAYOUT_TRANSITION}
             entering={ITEM_ENTER_TRANSITION}
             exiting={ITEM_EXIT_TRANSITION}
-            className="rounded-12 gap-[22px] overflow-hidden px-12 py-16"
+            className="rounded-12 gap-22 overflow-hidden px-12 py-16"
             style={{ backgroundColor: COLORS['light-gray'] }}
           >
             <View

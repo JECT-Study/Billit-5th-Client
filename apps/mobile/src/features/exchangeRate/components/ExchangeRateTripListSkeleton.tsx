@@ -14,7 +14,7 @@ export function ExchangeRateTripListSkeleton() {
       className="gap-10 px-24"
     >
       <View className="pt-30">
-        <Skeleton className="rounded-6 my-[2px] h-[12px] w-[80px]" />
+        <Skeleton className="rounded-6 my-2 h-12 w-[80px]" />
       </View>
       {ROW_KEYS.map((key) => (
         <TripRowSkeleton key={key} />

@@ -62,7 +62,7 @@ export function ConfirmDialog({
         </Text>
         {Array.isArray(description) ? (
           // 글머리를 별도 칸에 두면 항목 길이에 따라 문구와 떨어져 보여서 첫 줄 앞에 붙여 함께 가운데 정렬함
-          <View className="mt-[22px] gap-8">
+          <View className="mt-22 gap-8">
             {description.map((item) => (
               <Text
                 key={item}
@@ -74,13 +74,13 @@ export function ConfirmDialog({
             ))}
           </View>
         ) : (
-          <Text className="text-primary text-body-2 mt-[22px] text-center font-semibold">
+          <Text className="text-primary text-body-2 mt-22 text-center font-semibold">
             {description}
           </Text>
         )}
         {children}
         <View
-          className={`${compactActions ? 'mt-[22px]' : 'mt-[42px]'} flex-row gap-12`}
+          className={`${compactActions ? 'mt-22' : 'mt-[42px]'} flex-row gap-12`}
         >
           <Button
             label={cancelLabel}

@@ -8,7 +8,7 @@ const DOT_KEYS = ['first', 'second', 'third'] as const;
 export function TripCardSkeleton() {
   return (
     <View>
-      <View className="py-[14px]">
+      <View className="py-14">
         <Skeleton className="rounded-24 h-[172px] w-full" />
       </View>
       <View className="mt-[3px] flex-row items-center justify-center gap-6">
