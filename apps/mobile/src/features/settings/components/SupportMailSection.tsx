@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { Modal } from 'react-native';
 
+import {
+  isTermsContentUrl,
+  openTermsContent,
+} from '@/features/auth/services/openTermsContent';
 import { SettingsMenuRow } from '@/features/settings/components/SettingsMenuRow';
 import { SettingsMenuSection } from '@/features/settings/components/SettingsMenuSection';
 import {
@@ -9,12 +13,20 @@ import {
   SUPPORT_EMAIL,
   type SupportMailType,
 } from '@/features/settings/supportMail';
+import { getPrivacyPolicyUrl } from '@/lib/webUrl';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
-import { Bug24RegularIcon, ChatConversationIcon } from '@/shared/ui/icons';
+import {
+  Bug24RegularIcon,
+  ChatConversationIcon,
+  InfoIcon,
+} from '@/shared/ui/icons';
 import { Toast } from '@/shared/ui/Toast';
 
 const COPY_SUCCEEDED_MESSAGE = '메일 주소를 복사했어요';
 const COPY_FAILED_MESSAGE = '복사하지 못했어요';
+const PRIVACY_POLICY_NOT_READY_MESSAGE = '안내 내용을 준비하고 있어요.';
+const PRIVACY_POLICY_OPEN_FAILED_MESSAGE =
+  '개인정보 처리방침을 열지 못했어요. 잠시 후 다시 시도해주세요.';
 
 type SupportMailSectionProps = {
   onShowToast: (message: string) => void;
@@ -38,6 +50,23 @@ export function SupportMailSection({ onShowToast }: SupportMailSectionProps) {
 
   function handlePressInquiry() {
     void handleOpenMail('inquiry');
+  }
+
+  async function handleOpenPrivacyPolicy() {
+    const url = getPrivacyPolicyUrl();
+    if (!url || !isTermsContentUrl(url)) {
+      onShowToast(PRIVACY_POLICY_NOT_READY_MESSAGE);
+      return;
+    }
+    try {
+      await openTermsContent(url);
+    } catch {
+      onShowToast(PRIVACY_POLICY_OPEN_FAILED_MESSAGE);
+    }
+  }
+
+  function handlePressPrivacyPolicy() {
+    void handleOpenPrivacyPolicy();
   }
 
   function handleCloseDialog() {
@@ -76,6 +105,11 @@ export function SupportMailSection({ onShowToast }: SupportMailSectionProps) {
           label="문의 및 신고"
           icon={ChatConversationIcon}
           onPress={handlePressInquiry}
+        />
+        <SettingsMenuRow
+          label="개인정보 처리방침"
+          icon={InfoIcon}
+          onPress={handlePressPrivacyPolicy}
         />
       </SettingsMenuSection>
 
