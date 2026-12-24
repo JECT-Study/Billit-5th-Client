@@ -1,0 +1,128 @@
+# 웹(apps/web) 컨테이너 배포. 빌드, 배포는 Billit-5th-Infra 공통 워크플로를 호출함
+#  - develop push: 검사 → ARM64 이미지 빌드(GHCR ject-fe) → 개발 서버 자동 배포 → 커밋에 ject/dev-verified 기록
+#  - main push: 다시 빌드하지 않고 최신 웹 변경 커밋의 dev 검증 이미지를 찾아 운영 배포(production 승인 필요)
+#  - 수동 실행: prod deploy에서 image, commit을 비우면 main push와 같은 방식으로 찾음. 롤백은 action=rollback
+#  - 자동 배포는 저장소 변수 CD_ENABLED가 true일 때만 동작함(Environments, 비밀값 등록 전에는 건너뜀)
+# 공통 워크플로를 고치면 아래 참조 SHA도 함께 올림
+name: web-cd
+
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - 'apps/web/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'turbo.json'
+      - '.nvmrc'
+      - '.dockerignore'
+      - '.github/workflows/web-cd.yml'
+      - '.github/workflows/ci.yml'
+  workflow_dispatch:
+    inputs:
+      environment: { type: choice, options: [prod, dev], default: prod }
+      action: { type: choice, options: [deploy, rollback], default: deploy }
+      image:
+        type: string
+        required: false
+        description: 'deploy: ghcr.io/ject-study/ject-fe@sha256:... (prod는 비우면 자동으로 찾음)'
+      commit:
+        type: string
+        required: false
+        description: 'prod deploy: 이미지를 만든 커밋 SHA(40자, 비우면 자동으로 찾음)'
+
+permissions:
+  contents: read
+
+# 연달아 머지돼도 배포가 차례대로 돌게 함. 대기 중인 실행은 최신 것만 남음
+concurrency:
+  group: web-cd-${{ inputs.environment || (github.ref_name == 'main' && 'prod') || 'dev' }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name == 'push' && github.ref_name == 'develop' && vars.CD_ENABLED == 'true'
+    uses: ./.github/workflows/ci.yml
+    with:
+      web_only: true
+
+  build:
+    needs: check
+    permissions: { contents: read, packages: write }
+    uses: JECT-Study/Billit-5th-Infra/.github/workflows/build-arm64.yml@2c4523f36c3f2c0c223b7a3e1af9aa2421607abe
+    with:
+      dockerfile: apps/web/Dockerfile
+      image_name: ject-fe
+
+  deploy-dev:
+    needs: build
+    permissions: { contents: read, packages: read, statuses: write }
+    uses: JECT-Study/Billit-5th-Infra/.github/workflows/deploy-via-bastion.yml@2c4523f36c3f2c0c223b7a3e1af9aa2421607abe
+    with:
+      environment: dev
+      service: fe
+      image: ${{ needs.build.outputs.image }}
+      commit: ${{ github.sha }}
+    secrets: inherit
+
+  # 배포 대상 정하기. 최신 웹 변경 커밋이 아직 dev 검증 전이면 옛 이미지를 고르지 않고 실패함
+  resolve:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref_name == 'main' && vars.CD_ENABLED == 'true')
+    runs-on: ubuntu-24.04
+    permissions: { contents: read, statuses: read }
+    outputs:
+      environment: ${{ steps.find.outputs.environment }}
+      image: ${{ steps.find.outputs.image }}
+      commit: ${{ steps.find.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.environment || 'prod' }}
+          ACTION: ${{ inputs.action || 'deploy' }}
+          IMAGE: ${{ inputs.image }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          if [ "$TARGET" = prod ] && [ "$ACTION" = deploy ] && [ -z "$IMAGE" ] && [ -z "$COMMIT" ]; then
+            COMMIT=$(git log -1 --format=%H HEAD -- apps/web packages package.json pnpm-lock.yaml \
+              pnpm-workspace.yaml turbo.json .nvmrc .dockerignore .github/workflows/web-cd.yml .github/workflows/ci.yml)
+            [ -n "$COMMIT" ] || { echo "::error::웹 변경 커밋을 찾지 못함"; exit 1; }
+            digest=$(gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT/statuses" \
+              --jq 'first(.[] | select(.context=="ject/dev-verified" and .state=="success") | .description) // empty')
+            if [ -z "$digest" ]; then
+              echo "::error::최신 웹 변경 커밋 ${COMMIT:0:7}의 dev 배포 기록이 없음. develop cd가 끝난 뒤 Re-run 하거나 image, commit을 직접 넣어 실행"
+              exit 1
+            fi
+            IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ject-fe@$digest"
+          fi
+          {
+            echo "environment=$TARGET"
+            echo "image=$IMAGE"
+            echo "commit=$COMMIT"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### 배포 대상 ($TARGET $ACTION)"
+            echo "- image: \`${IMAGE:-없음}\`"
+            if [ -n "$COMMIT" ]; then
+              echo "- commit: ${COMMIT:0:7} $(git log -1 --format=%s "$COMMIT" 2>/dev/null || true)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-manual:
+    needs: resolve
+    permissions: { contents: read, packages: read, statuses: write }
+    uses: JECT-Study/Billit-5th-Infra/.github/workflows/deploy-via-bastion.yml@2c4523f36c3f2c0c223b7a3e1af9aa2421607abe
+    with:
+      environment: ${{ needs.resolve.outputs.environment }}
+      service: fe
+      action: ${{ inputs.action || 'deploy' }}
+      image: ${{ needs.resolve.outputs.image }}
+      commit: ${{ needs.resolve.outputs.commit }}
+    secrets: inherit
