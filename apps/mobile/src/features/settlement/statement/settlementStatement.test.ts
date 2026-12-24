@@ -13,7 +13,6 @@ import {
   getStatementParticipantLabel,
   isMyStatement,
   splitTransfers,
-  sumAmounts,
 } from '@/features/settlement/statement/settlementStatement';
 import type { Participant } from '@/features/trip/tripDetailSchema';
 
@@ -64,7 +63,7 @@ function statement(
     settlementMethod: 'KRW_UNIFIED',
     expenseCount: 3,
     createdAt: '2026-10-27T03:00:00Z',
-    totals: [{ currency: 'KRW', amount: '30000.00' }],
+    totals: [{ currency: 'KRW', amount: '30000.00', expenseCount: 3 }],
     tripName: '도쿄 여행',
     hasDeletedRecords: false,
     tripMemberId: 'm-1',
@@ -102,27 +101,18 @@ function statement(
     transfers: [
       transfer('t-1', 'm-2', 'm-1', '5000.10'),
       transfer('t-2', 'm-3', 'm-1', '4999.90'),
-      transfer('t-3', 'm-1', 'm-4', '100.00'),
     ],
     expenses: [],
     ...overrides,
   };
 }
 
-describe('sumAmounts', () => {
-  it('부동소수점 오차 없이 소수점 2자리 문자열을 더한다', () => {
-    expect(sumAmounts(['0.10', '0.20'])).toBe('0.30');
-    expect(sumAmounts(['5000.10', '4999.90'])).toBe('10000.00');
-  });
-
-  it('빈 목록은 0이다', () => {
-    expect(sumAmounts([])).toBe('0.00');
-  });
-});
-
 describe('splitTransfers', () => {
   it('정산서 주인이 받는 송금과 보내는 송금으로 나눈다', () => {
-    const { receives, sends } = splitTransfers(statement().transfers, 'm-1');
+    const { receives, sends } = splitTransfers(
+      [...statement().transfers, transfer('t-3', 'm-1', 'm-4', '100.00')],
+      'm-1',
+    );
     expect(receives.map((item) => item.transferId)).toEqual(['t-1', 't-2']);
     expect(sends.map((item) => item.transferId)).toEqual(['t-3']);
   });
@@ -147,9 +137,106 @@ describe('buildStatementSections', () => {
         paidAmount: '20000.00',
         shareAmount: '10000.00',
         receiveTotal: '10000.00',
-        sendTotal: '100.00',
+        sendTotal: '0.00',
       }),
     ]);
+  });
+
+  it('송금이 삭제돼도 보낼 돈은 정산서 주인의 음수 balance에서 -를 뗀 값이다', () => {
+    const [section] = buildStatementSections(
+      statement({
+        balances: [
+          {
+            tripMemberId: 'm-1',
+            currency: 'KRW',
+            paidAmount: '0.00',
+            shareAmount: '12000.00',
+            balance: '-12000.00',
+          },
+        ],
+        transfers: [],
+      }),
+    );
+    expect(section).toEqual(
+      expect.objectContaining({
+        sends: [],
+        receiveTotal: '0.00',
+        sendTotal: '12000.00',
+      }),
+    );
+  });
+
+  it('송금이 삭제돼도 받을 돈은 정산서 주인의 양수 balance다', () => {
+    const [section] = buildStatementSections(
+      statement({
+        balances: [
+          {
+            tripMemberId: 'm-1',
+            currency: 'KRW',
+            paidAmount: '24000.00',
+            shareAmount: '12000.00',
+            balance: '12000.00',
+          },
+        ],
+        transfers: [],
+      }),
+    );
+    expect(section).toEqual(
+      expect.objectContaining({
+        receives: [],
+        receiveTotal: '12000.00',
+        sendTotal: '0.00',
+      }),
+    );
+  });
+
+  it('balance가 0이거나 주인의 balance가 없으면 받을 돈과 보낼 돈이 모두 0이다', () => {
+    const zeroBalance = {
+      tripMemberId: 'm-1',
+      currency: 'KRW' as const,
+      paidAmount: '10000.00',
+      shareAmount: '10000.00',
+      balance: '0.00',
+    };
+    for (const balances of [[zeroBalance], []]) {
+      expect(
+        buildStatementSections(statement({ balances, transfers: [] }))[0],
+      ).toEqual(
+        expect.objectContaining({ receiveTotal: '0.00', sendTotal: '0.00' }),
+      );
+    }
+  });
+
+  it('다른 참여자의 정산서면 그 참여자의 balance로 계산한다', () => {
+    const [section] = buildStatementSections(
+      statement({
+        tripMemberId: 'm-2',
+        balances: [
+          {
+            tripMemberId: 'm-1',
+            currency: 'KRW',
+            paidAmount: '20000.00',
+            shareAmount: '10000.00',
+            balance: '10000.00',
+          },
+          {
+            tripMemberId: 'm-2',
+            currency: 'KRW',
+            paidAmount: '0.00',
+            shareAmount: '10000.00',
+            balance: '-10000.00',
+          },
+        ],
+        transfers: [],
+      }),
+    );
+    expect(section).toEqual(
+      expect.objectContaining({
+        paidAmount: '0.00',
+        receiveTotal: '0.00',
+        sendTotal: '10000.00',
+      }),
+    );
   });
 
   it('통화별 정산은 balances의 통화마다 섹션을 만들고 송금이 없으면 합계 0이다', () => {
@@ -157,8 +244,8 @@ describe('buildStatementSections', () => {
       statement({
         settlementMethod: 'BY_CURRENCY',
         totals: [
-          { currency: 'USD', amount: '88.00' },
-          { currency: 'JPY', amount: '1000.00' },
+          { currency: 'USD', amount: '88.00', expenseCount: 2 },
+          { currency: 'JPY', amount: '1000.00', expenseCount: 1 },
         ],
         balances: [
           {
@@ -214,6 +301,52 @@ describe('buildStatementSections', () => {
         sendTotal: '500.00',
       }),
     );
+  });
+
+  it('통화별 정산은 지출이 삭제돼도 totals의 지출 건수를 쓴다', () => {
+    const sections = buildStatementSections(
+      statement({
+        settlementMethod: 'BY_CURRENCY',
+        totals: [
+          { currency: 'USD', amount: '88.00', expenseCount: 2 },
+          { currency: 'JPY', amount: '1000.00', expenseCount: 1 },
+        ],
+        balances: [
+          {
+            tripMemberId: 'm-1',
+            currency: 'USD',
+            paidAmount: '0.00',
+            shareAmount: '44.00',
+            balance: '-44.00',
+          },
+          {
+            tripMemberId: 'm-1',
+            currency: 'JPY',
+            paidAmount: '0.00',
+            shareAmount: '500.00',
+            balance: '-500.00',
+          },
+          {
+            tripMemberId: 'm-1',
+            currency: 'EUR',
+            paidAmount: '0.00',
+            shareAmount: '0.00',
+            balance: '0.00',
+          },
+        ],
+        expenses: [],
+      }),
+    );
+    expect(
+      sections.map(({ currency, expenseCount }) => ({
+        currency,
+        expenseCount,
+      })),
+    ).toEqual([
+      { currency: 'USD', expenseCount: 2 },
+      { currency: 'JPY', expenseCount: 1 },
+      { currency: 'EUR', expenseCount: 0 },
+    ]);
   });
 
   it('선택한 통화 섹션만 남기고, 선택이 없으면 모두 보여준다', () => {

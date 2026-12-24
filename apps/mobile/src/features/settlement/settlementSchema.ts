@@ -124,6 +124,9 @@ export const statementListResponseSchema = z.object({
   page: tripListPageSchema,
 });
 export const settlementStatementSchema = settlementBaseSchema.extend({
+  totals: z.array(
+    currencyAmountSchema.extend({ expenseCount: z.number().int() }),
+  ),
   tripName: z.string(),
   hasDeletedRecords: z.boolean(),
   tripMemberId: z.string(),

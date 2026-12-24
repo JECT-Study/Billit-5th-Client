@@ -246,6 +246,10 @@ describe('정산서 조회', () => {
 
   const statement = {
     ...summary,
+    totals: [
+      { currency: 'JPY', amount: '1000.00', expenseCount: 1 },
+      { currency: 'USD', amount: '88.00', expenseCount: 2 },
+    ],
     tripName: '오사카 여행',
     hasDeletedRecords: false,
     tripMemberId: '11',

@@ -20,6 +20,8 @@ import { toApiError, toResponse } from '@/mocks/mockHttp';
 
 type MockSettlement = Omit<SettlementDetail, 'transfers'> & {
   transfers: SettlementTransfer[];
+  deletedTransfers?: SettlementTransfer[];
+  hasDeletedExpenses?: boolean;
   mySendTotals: CurrencyAmount[] | null;
 };
 
@@ -115,7 +117,7 @@ function createOngoingTripSettlements(): MockSettlement[] {
       mySendTotals: [],
     },
     {
-      // 일부 기록이 삭제된 정산. 서버처럼 탈퇴 회원의 송금 관계는 지워져 있다.
+      // 일부 기록이 삭제된 정산. 서버처럼 탈퇴 회원의 송금 관계는 지워져 있고, balance는 확정 당시 값을 유지한다.
       settlementId: 'settlement-deleted-records',
       tripId,
       status: 'COMPLETED',
@@ -128,7 +130,39 @@ function createOngoingTripSettlements(): MockSettlement[] {
       transfers: [
         transfer('t-del-2', m(2), m(1), 'KRW', '50000.00', hoursAgo(10)),
       ],
-      mySendTotals: null,
+      deletedTransfers: [transfer('t-del-1', m(5), m(1), 'KRW', '50000.00')],
+      mySendTotals: [],
+    },
+    {
+      // 내가 탈퇴 회원에게 보낼 송금이 지워진 정산. 카드는 없어도 보낼 돈은 남는다.
+      settlementId: 'settlement-withdrawn-send',
+      tripId,
+      status: 'COMPLETED',
+      settlementMethod: 'KRW_UNIFIED',
+      expenseCount: 2,
+      createdAt: hoursAgo(30.5),
+      totals: [{ currency: 'KRW', amount: '24000.00' }],
+      hasDeletedRecords: true,
+      tripMemberIds: [m(5), m(1)],
+      transfers: [],
+      deletedTransfers: [transfer('t-wsend-1', m(1), m(5), 'KRW', '12000.00')],
+      mySendTotals: [{ currency: 'KRW', amount: '12000.00' }],
+    },
+    {
+      // 탈퇴 회원이 결제한 지출까지 지워진 통화별 정산. 지출 목록은 비어도 건수는 남는다.
+      settlementId: 'settlement-withdrawn-expenses',
+      tripId,
+      status: 'COMPLETED',
+      settlementMethod: 'BY_CURRENCY',
+      expenseCount: 2,
+      createdAt: hoursAgo(31),
+      totals: [{ currency: 'USD', amount: '88.00' }],
+      hasDeletedRecords: true,
+      tripMemberIds: [m(5), m(1)],
+      transfers: [],
+      deletedTransfers: [transfer('t-wexp-1', m(1), m(5), 'USD', '44.00')],
+      hasDeletedExpenses: true,
+      mySendTotals: [{ currency: 'USD', amount: '44.00' }],
     },
     {
       // 내가 포함되지 않은 정산. 여행방 탭에는 보이고 내 정산 목록에는 없다.
@@ -196,7 +230,12 @@ function toSummary(settlement: MockSettlement): SettlementSummary {
 }
 
 function toDetail(settlement: MockSettlement): SettlementDetail {
-  const { mySendTotals: _, ...detail } = settlement;
+  const {
+    mySendTotals: _,
+    deletedTransfers: _deleted,
+    hasDeletedExpenses,
+    ...detail
+  } = settlement;
   return detail;
 }
 
@@ -229,9 +268,13 @@ function toMockBalances(
   settlement: MockSettlement,
 ): SettlementStatement['balances'] {
   const memberCount = BigInt(settlement.tripMemberIds.length);
+  const confirmedTransfers = [
+    ...settlement.transfers,
+    ...(settlement.deletedTransfers ?? []),
+  ];
   return settlement.totals.flatMap(({ currency, amount }) =>
     settlement.tripMemberIds.map((tripMemberId) => {
-      const transfers = settlement.transfers.filter(
+      const transfers = confirmedTransfers.filter(
         (item) => item.currency === currency,
       );
       const balance =
@@ -259,10 +302,29 @@ function toMockBalances(
   );
 }
 
+function countMockExpenses(settlement: MockSettlement, currencyIndex: number) {
+  return Math.max(
+    0,
+    Math.ceil(
+      (settlement.expenseCount - currencyIndex) / settlement.totals.length,
+    ),
+  );
+}
+
+function toMockTotals(
+  settlement: MockSettlement,
+): SettlementStatement['totals'] {
+  return settlement.totals.map((total, index) => ({
+    ...total,
+    expenseCount: countMockExpenses(settlement, index),
+  }));
+}
+
 // 원화 통합 정산은 달러 지출을 섞어 환율과 외화 금액이 보이게 하고, 마지막 지출은 정산서 주인이 부담하지 않은 지출로 둔다.
 function toMockExpenses(
   settlement: MockSettlement,
 ): SettlementStatement['expenses'] {
+  if (settlement.hasDeletedExpenses) return [];
   const isUnified = settlement.settlementMethod === 'KRW_UNIFIED';
   const memberCount = BigInt(settlement.tripMemberIds.length);
   const names = ['숙소 예약', '저녁 식사', '택시', '박물관 입장권', '카페'];
@@ -271,9 +333,7 @@ function toMockExpenses(
     const currency = total?.currency ?? 'KRW';
     const currencyIndex = index % settlement.totals.length;
     const sameCurrencyCount = BigInt(
-      Math.ceil(
-        (settlement.expenseCount - currencyIndex) / settlement.totals.length,
-      ),
+      countMockExpenses(settlement, currencyIndex),
     );
     const isKrwValue = isUnified || currency === 'KRW';
     const roundKrw = (cents: bigint) =>
@@ -336,9 +396,16 @@ function toStatement(
   settlement: MockSettlement,
   tripMemberId: string,
 ): SettlementStatement {
-  const { mySendTotals: _, tripMemberIds: _ids, ...rest } = settlement;
+  const {
+    mySendTotals: _,
+    tripMemberIds: _ids,
+    deletedTransfers: _deleted,
+    hasDeletedExpenses,
+    ...rest
+  } = settlement;
   return {
     ...rest,
+    totals: toMockTotals(settlement),
     tripName: findMockTrip(settlement.tripId)?.name ?? '',
     tripMemberId,
     participants: toStatementParticipants(settlement),
