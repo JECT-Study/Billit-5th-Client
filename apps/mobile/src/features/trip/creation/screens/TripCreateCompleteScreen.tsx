@@ -101,7 +101,7 @@ export function TripCreateCompleteScreen() {
       </View>
       <View className="flex-1" />
       <View className="px-24 pb-[29px] pt-8">
-        <Text className="text-label-1 text-brand-accent mb-[22px] text-center font-semibold">
+        <Text className="text-label-1 text-brand-accent mb-22 text-center font-semibold">
           {'이제 URL로 동행자를 초대하고\n지출을 기록해볼까요?'}
         </Text>
         <View className="flex-row gap-12">

@@ -28,7 +28,7 @@ export function TripFeaturedCard({
     >
       <TripCardPattern index={patternIndex} />
 
-      <View className="top-18 absolute left-[22px] gap-8">
+      <View className="top-18 left-22 absolute gap-8">
         <View className="w-[283px] gap-4">
           <Text
             numberOfLines={1}
@@ -43,7 +43,7 @@ export function TripFeaturedCard({
         <View className="bg-gray-1 rounded-r-6 h-4 w-[46px]" />
       </View>
 
-      <View className="absolute left-[22px] top-[132px] flex-row items-center gap-4">
+      <View className="left-22 absolute top-[132px] flex-row items-center gap-4">
         <CoinBagSvg width={20} height={20} />
         <Text className="text-caption-1 text-black">
           {formatTripSpentAmount(trip.myShareAmountKrw)}

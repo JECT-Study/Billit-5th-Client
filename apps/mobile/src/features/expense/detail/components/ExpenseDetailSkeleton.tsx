@@ -19,7 +19,7 @@ export function ExpenseDetailSkeleton() {
         <Skeleton className="rounded-6 my-2 h-12 w-[64px]" />
       </View>
       <View className="mt-2">
-        <Skeleton className="rounded-6 my-4 h-[22px] w-[160px]" />
+        <Skeleton className="rounded-6 h-22 my-4 w-[160px]" />
       </View>
       <View className="bg-sky-10 rounded-8 mt-12 gap-6 px-12 py-10">
         {INFO_ROW_KEYS.map((key) => (

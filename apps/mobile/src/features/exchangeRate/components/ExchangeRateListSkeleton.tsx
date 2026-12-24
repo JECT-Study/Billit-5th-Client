@@ -15,17 +15,17 @@ export function ExchangeRateListSkeleton({
   header,
 }: ExchangeRateListSkeletonProps) {
   return (
-    <View className="gap-[22px] px-20">
+    <View className="gap-22 px-20">
       {header ?? (
         <View className="gap-6 px-4 pb-8 pt-[33px]">
-          <Skeleton className="rounded-6 my-4 h-[22px] w-[180px]" />
+          <Skeleton className="rounded-6 h-22 my-4 w-[180px]" />
           <Skeleton className="rounded-6 my-2 h-12 w-[140px]" />
         </View>
       )}
       <View
         accessibilityLabel="환율 목록을 불러오는 중"
         accessibilityRole="progressbar"
-        className="gap-[22px]"
+        className="gap-22"
       >
         {ROW_KEYS.map((key) => (
           <View key={key} className="gap-6">

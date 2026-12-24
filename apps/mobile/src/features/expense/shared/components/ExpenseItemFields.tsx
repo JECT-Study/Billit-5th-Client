@@ -231,7 +231,7 @@ export function ExpenseItemFields({
             layout={ITEM_LAYOUT_TRANSITION}
             entering={ITEM_ENTER_TRANSITION}
             exiting={ITEM_EXIT_TRANSITION}
-            className="rounded-12 gap-[22px] overflow-hidden px-12 py-16"
+            className="rounded-12 gap-22 overflow-hidden px-12 py-16"
             style={{ backgroundColor: COLORS['light-gray'] }}
           >
             <View

@@ -12,7 +12,7 @@ export function TripListItemSkeleton() {
             <Skeleton className="rounded-6 my-2 h-20 w-[134px]" />
             <Skeleton className="rounded-6 my-2 h-12 w-[150px]" />
           </View>
-          <Skeleton className="rounded-6 h-[22px] w-[46px]" />
+          <Skeleton className="rounded-6 h-22 w-[46px]" />
         </View>
         <Skeleton className="rounded-r-6 h-4 w-full" />
       </View>

@@ -341,7 +341,7 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
 
       <View
         pointerEvents="box-none"
-        className="absolute bottom-[22px] right-[38px] items-end gap-6"
+        className="bottom-22 absolute right-[38px] items-end gap-6"
       >
         {isMenuOpen ? (
           <TripKebabMenu

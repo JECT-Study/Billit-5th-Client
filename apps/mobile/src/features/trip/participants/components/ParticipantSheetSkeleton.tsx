@@ -18,7 +18,7 @@ export function ParticipantSheetSkeleton({
     >
       <View className="flex-row items-start justify-between gap-10">
         <View className="ml-4 gap-2">
-          <Skeleton className="rounded-6 my-4 h-[22px] w-[156px]" />
+          <Skeleton className="rounded-6 h-22 my-4 w-[156px]" />
           <Skeleton className="rounded-6 my-2 h-12 w-[130px]" />
         </View>
         <Skeleton className="rounded-100 h-28 w-[109px]" />
