@@ -88,6 +88,15 @@ pnpm format
 
 EAS 프로젝트는 [@jectbillit/billit](https://expo.dev/accounts/jectbillit/projects/billit)입니다. 스토어 제출용 인증서는 EAS 자격 증명으로 두고 이 저장소에 커밋하지 않습니다.
 
+### 운영 OTA
+
+- 실행: Actions > eas-update-production > Run workflow에서 `main`을 고르고 업데이트 내용을 입력합니다.
+- 긴급 수정: main에서 `hotfix/{issue}-{summary}` 브랜치를 만들어 main에 병합하고 OTA를 실행한 뒤 develop에도 반영합니다.
+- 롤백: `apps/mobile`에서 `eas update:rollback`을 실행합니다.
+- 패키지, 권한, SDK 같은 네이티브 변경은 OTA로 배포할 수 없고 새 빌드와 심사가 필요합니다.
+- OTA를 보낼 때 `app.config.ts`의 `version`은 바꾸지 않습니다.
+- 배포 후 업데이트와 스토어 빌드의 runtime version이 같은지 확인합니다.
+
 ## 패키지
 
 | 경로                  | 이름                 | 역할                            |

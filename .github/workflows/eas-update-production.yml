@@ -1,0 +1,83 @@
+# 모바일 앱(apps/mobile) 운영 OTA 업데이트. Actions에서 수동으로 실행하면 production 채널로 eas update를 실행함
+#  - main 브랜치에서 실행할 때만 동작함. 다른 브랜치를 고르면 검사와 업데이트를 모두 건너뜀
+#  - 검사(ci.yml)를 먼저 돌리고, 통과해야 업데이트를 올림
+#  - update job은 GitHub production Environment를 씀. Environment에 승인자를 지정해 두면 승인 후에 진행됨
+#  - JS만 바뀐 수정만 보낼 수 있음. runtimeVersion이 fingerprint라 네이티브 설정이 바뀐 커밋의 업데이트는 스토어 빌드에 적용되지 않음
+#  - 업데이트 후 소스맵을 Sentry에 올림. 저장소 secret SENTRY_AUTH_TOKEN이 필요함
+name: eas-update-production
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        type: string
+        required: true
+        description: '업데이트 내용'
+
+permissions:
+  contents: read
+
+# 실행 중인 운영 배포를 중간에 끊지 않음
+concurrency:
+  group: eas-update-production
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  update:
+    name: eas update (production)
+    # 검사가 실패하거나 건너뛰면 업데이트도 하지 않음
+    needs: check
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          pnpm --version
+
+      - name: Get pnpm store path
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      # production 환경 변수는 EAS 서버에서 가져옴
+      - name: Publish update
+        working-directory: apps/mobile
+        # 입력값은 셸에 직접 넣지 않고 환경 변수로 넘김
+        env:
+          UPDATE_MESSAGE: ${{ inputs.message }}
+        run: >-
+          eas update
+          --channel production
+          --environment production
+          --message "$UPDATE_MESSAGE"
+          --non-interactive
+
+      - name: Upload source maps to Sentry
+        working-directory: apps/mobile
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: pnpm exec sentry-expo-upload-sourcemaps dist
