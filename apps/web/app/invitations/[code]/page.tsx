@@ -1,9 +1,35 @@
+import type { Metadata } from 'next';
+
 import { CopyCodeButton } from '@/components/CopyCodeButton';
 import { StoreButtons } from '@/components/StoreButtons';
 import { getStoreUrls } from '@/lib/storeUrls';
 
 type InvitationPageProps = {
   params: Promise<{ code: string }>;
+};
+
+const title = 'Billit 여행에 초대받았어요';
+const description = '앱에서 초대코드를 입력하고 함께 정산해요';
+
+export const metadata: Metadata = {
+  title,
+  description,
+  openGraph: {
+    title,
+    description,
+    siteName: 'Billit',
+    locale: 'ko_KR',
+    type: 'website',
+    // 페이지에서 openGraph를 정의하면 app/opengraph-image.png가 빠지므로 직접 지정함
+    images: [
+      {
+        url: '/opengraph-image.png',
+        width: 800,
+        height: 400,
+        alt: 'Billit - 여행 정산을 쉽고 간편하게',
+      },
+    ],
+  },
 };
 
 export default async function InvitationPage({ params }: InvitationPageProps) {
