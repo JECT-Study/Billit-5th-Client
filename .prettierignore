@@ -6,3 +6,10 @@ pnpm-lock.yaml
 dist
 web-build
 .expo
+next-env.d.ts
+ios
+android
+apps/mobile/firebase
+apps/mobile/assets/lottie
+apps/web/content/terms
+apps/web/content/support

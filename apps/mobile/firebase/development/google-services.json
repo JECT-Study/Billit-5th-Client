@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "340075255253",
+    "project_id": "billit-dev-514008",
+    "storage_bucket": "billit-dev-514008.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:340075255253:android:af8e35e7ef17b9bead195c",
+        "android_client_info": {
+          "package_name": "app.billit.mobile"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "340075255253-4krej20mcmgkfqubc1urgeiavbnidchd.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTg_ulMVEfR0ih_si47paJ5BoZOdRh3FM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "340075255253-4krej20mcmgkfqubc1urgeiavbnidchd.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "340075255253-1pl65qu5brsind4l55r6fq21ol465aso.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "app.billit.mobile"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,191 @@
+/*
+  랜딩 레이아웃. --u는 시안의 1px이라 calc(26 * var(--u))는 "시안의 26px"
+  화면이 시안(모바일 375x812, 태블릿 768x1024, 데스크탑 1440x1024)보다 크면 같은 비율로 커짐
+  모바일, 태블릿은 화면 너비에 맞춰 시안 비율 그대로 그리고, 폰 목업을 자르지 않고 끝까지 보여줌 (세로는 스크롤)
+  데스크탑은 화면 높이에 맞추되 시안의 75%까지만 줄어듦. 그보다 낮으면 min-height 때문에 세로 스크롤이 생김
+  wide는 tailwind.config.js의 화면 기준 (1280px 이상이거나 가로로 긴 창)
+*/
+
+/* 화면보다 내용이 짧은 기기(큰 태블릿 세로 등)에서도 푸터가 맨 아래에 붙도록 남는 높이는 .page가 채움 */
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* 모바일 */
+.page {
+  flex: 1 0 auto;
+  --u: calc(100vw / 375);
+  position: relative;
+  overflow: hidden;
+  background-color: #fff;
+}
+
+.background {
+  position: absolute;
+  inset: calc(187 * var(--u)) 0 0;
+  pointer-events: none;
+  background-image: linear-gradient(to bottom, rgb(255 255 255 / 0), #e6f6ff);
+}
+
+.inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  margin: 0 auto;
+}
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  padding-top: calc(86 * var(--u));
+}
+
+.logo {
+  width: auto;
+  height: calc(28 * var(--u));
+}
+
+.title {
+  width: fit-content;
+  margin-top: calc(19 * var(--u));
+  font-size: calc(32 * var(--u));
+  font-weight: 700;
+  line-height: 1.375;
+  letter-spacing: -0.0253em;
+  text-align: center;
+}
+
+.badges {
+  width: calc(280 * var(--u));
+  margin-top: calc(17 * var(--u));
+}
+
+/* 공통 배지는 높이 56px까지만 커져서, 랜딩에서는 상한을 풀고 간격도 같은 비율로 맞춤 */
+.badges > div {
+  gap: calc(14 * var(--u));
+}
+
+.badges a {
+  max-width: none;
+}
+
+/* 모바일, 태블릿 폰 목업 너비는 시안과 같은 271 */
+.phoneArea {
+  position: relative;
+  margin-top: calc(27 * var(--u));
+  padding-bottom: calc(40 * var(--u));
+}
+
+.phoneBox {
+  position: relative;
+  width: calc(271 * var(--u));
+  margin: 0 auto;
+  container-type: inline-size;
+}
+
+.phone {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 -4px 16px rgb(179 183 198 / 0.2));
+}
+
+/* 태블릿 */
+@media screen(md) {
+  .page {
+    --u: calc(100vw / 768);
+  }
+
+  .hero {
+    padding-top: calc(117 * var(--u));
+  }
+
+  .logo {
+    height: calc(40 * var(--u));
+  }
+
+  .title {
+    margin-top: calc(26 * var(--u));
+    font-size: calc(48 * var(--u));
+    line-height: 1.34;
+    letter-spacing: -0.023em;
+  }
+
+  .badges {
+    margin-top: calc(26 * var(--u));
+  }
+
+  .phoneArea {
+    margin-top: calc(75 * var(--u));
+  }
+}
+
+/* 데스크탑: 왼쪽 글, 오른쪽 폰 목업. 세로는 화면 가운데 기준 */
+@media screen(wide) {
+  .page {
+    --u: max(
+      min(0.75px, calc(100vw / 1440)),
+      min(calc(100vw / 1440), calc(100dvh / 1024))
+    );
+    height: 100dvh;
+    min-height: calc(1024 * var(--u));
+  }
+
+  .inner {
+    display: block;
+    width: calc(1440 * var(--u));
+  }
+
+  .hero {
+    position: absolute;
+    top: 50%;
+    left: calc(130 * var(--u));
+    align-items: flex-start;
+    padding-top: 0;
+    transform: translateY(-50%);
+  }
+
+  .logo {
+    height: calc(53 * var(--u));
+  }
+
+  .title {
+    margin-top: calc(36 * var(--u));
+    font-size: calc(64 * var(--u));
+    text-align: left;
+  }
+
+  .badges {
+    width: calc(360 * var(--u));
+    margin-top: calc(36 * var(--u));
+  }
+
+  .phoneArea {
+    position: absolute;
+    top: calc(50% + 47.5 * var(--u));
+    left: calc(820 * var(--u));
+    flex: none;
+    margin-top: 0;
+    transform: translateY(-50%);
+    container-type: normal;
+  }
+
+  .phoneBox {
+    width: auto;
+    margin: 0;
+    container-type: normal;
+  }
+
+  .phone {
+    width: auto;
+    height: calc(909 * var(--u));
+  }
+}

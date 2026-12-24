@@ -1,0 +1,99 @@
+name: ci
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [develop]
+  # cd.yml이 배포 전 검사로 호출함
+  workflow_call:
+    inputs:
+      # true면 웹과 웹이 쓰는 공용 패키지만 검사함(모바일 오류로 웹 배포가 막히지 않게)
+      web_only:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # 호출될 때는 github.workflow가 호출한 쪽(cd) 이름이라 그룹이 겹치지 않음
+  group: ${{ github.workflow }}-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: lint / typecheck / test / format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # package.json의 packageManager 버전으로 pnpm 활성화
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          pnpm --version
+
+      - name: Get pnpm store path
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+
+      - run: pnpm install --frozen-lockfile
+      - if: ${{ !inputs.web_only }}
+        run: pnpm format:check
+      - if: ${{ !inputs.web_only }}
+        run: pnpm lint
+      - if: ${{ !inputs.web_only }}
+        run: pnpm typecheck
+      - if: ${{ !inputs.web_only }}
+        run: pnpm test
+      - if: ${{ !inputs.web_only }}
+        run: pnpm --filter @billit/web build
+
+      - name: Check web only
+        if: ${{ inputs.web_only }}
+        run: |
+          pnpm exec prettier --check apps/web packages
+          pnpm turbo run lint typecheck test --filter=@billit/web...
+
+  bundle-mobile:
+    name: mobile bundle
+    # 배포 때는 eas update가 번들을 만들므로 PR에서만 돌림
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          pnpm --version
+
+      - name: Get pnpm store path
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @billit/mobile exec expo export --platform ios --platform android --clear
