@@ -5,8 +5,16 @@
   wide는 tailwind.config.js의 화면 기준 (1280px 이상이거나 가로로 긴 창)
 */
 
+/* 화면보다 내용이 짧은 기기(큰 태블릿 세로 등)에서도 푸터가 맨 아래에 붙도록 남는 높이는 .page가 채움 */
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
 /* 모바일 */
 .page {
+  flex: 1 0 auto;
   --u: max(
     min(1px, calc(100vw / 375)),
     min(calc(100vw / 375), calc(100dvh / 812))
