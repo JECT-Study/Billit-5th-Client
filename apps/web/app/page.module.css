@@ -1,7 +1,8 @@
 /*
   랜딩 레이아웃. --u는 시안의 1px이라 calc(26 * var(--u))는 "시안의 26px"
   화면이 시안(모바일 375x812, 태블릿 768x1024, 데스크탑 1440x1024)보다 크면 같은 비율로 커짐
-  화면이 낮아질 때 모바일, 태블릿은 줄어들지 않고, 데스크탑은 시안의 75%까지만 줄어듦. 그보다 낮으면 min-height 때문에 세로 스크롤이 생김
+  모바일, 태블릿은 화면 너비에 맞춰 시안 비율 그대로 그리고, 폰 목업을 자르지 않고 끝까지 보여줌 (세로는 스크롤)
+  데스크탑은 화면 높이에 맞추되 시안의 75%까지만 줄어듦. 그보다 낮으면 min-height 때문에 세로 스크롤이 생김
   wide는 tailwind.config.js의 화면 기준 (1280px 이상이거나 가로로 긴 창)
 */
 
@@ -15,13 +16,8 @@
 /* 모바일 */
 .page {
   flex: 1 0 auto;
-  --u: max(
-    min(1px, calc(100vw / 375)),
-    min(calc(100vw / 375), calc(100dvh / 812))
-  );
+  --u: calc(100vw / 375);
   position: relative;
-  height: 100dvh;
-  min-height: calc(600 * var(--u));
   overflow: hidden;
   background-color: #fff;
 }
@@ -80,18 +76,16 @@
   max-width: none;
 }
 
-/* 모바일, 태블릿은 목업이 남은 높이를 채우도록 너비를 정함 (시안에서 남은 높이의 53.4%, 47.4%). 시안 크기보다 작아지지는 않음 */
+/* 모바일, 태블릿 폰 목업 너비는 시안과 같은 271 */
 .phoneArea {
   position: relative;
-  flex: 1;
-  min-height: 0;
   margin-top: calc(27 * var(--u));
-  container-type: size;
+  padding-bottom: calc(40 * var(--u));
 }
 
 .phoneBox {
   position: relative;
-  width: clamp(calc(271 * var(--u)), 53.4cqh, calc(100vw - 64px));
+  width: calc(271 * var(--u));
   margin: 0 auto;
   container-type: inline-size;
 }
@@ -107,11 +101,7 @@
 /* 태블릿 */
 @media screen(md) {
   .page {
-    --u: max(
-      min(1px, calc(100vw / 768)),
-      min(calc(100vw / 768), calc(100dvh / 1024))
-    );
-    min-height: calc(760 * var(--u));
+    --u: calc(100vw / 768);
   }
 
   .hero {
@@ -136,10 +126,6 @@
   .phoneArea {
     margin-top: calc(75 * var(--u));
   }
-
-  .phoneBox {
-    width: clamp(calc(271 * var(--u)), 47.4cqh, calc(100vw - 160px));
-  }
 }
 
 /* 데스크탑: 왼쪽 글, 오른쪽 폰 목업. 세로는 화면 가운데 기준 */
@@ -149,6 +135,7 @@
       min(0.75px, calc(100vw / 1440)),
       min(calc(100vw / 1440), calc(100dvh / 1024))
     );
+    height: 100dvh;
     min-height: calc(1024 * var(--u));
   }
 
