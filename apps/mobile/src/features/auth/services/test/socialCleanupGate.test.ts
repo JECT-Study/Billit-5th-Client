@@ -23,7 +23,6 @@ jest.mock('@react-native-kakao/user', () => ({
   logout: jest.fn(),
 }));
 jest.mock('expo-apple-authentication', () => ({
-  AppleAuthenticationScope: { FULL_NAME: 0 },
   signInAsync: jest.fn(),
 }));
 jest.mock('expo-secure-store');
@@ -143,4 +142,22 @@ it('복구 도중 새 탈퇴가 발생해도 이전 로그인 값을 되살리�
   restore.resolve();
   await firstClear;
   expect(value).toBeNull();
+});
+
+it('애플 로그인은 이름을 요청하지 않고 서버로 보내지도 않는다', async () => {
+  jest.mocked(AppleAuthentication.signInAsync).mockResolvedValue({
+    user: 'apple-user',
+    identityToken: 'token',
+    authorizationCode: 'code',
+    fullName: { givenName: '길동', familyName: '홍' },
+  } as AppleAuthentication.AppleAuthenticationCredential);
+
+  await expect(requestSocialCredential('APPLE')).resolves.toEqual({
+    provider: 'APPLE',
+    idToken: 'token',
+    authorizationCode: 'code',
+  });
+  expect(AppleAuthentication.signInAsync).toHaveBeenCalledWith({
+    requestedScopes: [],
+  });
 });

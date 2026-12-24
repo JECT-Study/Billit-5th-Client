@@ -1,4 +1,3 @@
-import { clearAppleFullName } from '@/features/auth/services/appleFullNameCache';
 import { clearLocalSession } from '@/features/auth/services/clearLocalSession';
 import { clearRegistrationSession } from '@/features/auth/services/clearRegistrationSession';
 import { clearRecentLoginProvider } from '@/features/auth/services/recentLoginStorage';
@@ -11,9 +10,6 @@ import {
 } from '@/features/auth/services/tokenRefresh';
 import { finishWithdrawal } from './finishWithdrawal';
 
-jest.mock('@/features/auth/services/appleFullNameCache', () => ({
-  clearAppleFullName: jest.fn(),
-}));
 jest.mock('@/features/auth/services/clearLocalSession', () => ({
   clearLocalSession: jest.fn(),
 }));
@@ -55,7 +51,6 @@ it('갱신을 차단하고 소셜 SDK가 실패해도 로컬 세션을 정리한
   expect(clearSocialSession).toHaveBeenCalledWith('KAKAO');
   expect(clearRecentLoginProvider).toHaveBeenCalled();
   expect(clearRegistrationSession).toHaveBeenCalled();
-  expect(clearAppleFullName).toHaveBeenCalled();
   expect(clearLocalSession).toHaveBeenCalledWith('withdrawal');
   await waitForSocialCleanup();
   warn.mockRestore();

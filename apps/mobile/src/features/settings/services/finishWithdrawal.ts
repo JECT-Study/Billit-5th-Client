@@ -1,4 +1,3 @@
-import { clearAppleFullName } from '@/features/auth/services/appleFullNameCache';
 import { clearLocalSession } from '@/features/auth/services/clearLocalSession';
 import { clearRegistrationSession } from '@/features/auth/services/clearRegistrationSession';
 import { clearRecentLoginProvider } from '@/features/auth/services/recentLoginStorage';
@@ -23,7 +22,6 @@ export async function finishWithdrawal(provider: SocialProvider) {
     ]);
     await waitForPendingRefresh();
     clearRegistrationSession();
-    clearAppleFullName();
     await clearLocalSession('withdrawal');
   } finally {
     unblockRefresh();

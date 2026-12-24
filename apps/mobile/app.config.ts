@@ -80,7 +80,7 @@ const config: ExpoConfig = {
       NSPrivacyAccessedAPITypes: [
         {
           NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults',
-          NSPrivacyAccessedAPITypeReasons: ['CA92.1', 'C56D.1'],
+          NSPrivacyAccessedAPITypeReasons: ['CA92.1'],
         },
         {
           NSPrivacyAccessedAPIType:
@@ -93,11 +93,12 @@ const config: ExpoConfig = {
         },
       ],
       NSPrivacyCollectedDataTypes: [
-        collectedData('NSPrivacyCollectedDataTypeName', true, [
-          APP_FUNCTIONALITY,
-        ]),
         collectedData('NSPrivacyCollectedDataTypeUserID', true, [
           APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypeDeviceID', true, [
+          APP_FUNCTIONALITY,
+          ANALYTICS,
         ]),
         collectedData('NSPrivacyCollectedDataTypePhotosorVideos', true, [
           APP_FUNCTIONALITY,
@@ -105,19 +106,31 @@ const config: ExpoConfig = {
         collectedData('NSPrivacyCollectedDataTypeOtherUserContent', true, [
           APP_FUNCTIONALITY,
         ]),
-        collectedData('NSPrivacyCollectedDataTypeProductInteraction', false, [
+        collectedData('NSPrivacyCollectedDataTypePurchaseHistory', true, [
+          APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypePaymentInfo', true, [
+          APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypeOtherFinancialInfo', true, [
+          APP_FUNCTIONALITY,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypeCoarseLocation', false, [
           ANALYTICS,
         ]),
-        collectedData('NSPrivacyCollectedDataTypeDeviceID', false, [ANALYTICS]),
+        collectedData('NSPrivacyCollectedDataTypeProductInteraction', true, [
+          APP_FUNCTIONALITY,
+          ANALYTICS,
+        ]),
         collectedData('NSPrivacyCollectedDataTypeCrashData', false, [
           APP_FUNCTIONALITY,
         ]),
-        collectedData('NSPrivacyCollectedDataTypePerformanceData', false, [
-          APP_FUNCTIONALITY,
-        ]),
-        collectedData('NSPrivacyCollectedDataTypeOtherDiagnosticData', false, [
+        collectedData('NSPrivacyCollectedDataTypeOtherDiagnosticData', true, [
           APP_FUNCTIONALITY,
           ANALYTICS,
+        ]),
+        collectedData('NSPrivacyCollectedDataTypeOtherDataTypes', true, [
+          APP_FUNCTIONALITY,
         ]),
       ],
     },
@@ -153,7 +166,7 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-apple-authentication',
-    'expo-secure-store',
+    ['expo-secure-store', { faceIDPermission: false }],
     [
       'expo-image-picker',
       {
