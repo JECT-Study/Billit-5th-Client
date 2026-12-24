@@ -23,7 +23,7 @@ export function StoreButtons({ appStoreUrl, playStoreUrl }: StoreButtonsProps) {
           className="max-w-[182px] grow-[3.243] basis-0"
         >
           <Image
-            src="/invitation/app-store-badge-kr.svg"
+            src="/store-badges/app-store-badge-kr.svg"
             alt=""
             width={129.70071}
             height={40}
@@ -41,7 +41,7 @@ export function StoreButtons({ appStoreUrl, playStoreUrl }: StoreButtonsProps) {
           className="max-w-[189px] grow-[3.372] basis-0"
         >
           <Image
-            src="/invitation/google-play-badge-kr.svg"
+            src="/store-badges/google-play-badge-kr.svg"
             alt=""
             width={238.96}
             height={70.87}
