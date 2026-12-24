@@ -391,7 +391,7 @@ describe('제출', () => {
     await renderScreen();
     await press(AGE);
 
-    await pressButton('회원가입 완료하기');
+    await pressButton('동의하고 회원가입 완료하기');
 
     expect(mockMutateAsync).not.toHaveBeenCalled();
     expect(getText()).toContain('필수 약관에 동의해주세요.');

@@ -65,6 +65,7 @@ export function SignupAgreementList({
       <SignupAgreementRow
         key={item.termsId}
         label={label}
+        isEmphasized
         isRequired={item.isRequired}
         isChecked={draft.agreements[item.termsId] === true}
         onToggle={() => onToggleTerms(item.termsId)}
@@ -84,12 +85,15 @@ export function SignupAgreementList({
         className="h-24 flex-row items-center gap-10 self-start"
       >
         <Checkbox isChecked={isAllChecked} />
-        <Text className="text-label-1 text-gray-7 font-medium">전체 선택</Text>
+        <Text className="text-label-1 text-strong font-semibold">
+          전체 선택
+        </Text>
       </Pressable>
       <View className="gap-18">
         {service && renderTermsRow(service, '서비스 이용약관 동의')}
         <SignupAgreementRow
           label="만 18세 이상입니다."
+          isEmphasized
           isRequired
           isChecked={draft.isAgeEligible}
           onToggle={handleToggleAgeEligible}
