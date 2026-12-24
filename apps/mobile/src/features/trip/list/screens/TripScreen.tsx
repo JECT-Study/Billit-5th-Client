@@ -241,8 +241,10 @@ export function TripScreen({ onOpenParticipantSheet }: Props) {
   }
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} className="flex-1">
-      <GradientBackground />
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      className="bg-surface-default flex-1"
+    >
       <NotificationLogoHeader />
       <View
         className="bg-surface-default px-24 pb-8 pt-4"

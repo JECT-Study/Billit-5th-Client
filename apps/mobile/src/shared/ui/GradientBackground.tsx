@@ -4,13 +4,10 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { COLORS } from '@/theme/theme.generated';
 
-// 디자인 토큰에 없는 그라데이션 끝 색상 (Figma: 여행방 화면 배경)
-const GRADIENT_END_COLOR = '#EDF8FF';
-
 type GradientBackgroundProps = {
   startColor?: string;
   startOpacity?: number;
-  endColor?: string;
+  endColor: string;
   endOpacity?: number;
   endOffset?: number;
 };
@@ -19,7 +16,7 @@ type GradientBackgroundProps = {
 export function GradientBackground({
   startColor = COLORS.white,
   startOpacity = 1,
-  endColor = GRADIENT_END_COLOR,
+  endColor,
   endOpacity = 1,
   endOffset = 1,
 }: GradientBackgroundProps) {
