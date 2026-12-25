@@ -1,7 +1,8 @@
-<!-- 배너 이미지 -->
+
+<img width="3840" height="1646" alt="공용 배너" src="https://github.com/user-attachments/assets/7f561091-d687-4b53-acac-ca20cb0a5a5a" />
 
 <p align="center">
-  <a href="https://billit.kr">웹사이트</a>
+  <a href="https://billit.kr">빌릿</a>
   <!-- 출시 후 스토어 링크 추가
   &nbsp;|&nbsp; <a href="APP_STORE_URL">App Store</a>
   &nbsp;|&nbsp; <a href="PLAY_STORE_URL">Google Play</a>
