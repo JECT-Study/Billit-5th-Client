@@ -7,7 +7,6 @@ import {
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { Platform } from 'react-native';
 
-import { resolveAppleFullName } from '@/features/auth/services/appleFullNameCache';
 import { socialConfig } from '@/features/auth/services/socialConfig';
 import { waitForSocialCleanup } from '@/features/auth/services/socialCleanupGate';
 import { ExpectedError } from '@/lib/expectedError';
@@ -16,12 +15,7 @@ export type SocialProvider = 'GOOGLE' | 'KAKAO' | 'APPLE';
 
 export type SocialCredential =
   | { provider: 'GOOGLE' | 'KAKAO'; idToken: string }
-  | {
-      provider: 'APPLE';
-      idToken: string;
-      authorizationCode: string;
-      fullName?: string;
-    };
+  | { provider: 'APPLE'; idToken: string; authorizationCode: string };
 
 export class SocialLoginCancelledError extends ExpectedError {
   constructor() {
@@ -100,7 +94,7 @@ async function requestKakaoCredential(): Promise<SocialCredential> {
 
 async function requestAppleCredential(): Promise<SocialCredential> {
   const credential = await AppleAuthentication.signInAsync({
-    requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME],
+    requestedScopes: [],
   }).catch((error: unknown) =>
     throwCancelledOrRethrow(error, 'ERR_REQUEST_CANCELED'),
   );
@@ -109,19 +103,10 @@ async function requestAppleCredential(): Promise<SocialCredential> {
     throw new Error('애플 identityToken 또는 authorizationCode가 없습니다.');
   }
 
-  // 이름은 첫 로그인 때만 내려옴. BE 로그인 실패 후 재시도면 기억해 둔 이름을 쓴다
-  const fullName = resolveAppleFullName(
-    credential.user,
-    [credential.fullName?.familyName, credential.fullName?.givenName]
-      .filter(Boolean)
-      .join('') || null,
-  );
-
   return {
     provider: 'APPLE',
     idToken: credential.identityToken,
     authorizationCode: credential.authorizationCode,
-    ...(fullName ? { fullName } : {}),
   };
 }
 
