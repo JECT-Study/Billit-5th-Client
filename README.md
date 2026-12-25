@@ -25,7 +25,6 @@ Billit은 지출을 쓰는 순간 결제 수단과 환율까지 함께 기록해
 | <img src="https://github.com/user-attachments/assets/02b2fd8d-3826-4e54-8100-a62c222023ca" width="180" alt="여행방" /> | <img src="https://github.com/user-attachments/assets/cb7c7e20-6820-4eb4-b801-3b3b00bdf8b2" width="180" alt="지출 등록" /> | <img src="https://github.com/user-attachments/assets/2951d7cf-134f-41b4-80bc-480cbd4ef9b2" width="180" alt="영수증 인식" /> | <img src="https://github.com/user-attachments/assets/de466c64-eed7-43b6-822c-7958f793617e" width="180" alt="정산" /> |
 |                            초대 링크나 코드로 일행을 모으고, 앱이 없는 일행은 게스트로 추가                            |                                현금, 카드, 트래블카드별로 기록하고 내가 환전한 환율을 적용                                |                                         영수증을 찍으면 금액과 항목을 자동으로 채움                                         |                             정산할 지출을 골라 미리 보고, 개인별 정산서를 이미지로 공유                              |
 
-
 ## 기술 스택
 
 - **앱:** Expo, React Native, Expo Router, NativeWind
@@ -51,14 +50,12 @@ flowchart LR
 
 화면 구조, 아키텍처, 개발 환경, 배포 등 FE 문서는 [docs](docs/README.md)에 있습니다.
 
-
 ## 팀
 
 | <img src="https://github.com/100dana.png" width="120" alt="100dana" /> | <img src="https://github.com/a1stj.png" width="120" alt="a1stj" /> |
-| :----------------------------------------------------------------: | :--------------------------------------------------------------------: |
+| :--------------------------------------------------------------------: | :----------------------------------------------------------------: |
 |                 [@100dana](https://github.com/100dana)                 |                 [@a1stj](https://github.com/a1stj)                 |
-|                              Frontend                              |                                Frontend                                |
-
+|                                Frontend                                |                              Frontend                              |
 
 - 서버: [Billit-5th-Server](https://github.com/JECT-Study/Billit-5th-Server)
 - 인프라: [Billit-5th-Infra](https://github.com/JECT-Study/Billit-5th-Infra)
